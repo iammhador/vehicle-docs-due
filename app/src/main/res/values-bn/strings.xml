@@ -20,7 +20,7 @@
     <string name="all_vehicles">সব গাড়ি</string>
     <string name="amount">পরিমাণ</string>
     <string name="app_lock">অ্যাপ লক করুন</string>
-    <string name="app_lock_detail">আপনার ফোনের পিন, প্যাটার্ন বা আঙুলের ছাপ দিয়েই খুলবে</string>
+    <string name="app_lock_detail">আপনার ফোনের পিন, প্যাটার্ন বা আঙুলের ছাপ দিয়েই খুলবে। রিমাইন্ডার ও উইজেটে নাম দেখা যাবে।</string>
     <string name="ask_country">গাড়িটি কোন দেশে রেজিস্ট্রেশন করা?</string>
     <string name="ask_date">কাগজের মেয়াদ কবে শেষ?</string>
     <string name="ask_vehicle">আপনি কী চালান?</string>

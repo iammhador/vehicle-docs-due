@@ -82,8 +82,9 @@ class Vault(private val context: Context) {
     fun sweep(keep: Set<String>) {
         val old = System.currentTimeMillis() - 24 * 3_600_000L
         dir.listFiles()?.filter { it.name !in keep && it.lastModified() < old }?.forEach { it.delete() }
-        File(context.cacheDir, "shared").listFiles()?.filter { it.lastModified() < old }?.forEach { it.delete() }
     }
+    /** Readable copies made for another app. The daily check calls this too, so they go even when the app stays closed. */
+    fun sweepShared() { val old = System.currentTimeMillis() - 24 * 3_600_000L; File(context.cacheDir, "shared").listFiles()?.filter { it.lastModified() < old }?.forEach { it.delete() } }
 
     /** Takes over a file that is already encrypted, from a backup. */
     fun putSealed(id: String, from: File) = writeSafely(file(id)) { o -> from.inputStream().use { it.copyTo(o) } }

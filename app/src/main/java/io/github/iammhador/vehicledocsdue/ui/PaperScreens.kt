@@ -1,5 +1,6 @@
 package io.github.iammhador.vehicledocsdue.ui
 
+import androidx.compose.ui.text.style.TextOverflow
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -119,7 +120,7 @@ private fun PaperCard(p: Paper, title: String, owner: String, plate: String, say
         val w = 6.dp.toPx(); drawRect(if (Ink.dark) lerp(edge, Color.White, 0.35f) else edge, androidx.compose.ui.geometry.Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - w else 0f, 0f), androidx.compose.ui.geometry.Size(w, size.height))
     }.clickable(onClick = onClick).heightIn(min = 84.dp).padding(18.dp, 12.dp, 16.dp, 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium); Quiet(owner)
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 4, overflow = TextOverflow.Ellipsis); Quiet(owner)
             if (plate.isNotBlank()) Text(plate, color = Ink.quiet, style = MaterialTheme.typography.bodySmall)
             if (!side || left == null) StatusPill(s, if (p.finished) stringResource(R.string.finished) else left?.let { daysText(it) } ?: stringResource(R.string.no_date), Modifier.padding(top = 6.dp))
         }
@@ -169,6 +170,7 @@ fun PaperScreen(vm: AppViewModel, id: String) {
 
     Page(title, vm::back, bottom = { if (!p.finished) MainButton(stringResource(if (p.expiry == null) R.string.add_date else R.string.renew), icon = if (p.expiry == null) R.drawable.ic_calendar else R.drawable.ic_check) { vm.open(if (p.expiry == null) Go.editPaper(id) else Go.renew(id)) } }) {
         Column {
+            if (title.length > 60) Text(title, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge) // the heading above shows three lines at most
             Text(v?.nickname ?: d?.name.orEmpty(), style = MaterialTheme.typography.bodyLarge)
             if (!v?.plate.isNullOrBlank()) Quiet(v!!.plate)
         }

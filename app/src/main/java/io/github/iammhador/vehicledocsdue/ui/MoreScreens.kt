@@ -84,10 +84,10 @@ private fun volumeName(v: String) = when (v) { "gal_us" -> R.string.unit_gal_us;
 private fun StateRow(icon: Int, title: String, detail: String, bad: PaperStatus?, onClick: () -> Unit) =
     GroupRow(title, detail, { Ic(icon, Ink.quiet) }, onClick, small = true) { if (bad != null) StatusMark(bad) else Ic(R.drawable.ic_next, Ink.quiet, 20.dp) }
 
-/** Asks Android whether it may pause this app when it is not used. False: it may. */
+/** Asks Android whether it may pause this app when it is not used. False: it may. Before Android 12 it only takes back permissions, which does not stop reminders. */
 fun unusedOff(c: Context, got: (Boolean?) -> Unit) {
     val f = PackageManagerCompat.getUnusedAppRestrictionsStatus(c)
-    f.addListener({ got(try { when (f.get()) { UnusedAppRestrictionsConstants.DISABLED -> true; UnusedAppRestrictionsConstants.API_30, UnusedAppRestrictionsConstants.API_30_BACKPORT, UnusedAppRestrictionsConstants.API_31 -> false; else -> null } } catch (e: Exception) { null }) }, ContextCompat.getMainExecutor(c))
+    f.addListener({ got(try { when (f.get()) { UnusedAppRestrictionsConstants.DISABLED -> true; UnusedAppRestrictionsConstants.API_31 -> false; else -> null } } catch (e: Exception) { null }) }, ContextCompat.getMainExecutor(c))
 }
 
 /** Phone makers that stop apps on their own need one more step. */

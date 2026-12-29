@@ -20,7 +20,7 @@
     <string name="all_vehicles">كل المركبات</string>
     <string name="amount">الكمية</string>
     <string name="app_lock">قفل التطبيق</string>
-    <string name="app_lock_detail">يُفتح برمز هاتفك أو النقش أو بصمة الإصبع</string>
+    <string name="app_lock_detail">يُفتح برمز هاتفك أو النقش أو بصمة الإصبع. تبقى الأسماء ظاهرة في التذكيرات والأداة.</string>
     <string name="ask_country">أين سُجّلت المركبة؟</string>
     <string name="ask_date">متى تنتهي الوثيقة؟</string>
     <string name="ask_vehicle">ماذا تقود؟</string>

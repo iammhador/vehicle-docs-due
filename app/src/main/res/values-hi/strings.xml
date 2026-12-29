@@ -20,7 +20,7 @@
     <string name="all_vehicles">सभी गाड़ियां</string>
     <string name="amount">मात्रा</string>
     <string name="app_lock">ऐप लॉक करें</string>
-    <string name="app_lock_detail">आपके फ़ोन के ही पिन, पैटर्न या फ़िंगरप्रिंट से खुलेगा</string>
+    <string name="app_lock_detail">आपके फ़ोन के ही पिन, पैटर्न या फ़िंगरप्रिंट से खुलेगा। रिमाइंडर और विजेट में नाम फिर भी दिखेंगे।</string>
     <string name="ask_country">गाड़ी किस देश में रजिस्टर है?</string>
     <string name="ask_date">कागज़ कब खत्म होगा?</string>
     <string name="ask_vehicle">आप क्या चलाते हैं?</string>

@@ -80,9 +80,15 @@ class Reminders(private val app: App) {
 
     /** Shown, but the phone was too full to write it down. Kept in memory, so it does not ring again every few hours. */
     private var unwritten = mapOf<String, LocalDate>()
+    private suspend fun writeDown(shown: Map<String, LocalDate>) {
+        unwritten = unwritten + shown
+        if (unwritten.isEmpty()) return
+        app.db.dao().saveLog(unwritten.map { (key, slot) -> ReminderLog(key, slot, System.currentTimeMillis()) })
+        unwritten = emptyMap() // only reached when it was really saved
+    }
 
     /** Recalculate everything, announce what is due, set the next alarm. Safe to call at any time: it never throws. */
-    suspend fun check() = lock.withLock { safely { checkNow() } }
+    suspend fun check() = lock.withLock { app.vault.sweepShared(); safely { checkNow() } }
 
     /** A full phone must not crash the app or make a finished save look failed. Try again in some hours. */
     private suspend fun safely(work: suspend () -> Unit) = try { work() } catch (e: Exception) {
@@ -98,14 +104,10 @@ class Reminders(private val app: App) {
         val now = ZonedDateTime.now()
         val all = entries(context.resources.configuration.locales[0].language)
         val items = all.map { it.item }
-        app.db.dao().forgetFuture(now.toLocalDate()) // noted while the phone's clock was wrong
-        val log = app.db.dao().logNow().associate { it.key to it.slot }.let { l -> l + unwritten.filter { (k, v) -> l[k].let { it == null || it < v } } }
-        // The background check may be the first to meet damaged data. Someone who seldom opens the app must hear of it.
-        if (app.settings.now.dataDamaged && DAMAGED !in log && canNotify(app)) {
-            val more = context.getString(R.string.data_damaged_detail)
-            post(context, ID_DAMAGED, context.getString(R.string.data_damaged), more, NotificationCompat.BigTextStyle().bigText(more), "home")
-            app.db.dao().saveLog(listOf(ReminderLog(DAMAGED, now.toLocalDate(), System.currentTimeMillis())))
-        }
+        val today = now.toLocalDate()
+        // Noted while the phone's clock was wrong. On a full phone the delete may fail, so they are also left out below.
+        try { app.db.dao().forgetFuture(today) } catch (e: android.database.sqlite.SQLiteException) { }
+        val log = app.db.dao().logNow().associate { it.key to it.slot }.let { l -> l + unwritten.filter { (k, v) -> l[k].let { it == null || it < v } } }.filterValues { it <= today }
         val due = ReminderPlanner.dueNow(items, s.offsets, log, now, s.time)
         // The alarm comes first, so it is set even if showing or noting something fails.
         val next = ReminderPlanner.nextFire(items, s.offsets, now, s.time)?.toEpochMilli() ?: 0L
@@ -114,25 +116,31 @@ class Reminders(private val app: App) {
         if (next == 0L) alarms.cancel(pi) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
         app.settings.update { it.copy(lastCheck = System.currentTimeMillis(), nextAlarm = next) }
         // When notifications are off, nothing is marked as shown, so it is caught up once they are on.
-        val today = now.toLocalDate()
         val fresh = due.map { it.item.key }.toSet()
-        // The new ones come first: only a few lines fit.
-        fun tell(list: List<Entry>, quiet: Boolean) = show(context, list.sortedWith(compareBy({ it.item.key !in fresh }, { it.item.due })).map { ReminderLine(line(context, it, today), it.item.due) }, list.singleOrNull()?.place ?: "wallet", list.map { it.item.key }, quiet)
+        val shown = mutableMapOf<String, LocalDate>()
+        fun tell(list: List<Entry>, quiet: Boolean) = show(context, list.map { ReminderLine(line(context, it, today), it.item.due) }, list.singleOrNull()?.place ?: "wallet", list.map { it.item.key }, quiet)
         // What a notification still in the list is about. A renewed paper has a new key, so it drops out.
         val listed = if (SystemClock.elapsedRealtime() - tappedAt < 5_000) null else app.getSystemService(NotificationManager::class.java).activeNotifications.firstOrNull { it.id == ID_DUE }?.notification?.extras?.getStringArray(KEYS)?.toSet()
         if (due.isNotEmpty() && canNotify(app)) {
             val keys = fresh + listed.orEmpty()
             // One notification replaces the last one, so it always lists everything that needs attention.
-            val shown = all.filter { it.item.key in keys || daysLeft(it.item.due, today) <= SOON_DAYS }
-            tell(shown, false)
-            try { app.db.dao().saveLog(due.map { ReminderLog(it.item.key, it.slot, System.currentTimeMillis()) }); unwritten = emptyMap() }
-            catch (e: android.database.sqlite.SQLiteException) { unwritten = unwritten + due.associate { it.item.key to it.slot }; throw e }
+            val list = all.filter { it.item.key in keys || daysLeft(it.item.due, today) <= SOON_DAYS }
+            tell(list.sortedWith(compareBy({ it.item.key !in fresh }, { it.item.due })), false) // the new ones first: only a few lines fit
+            due.forEach { shown[it.item.key] = it.slot }
         } else if (listed != null) {
-            // Nothing new, but the days changed or something was done: no sound, only the right words.
-            val left = all.filter { it.item.key in listed }
+            // Nothing new, but the days changed or something was done: no sound, only the right words, in the same order.
+            val left = listed.mapNotNull { key -> all.firstOrNull { it.item.key == key } }
             if (left.isEmpty()) NotificationManagerCompat.from(app).cancel(ID_DUE) else tell(left, true)
         }
-        NextPaperWidget.refresh(app)
+        // The background check may be the first to meet damaged data. Someone who seldom opens the app must hear of it.
+        if (!app.settings.now.dataDamaged) NotificationManagerCompat.from(app).cancel(ID_DAMAGED)
+        else if (DAMAGED !in log && canNotify(app)) {
+            val more = context.getString(R.string.data_damaged_detail)
+            post(context, ID_DAMAGED, context.getString(R.string.data_damaged), more, NotificationCompat.BigTextStyle().bigText(more), "home")
+            shown[DAMAGED] = today
+        }
+        // Last, because it fails on a full phone, and nothing above may be lost for that.
+        try { writeDown(shown) } finally { NextPaperWidget.refresh(app) }
     }
 
     private fun line(c: Context, e: Entry, today: LocalDate): String {
@@ -166,7 +174,7 @@ class Reminders(private val app: App) {
         val open = PendingIntent.getActivity(app, id + 20, Intent(app, MainActivity::class.java).putExtra(PLACE, place).apply { if (id == ID_DUE) putExtra(TAPPED, true) }.addFlags(OPEN),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val hidden = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_notify)
-            .setContentTitle(c.getString(R.string.app_name)).setContentText(c.getString(R.string.notify_private)).build()
+            .setContentTitle(c.getString(R.string.app_name)).setContentText(if (id == ID_DUE) c.getString(R.string.notify_private) else title).build()
         val n = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_notify).setColor(0xFFE8500F.toInt())
             .setContentTitle(title).setContentText(text).setStyle(style).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(quiet)
             .addExtras(Bundle().apply { putStringArray(KEYS, keys.toTypedArray()) })

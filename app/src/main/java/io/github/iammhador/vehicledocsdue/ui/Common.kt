@@ -74,13 +74,13 @@ fun Tile(icon: Int, back: Color = Ink.soft, tint: Color = Ink.text) = Box(Modifi
 
 /** A row inside a [Group]. With large text, [end] goes under the words. */
 @Composable
-fun GroupRow(title: String, detail: String? = null, icon: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null, detailColour: Color = Ink.quiet, minHeight: Dp = 72.dp, endUnder: Boolean = false, small: Boolean = false,
+fun GroupRow(title: String, detail: String? = null, icon: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null, detailColour: Color = Ink.quiet, minHeight: Dp = 72.dp, endUnder: Boolean = false, small: Boolean = false, titleLines: Int = Int.MAX_VALUE,
              more: (@Composable ColumnScope.() -> Unit)? = null, end: (@Composable () -> Unit)? = null) {
     val side = (roomy() || small) && !endUnder // small: an arrow or a mark, there is always room for it
     Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier.semantics(mergeDescendants = true) { }).heightIn(min = minHeight).padding(16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) { icon(); Spacer(Modifier.width(12.dp)) }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
             if (detail != null) Text(detail, color = detailColour, style = MaterialTheme.typography.bodyMedium)
             more?.invoke(this)
             if (!side && end != null) Box(Modifier.padding(top = 6.dp)) { end() }

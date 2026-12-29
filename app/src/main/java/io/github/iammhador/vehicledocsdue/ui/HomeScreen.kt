@@ -1,5 +1,6 @@
 package io.github.iammhador.vehicledocsdue.ui
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -53,7 +54,7 @@ fun RoadSign(status: PaperStatus, title: String, detail: String?, modifier: Modi
             Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Ic(status.icon(), on, 32.dp)
             Column(Modifier.weight(1f)) {
-                Text(title, color = on, style = MaterialTheme.typography.headlineMedium)
+                Text(title, color = on, style = MaterialTheme.typography.headlineMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 if (detail != null) Text(detail, color = on, style = MaterialTheme.typography.bodyLarge)
             }
         }
@@ -213,7 +214,7 @@ fun PaperRow(p: Paper, title: String, say: Say, today: java.time.LocalDate, onCl
     // Neither a long word such as "certificate" nor the date may be broken to make room for the days.
     val under = words.length + maxOf(title.split(" ").maxOf { it.length } + 2, p.expiry?.let { say.date(it).length } ?: 0) > (26 + (LocalConfiguration.current.screenWidthDp.coerceAtMost(640) - 360) / 8) / LocalDensity.current.fontScale
     GroupRow(title, if (p.finished) stringResource(R.string.finished) else p.expiry?.let(say::date) ?: stringResource(R.string.add_date),
-        { Tile(if (undated) R.drawable.ic_calendar else s.icon(), s.soft(), s.softText()) }, onClick, if (undated) Ink.orange else Ink.quiet,
+        { Tile(if (undated) R.drawable.ic_calendar else s.icon(), s.soft(), s.softText()) }, onClick, if (undated) Ink.orange else Ink.quiet, titleLines = 4,
         endUnder = under, end = if (words.isEmpty()) null else { { StatusPill(s, words) } })
 }
 
@@ -222,7 +223,7 @@ fun ServiceRow(s: ServiceJob, v: Vehicle, prefs: Prefs, say: Say, today: java.ti
     val due = s.dueState(v, today)
     val st = if (due.overdue) PaperStatus.EXPIRED else if (due.soon) PaperStatus.SOON else PaperStatus.VALID
     val far = due.metresLeft?.let { m -> stringResource(if (m > 0) R.string.distance_left else R.string.distance_over, say.number(Units.fromMetres(kotlin.math.abs(m), prefs.distance), 0) + " " + distanceUnit(prefs.distance)) }
-    GroupRow(s.name, due.date?.let(say::date), { Tile(R.drawable.ic_wrench, st.soft(), st.softText()) }, onClick, more = { if (far != null) Quiet(far) }) {
+    GroupRow(s.name, due.date?.let(say::date), { Tile(R.drawable.ic_wrench, st.soft(), st.softText()) }, onClick, titleLines = 4, more = { if (far != null) Quiet(far) }) {
         StatusPill(st, stringResource(if (due.overdue) R.string.service_overdue else if (due.soon) R.string.status_soon else R.string.service_ok))
     }
 }

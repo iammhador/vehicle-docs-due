@@ -159,7 +159,28 @@ class DeviceTest {
         try {
             app.reminders.check(); Thread.sleep(600); assertEquals(app.getString(R.string.data_damaged), m.activeNotifications.single().notification.extras.getCharSequence("android.title").toString())
             m.cancelAll(); Thread.sleep(300); app.reminders.check(); Thread.sleep(600); assertEquals(0, m.activeNotifications.size)
+            app.settings.update { it.copy(dataDamaged = true) }; app.db.openHelper.writableDatabase.execSQL("DELETE FROM reminder_log"); app.reminders.check(); Thread.sleep(600); assertEquals(1, m.activeNotifications.size)
+            app.settings.update { it.copy(dataDamaged = false) }; app.reminders.check(); Thread.sleep(600); assertEquals("gone once the data is back", 0, m.activeNotifications.size)
         } finally { app.settings.update { it.copy(dataDamaged = false) } }
+    }
+
+    @Test fun theDailyCheckRemovesOldSharedCopies() = runBlocking {
+        val dir = java.io.File(app.cacheDir, "shared").apply { mkdirs() }; val old = java.io.File(dir, "old.jpg"); val new = java.io.File(dir, "new.jpg")
+        old.writeText("x"); new.writeText("x"); assertTrue(old.setLastModified(System.currentTimeMillis() - 25 * 3_600_000L))
+        app.reminders.check(); assertFalse(old.exists()); assertTrue(new.exists()); new.delete(); Unit
+    }
+
+    /** The phone is full: it is shown once, not every few hours, and written down as soon as there is room. */
+    @Test fun aFullPhoneDoesNotRingAgain() = runBlocking {
+        val sql = app.db.openHelper.writableDatabase; val m = app.getSystemService(NotificationManager::class.java)
+        app.settings.update { it.copy(minuteOfDay = 0) }; val (_, first, _) = fill(0); val p = first.copy(expiry = LocalDate.now().plusDays(3)); app.db.dao().save(p)
+        sql.execSQL("CREATE TRIGGER full BEFORE INSERT ON reminder_log BEGIN SELECT RAISE(ABORT, 'full'); END")
+        try {
+            app.reminders.check(); Thread.sleep(600); assertEquals(1, m.activeNotifications.size)
+            m.cancelAll(); Thread.sleep(300); app.reminders.check(); Thread.sleep(600); assertEquals(0, m.activeNotifications.size)
+        } finally { sql.execSQL("DROP TRIGGER full") }
+        app.reminders.check(); assertTrue(app.db.dao().logNow().any { it.key.startsWith("paper:${p.id}:") })
+        app.settings.update { it.copy(minuteOfDay = 540) }
     }
 
     @Test fun aWrongClockIsForgotten() = runBlocking {

@@ -20,7 +20,7 @@
     <string name="all_vehicles">All vehicles</string>
     <string name="amount">Amount</string>
     <string name="app_lock">Lock the app</string>
-    <string name="app_lock_detail">Uses your phone\'s own PIN, pattern or fingerprint</string>
+    <string name="app_lock_detail">Uses your phone\'s own PIN, pattern or fingerprint. Reminders and the widget still show names.</string>
     <string name="app_name" translatable="false">Vehicle Docs Due</string>
     <string name="app_name_short" translatable="false">Docs Due</string>
     <string name="ask_country">Where is it registered?</string>
