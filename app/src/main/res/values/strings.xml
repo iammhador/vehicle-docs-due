@@ -28,7 +28,7 @@
     <string name="ask_vehicle">What do you drive?</string>
     <string name="auto_backup">Automatic backup</string>
     <string name="auto_detail">Saves a new copy a few minutes after you change something. It keeps the last two and one or two older ones. Choose a folder on this phone, a memory card, or a cloud app that offers folders. Google Drive may not appear here; use the button above for it.</string>
-    <string name="auto_failed">automatic backup failed</string>
+    <string name="auto_failed">Automatic backup failed</string>
     <string name="auto_failed_detail">The last automatic backup did not work. Turn it off and choose the folder again.</string>
     <string name="auto_on">Automatic backup is on.</string>
     <string name="back">Back</string>

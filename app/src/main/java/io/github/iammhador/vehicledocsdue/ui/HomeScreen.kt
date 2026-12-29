@@ -115,6 +115,8 @@ fun HomeScreen(vm: AppViewModel) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(top = 12.dp, bottom = 24.dp), Arrangement.spacedBy(12.dp)) {
             val warnings = buildList<@Composable () -> Unit> {
                 if (!canNotify && data.papers.any { it.expiry != null }) add { NoteRow(PaperStatus.EXPIRED, R.drawable.ic_bell, stringResource(R.string.notify_off), stringResource(R.string.notify_off_detail)) { vm.open(Go.CHECK) } }
+                // People who trust the automatic backup may never open the Backup page.
+                if (prefs.autoError) add { NoteRow(PaperStatus.EXPIRED, R.drawable.ic_cloud, stringResource(R.string.auto_failed), stringResource(R.string.auto_failed_detail)) { vm.open(Go.BACKUP) } }
                 // The road sign is about the vehicle. A driver's own papers must not wait at the bottom of the page.
                 data.drivers.map { it to data.status(it.id, today) }.filter { it.second == PaperStatus.EXPIRED || it.second == PaperStatus.SOON }.sortedByDescending { it.second == PaperStatus.EXPIRED }.forEach { (d, s) ->
                     val worst = data.papersOf(d.id).mostUrgent(today)

@@ -9,6 +9,8 @@ On virtual phones only. No real phone yet.
 - 18 tests on Android 7 and Android 16: backup and restore (replace, merge, wrong password, cut file, partial backup, lost files), photo encryption, a lost key, a damaged database, reminders, deleting and plain export.
 - By hand on Android 16: a reminder arrives by itself and comes back after a restart, notifications refused and allowed again, camera, app lock. After the new design, the main screens were looked at again in light and dark, in four languages, at 200% text, on a small phone, at tablet size and sideways. The main screens were also looked at on Android 7.
 - The home screen widget: it shows the most urgent paper, and a tap opens it.
+- An automatic backup whose folder was deleted: after four tries, about 11 minutes, the app shows a warning.
+- The app left open over midnight: the days change by themselves.
 - A phone with no free space: a photo is refused with a clear message, and the app goes on working.
 - A backup saved with the file picker and restored after the app was wiped, also with a wrong password first.
 - Automatic backup into a folder on the phone: the first copy, and a second one by itself some minutes after a change.
