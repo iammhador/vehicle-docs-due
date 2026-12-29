@@ -119,6 +119,7 @@ interface AppDao {
     @Query("DELETE FROM attachments WHERE paperId = :id") suspend fun deleteAttachmentsOf(id: String)
     @Query("DELETE FROM attachments WHERE id = :id") suspend fun deleteAttachment(id: String)
     @Query("DELETE FROM papers WHERE id = :id") suspend fun deletePaperRow(id: String)
+    @Query("SELECT count(*) FROM service_log WHERE serviceId = :id AND odometer = :far") suspend fun doneAt(id: String, far: Long): Int
     @Query("DELETE FROM fuel WHERE id = :id") suspend fun deleteFuel(id: String)
     @Query("DELETE FROM service_log WHERE serviceId = :id") suspend fun deleteServiceLogOf(id: String)
     @Query("DELETE FROM services WHERE id = :id") suspend fun deleteServiceRow(id: String)
@@ -166,9 +167,9 @@ private class KeepDamagedFile(private val context: Context, private val onDamage
     }
 }
 
-/** Nobody knows any more which readings were typed in the form. Taking them all as typed never loses one. */
+/** Nobody knows any more which readings were typed in the form. So all are taken as typed, except one that came from a fill-up. */
 class TypedReadings : AutoMigrationSpec {
-    override fun onPostMigrate(db: SupportSQLiteDatabase) = db.execSQL("UPDATE vehicles SET typedOdometer = odometer, typedDate = odometerDate")
+    override fun onPostMigrate(db: SupportSQLiteDatabase) = db.execSQL("UPDATE vehicles SET typedOdometer = odometer, typedDate = odometerDate WHERE NOT EXISTS (SELECT 1 FROM fuel WHERE fuel.vehicleId = vehicles.id AND fuel.odometer = vehicles.odometer)")
 }
 
 /*

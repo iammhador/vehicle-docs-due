@@ -43,6 +43,8 @@ On virtual phones only. No real phone yet.
 - Dates and names are not encrypted a second time. Photos and backups are.
 - Google Drive may not offer a folder for automatic backup. Use "Save to cloud or phone".
 - Money is kept with two decimals, so the third one is rounded in Kuwait.
+- Mileage is not shown for a vehicle with two kinds of fuel. Litres per 100 km is not offered.
+- When a fill-up in the middle is deleted, mileage looks too good, unless the next one is typed again with "I missed a fill-up".
 - Old photos stay with a renewed paper. Each photo shows the day it was added.
 
 ## Needs a person before a release

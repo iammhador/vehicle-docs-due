@@ -40,6 +40,10 @@ class UsageTest {
         check("too low and the newest", tanks(10_000, 10_300, 10_600, 1_090), 30.0, 3.33)
         check("typed too high", tanks(10_000, 10_300, 106_000, 10_900), 30.0, 3.33)
         check("a new odometer", tanks(90_000, 90_300, 100, 400), 30.0, 3.33)
+        check("the newest much too high", tanks(10_000, 10_300, 10_600, 109_000), 30.0, 3.33)
+        check("the first much too low", tanks(1_000, 10_300, 10_600, 10_900), 30.0, 3.33)
+        check("a new odometer that starts higher", tanks(10_000, 10_300, 120_000, 120_300), 30.0, 3.33)
+        check("a long journey still counts", tanks(10_000, 10_300, 10_600, 12_600), 86.67, 1.15)
         check("one without a reading", tanks(10_000, 10_300, null, 10_900), 30.0, 3.33)
         check("one never written down", tanks(10_000, 10_600, 10_900, missed = 1), 30.0, 3.33)
     }
@@ -54,6 +58,11 @@ class UsageTest {
     @Test fun aServiceByDistanceNeedsNoReadingOnTheVehicle() {
         val t = d("2026-12-29"); fun left(far: Long?) = ServiceMath.due(t, 52_000_000, null, 3_000_000, far, t).metresLeft
         assertEquals(3_000_000L, left(null)); assertEquals(3_000_000L, left(50_000_000)); assertEquals(1_000_000L, left(54_000_000))
+    }
+    @Test fun aNewOdometerAsksInsteadOfWaitingForEver() {
+        val s = ServiceMath.due(d("2026-06-01"), 88_000_000, null, 3_000_000, 400_000, d("2026-12-29"), d("2026-12-01"))
+        assertTrue(s.ask); assertNull(s.metresLeft); assertFalse(s.overdue)
+        assertFalse("an older reading is normal", ServiceMath.due(d("2026-12-01"), 52_000_000, null, 3_000_000, 50_000_000, d("2026-12-29"), d("2026-06-01")).ask)
     }
     @Test fun theBestReadingLeft() {
         val typed = 50_000L to d("2026-12-01")

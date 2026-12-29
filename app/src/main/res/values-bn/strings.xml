@@ -93,9 +93,9 @@
     <string name="drivers_empty">ড্রাইভিং লাইসেন্স, পারমিট বা মেডিকেল সনদের তারিখ মনে রাখতে একজন ড্রাইভার যোগ করুন।</string>
     <string name="due_today">আজ শেষ দিন</string>
     <string name="economy">মাইলেজ</string>
-    <string name="economy_mixed">দুই ধরনের জ্বালানি মেশানো থাকায় মাইলেজ দেখানো যাচ্ছে না।</string>
-    <string name="missed_fill">এর আগে একবার ভরা লেখা হয়নি</string>
-    <string name="missed_detail">তাহলে এর আগের দূরত্ব হিসাবে ধরা হবে না</string>
+    <string name="economy_mixed">আপনি দুই ধরনের জ্বালানি লিখেছেন, তাই মাইলেজ দেখানো যাচ্ছে না।</string>
+    <string name="missed_fill">এর আগে একবার ভরার হিসাব লেখা হয়নি</string>
+    <string name="missed_detail">তাহলে আগের এন্ট্রির পর থেকে চলা দূরত্ব ধরা হবে না</string>
     <string name="economy_help">মিটার রিডিংসহ দুবার ফুল ট্যাংক ভরলে মাইলেজ দেখা যাবে।</string>
     <string name="economy_value">%1$s %2$s প্রতি %3$s</string>
     <string name="edit">বদলান</string>
@@ -255,6 +255,8 @@
     <string name="service_done">সার্ভিস হয়েছে</string>
     <string name="service_empty">ইঞ্জিন অয়েলের মতো একটি সার্ভিস যোগ করুন, আমরা তারিখ ধরে মনে করিয়ে দেব। দূরত্ব মেলানো হয় আপনার শেষ মিটার রিডিং দিয়ে।</string>
     <string name="service_name">কী কাজ করাতে হবে?</string>
+    <string name="service_ask">মিটার রিডিং শেষ সার্ভিসের চেয়ে কম। চাপ দিয়ে রিডিং আবার লিখুন।</string>
+    <string name="service_check">দেখে নিন</string>
     <string name="service_ok">ঠিক আছে</string>
     <string name="service_overdue">সময় পার</string>
     <string name="servicing">সার্ভিসিং</string>

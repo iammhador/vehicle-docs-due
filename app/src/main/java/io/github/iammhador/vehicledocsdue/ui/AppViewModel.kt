@@ -207,7 +207,13 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     } }
     /** The person typed these dates just now, so a reminder about them a second later would only be noise. */
     private suspend fun quietly(service: String, work: suspend () -> Unit) { val before = app.reminders.keysOf(service); work(); app.reminders.markServiceSeen(service, before) }
-    fun deleteService(id: String, then: () -> Unit) = always({ forget(listOf(id)); then() }) { dao.deleteService(id) }
+    fun deleteService(id: String, then: () -> Unit) = always({ forget(listOf(id)); then() }) {
+        val s = dao.servicesNow().firstOrNull { it.id == id }; val far = s?.lastOdometer
+        val done = far != null && dao.doneAt(id, far) > 0 // noted with "Service done", so it was really read
+        dao.deleteService(id)
+        val v = dao.vehiclesNow().firstOrNull { it.id == s?.vehicleId }
+        if (far != null && !done && v?.odometer == far) readAgain(v)
+    }
     fun serviceDone(s: ServiceJob, date: LocalDate, metres: Long?, cost: Long?, then: () -> Unit) = always(then) {
         val now = System.currentTimeMillis()
         val far = metres ?: dao.vehiclesNow().firstOrNull { it.id == s.vehicleId }?.odometer // left empty: count on from the last known reading

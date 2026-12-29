@@ -93,9 +93,9 @@
     <string name="drivers_empty">أضف سائقًا لمتابعة رخصة القيادة أو التصريح أو الشهادة الطبية.</string>
     <string name="due_today">اليوم آخر يوم</string>
     <string name="economy">استهلاك الوقود</string>
-    <string name="economy_mixed">لا يظهر الاستهلاك لأن نوعين من الوقود مختلطان.</string>
+    <string name="economy_mixed">لا يظهر الاستهلاك لأنك سجلت نوعين من الوقود.</string>
     <string name="missed_fill">نسيت تسجيل تعبئة قبل هذه</string>
-    <string name="missed_detail">عندها لا تُحسب المسافة التي قبلها</string>
+    <string name="missed_detail">عندها لا تُحسب المسافة منذ آخر تسجيل</string>
     <string name="economy_help">يظهر الاستهلاك بعد تعبئة الخزان بالكامل مرتين مع قراءة العداد.</string>
     <string name="economy_value">%1$s %2$s لكل %3$s</string>
     <string name="edit">عدّل</string>
@@ -255,6 +255,8 @@
     <string name="service_done">تمت الصيانة</string>
     <string name="service_empty">أضف صيانة، مثل زيت المحرك، وسنذكّرك بها حسب التاريخ. أما المسافة فتُحسب من آخر قراءة للعداد.</string>
     <string name="service_name">ما العمل المطلوب؟</string>
+    <string name="service_ask">قراءة العداد أقل مما كانت عند آخر صيانة. اضغط لإدخال القراءة من جديد.</string>
+    <string name="service_check">تحقق</string>
     <string name="service_ok">جيد</string>
     <string name="service_overdue">فات الموعد</string>
     <string name="servicing">الصيانة</string>

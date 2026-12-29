@@ -44,4 +44,4 @@ fun List<Paper>.mostUrgent(today: LocalDate): Paper? {
 }
 
 fun ServiceJob.dueState(v: Vehicle?, today: LocalDate) =
-    ServiceMath.due(lastDate, lastOdometer, everyMonths, everyMetres, v?.odometer, today)
+    ServiceMath.due(lastDate, lastOdometer, everyMonths, everyMetres, v?.odometer, today, v?.odometerDate)

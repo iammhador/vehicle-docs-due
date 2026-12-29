@@ -89,6 +89,16 @@ object FuelMath {
         return fills.mapIndexed { i, f -> if (i in slips) f.copy(odometer = null) else f }
     }
 
+    /** One stretch of thousands of km, twenty times longer than the usual one, is a mistyped reading or a new odometer. It is left out. */
+    private fun withoutLeaps(fills: List<Fill>): List<Fill> {
+        val known = fills.indices.filter { fills[it].odometer != null }
+        val far = known.zipWithNext { a, b -> b to fills[b].odometer!! - fills[a].odometer!! }.filter { it.second > 0 }
+        if (far.size < 3) return fills
+        val usual = far.map { it.second }.sorted()[(far.size - 1) / 2]
+        val leaps = far.filter { it.second > maxOf(20 * usual, 2_000_000L) }.map { it.first }.toSet()
+        return fills.mapIndexed { i, f -> if (i in leaps) f.copy(missed = true) else f }
+    }
+
     /**
      * Full-to-full method: fuel added after one full tank, up to and including the next full tank,
      * was used over the distance between them. Fills of different kinds (litres and kWh) are never mixed.
@@ -98,7 +108,7 @@ object FuelMath {
         val monthCost = fills.filter { YearMonth.from(it.date) == month }.sumOf { it.cost }
         val kind = fills.groupingBy { it.unit }.eachCount().maxByOrNull { it.value }?.key
         val mixed = fills.map { it.unit }.distinct().size > 1
-        val ordered = withoutSlips(inOrder(fills))
+        val ordered = withoutLeaps(withoutSlips(inOrder(fills)))
 
         // The money of one fill is for the driving that comes after it.
         var far = 0L; var money = 0L; var from: Long? = null; var since = 0L
@@ -129,19 +139,21 @@ object FuelMath {
     }
 }
 
-data class ServiceDue(val date: LocalDate?, val metresLeft: Long?, val overdue: Boolean, val soon: Boolean)
+/** [ask]: the vehicle shows less than at the last service, as after a new odometer, so nobody can count the distance. */
+data class ServiceDue(val date: LocalDate?, val metresLeft: Long?, val overdue: Boolean, val soon: Boolean, val ask: Boolean = false)
 
 object ServiceMath {
     private const val SOON_METRES = 500_000L
 
     /** Due by date or distance, whichever comes first. */
     fun due(lastDate: LocalDate, lastOdometer: Long?, everyMonths: Int?, everyMetres: Long?,
-            odometer: Long?, today: LocalDate): ServiceDue {
+            odometer: Long?, today: LocalDate, odometerDate: LocalDate? = null): ServiceDue {
         val date = everyMonths?.let { lastDate.plusMonths(it.toLong()) }
-        val left = if (everyMetres != null && lastOdometer != null) lastOdometer + everyMetres - maxOf(odometer ?: 0L, lastOdometer) else null // the service itself is a reading too
+        val ask = everyMetres != null && lastOdometer != null && odometer != null && odometer < lastOdometer && odometerDate != null && odometerDate > lastDate
+        val left = if (!ask && everyMetres != null && lastOdometer != null) lastOdometer + everyMetres - maxOf(odometer ?: 0L, lastOdometer) else null // the service itself is a reading too
         val overdue = (date != null && date < today) || (left != null && left <= 0)
         val soon = !overdue && ((date != null && daysLeft(date, today) <= SOON_DAYS) || (left != null && left <= SOON_METRES))
-        return ServiceDue(date, left, overdue, soon)
+        return ServiceDue(date, left, overdue, soon, ask)
     }
 }
 

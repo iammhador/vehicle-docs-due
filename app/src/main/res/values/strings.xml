@@ -95,9 +95,9 @@
     <string name="drivers_empty">Add a driver to track a driving licence, permit or medical certificate.</string>
     <string name="due_today">Due today</string>
     <string name="economy">Mileage</string>
-    <string name="economy_mixed">Mileage is not shown because two kinds of fuel are mixed.</string>
+    <string name="economy_mixed">Mileage is not shown because you noted two kinds of fuel.</string>
     <string name="missed_fill">I missed a fill-up before this one</string>
-    <string name="missed_detail">Then the distance before it is not counted</string>
+    <string name="missed_detail">Then the distance since the last entry is not counted</string>
     <string name="economy_help">Mileage appears after two full fill-ups with the odometer reading.</string>
     <string name="economy_value">%1$s %2$s per %3$s</string>
     <string name="edit">Edit</string>
@@ -257,6 +257,8 @@
     <string name="service_done">Service done</string>
     <string name="service_empty">Add a service, such as engine oil, and we will remind you by date. Distance is checked against your latest odometer reading.</string>
     <string name="service_name">What needs doing?</string>
+    <string name="service_ask">The odometer is lower than at the last service. Tap to enter the reading again.</string>
+    <string name="service_check">Check</string>
     <string name="service_ok">OK</string>
     <string name="service_overdue">Overdue</string>
     <string name="servicing">Servicing</string>

@@ -173,7 +173,7 @@ class Backups(private val app: App) {
                         is Int -> v.put(k, x); is Long -> v.put(k, x); is Double -> v.put(k, x); else -> v.put(k, x.toString())
                     }
                     // A backup from before this was kept apart, see TypedReadings.
-                    if (table == "vehicles" && !o.has("typedOdometer")) for ((to, from) in listOf("typedOdometer" to "odometer", "typedDate" to "odometerDate")) if (!o.isNull(from)) v.put(to, o.getLong(from))
+                    if (table == "vehicles" && !o.has("typedOdometer") && !filled(tables, o)) for ((to, from) in listOf("typedOdometer" to "odometer", "typedDate" to "odometerDate")) if (!o.isNull(from)) v.put(to, o.getLong(from))
                     if (db.insert(table, SQLiteDatabase.CONFLICT_REPLACE, v) == -1L) throw IOException("row refused")
                 }
             }
@@ -185,6 +185,12 @@ class Backups(private val app: App) {
         app.settings.update { it.copy(onboarded = true, changedSinceBackup = !replace, dataDamaged = false) }
         if (!replace) changed()
         discard()
+    }
+
+    /** Whether the reading of this vehicle came from one of its fill-ups. */
+    private fun filled(tables: JSONObject, vehicle: JSONObject): Boolean {
+        val fuel = tables.optJSONArray("fuel") ?: return false
+        return (0 until fuel.length()).map(fuel::getJSONObject).any { it.optString("vehicleId") == vehicle.getString("id") && !it.isNull("odometer") && it.optLong("odometer") == vehicle.optLong("odometer", -1) }
     }
 
     @Synchronized fun discard() { restoreDir.deleteRecursively() }

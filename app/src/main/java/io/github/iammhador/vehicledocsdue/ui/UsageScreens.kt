@@ -172,6 +172,7 @@ fun ServiceScreen(vm: AppViewModel, vehicleId: String, id: String?) {
         Head(stringResource(R.string.last_done))
         DateRow(stringResource(R.string.date), LocalDate.ofEpochDay(date), say) { date = it.toEpochDay() }
         Field(odo, { odo = it }, stringResource(R.string.odometer), number = true, suffix = distanceUnit(prefs.distance), errorText = if ((odo.isNotBlank() || f != null) && o == null) stringResource(R.string.err_need_odometer) else null)
+        if (o != null && v.odometer != null && o != old?.lastOdometer && o - v.odometer > 5_000_000) Text(stringResource(R.string.odometer_jump, say.number(Units.fromMetres(v.odometer, prefs.distance), 0)), color = Ink.alarm)
         val log = data.serviceLog.filter { it.serviceId == id }
         if (log.isNotEmpty()) { Head(stringResource(R.string.history)); Group(*log.map<ServiceLog, @Composable () -> Unit> { l -> { GroupRow(say.date(l.date), l.odometer?.let { say.number(Units.fromMetres(it, prefs.distance), 0) + " " + distanceUnit(prefs.distance) }, minHeight = 56.dp, end = l.cost?.let { { Text(say.money(it, prefs.currency), style = MaterialTheme.typography.bodyLarge.tabular()) } }) } }.toTypedArray()) }
         if (old != null) DeleteButton(stringResource(R.string.delete_service).trimEnd('?', '؟')) { remove = true }

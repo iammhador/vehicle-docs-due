@@ -222,9 +222,9 @@ fun PaperRow(p: Paper, title: String, say: Say, today: java.time.LocalDate, onCl
 @Composable
 fun ServiceRow(s: ServiceJob, v: Vehicle, prefs: Prefs, say: Say, today: java.time.LocalDate, onClick: () -> Unit) {
     val due = s.dueState(v, today)
-    val st = if (due.overdue) PaperStatus.EXPIRED else if (due.soon) PaperStatus.SOON else PaperStatus.VALID
+    val st = if (due.overdue) PaperStatus.EXPIRED else if (due.soon || due.ask) PaperStatus.SOON else PaperStatus.VALID
     val far = due.metresLeft?.let { m -> stringResource(if (m > 0) R.string.distance_left else R.string.distance_over, say.number(Units.fromMetres(kotlin.math.abs(m), prefs.distance), 0) + " " + distanceUnit(prefs.distance)) }
-    GroupRow(s.name, due.date?.let(say::date), { Tile(R.drawable.ic_wrench, st.soft(), st.softText()) }, onClick, titleLines = 4, more = { if (far != null) Quiet(far) }) {
-        StatusPill(st, stringResource(if (due.overdue) R.string.service_overdue else if (due.soon) R.string.status_soon else R.string.service_ok))
+    GroupRow(s.name, due.date?.let(say::date), { Tile(R.drawable.ic_wrench, st.soft(), st.softText()) }, onClick, titleLines = 4, more = { if (due.ask) Text(stringResource(R.string.service_ask), style = MaterialTheme.typography.bodyMedium) else if (far != null) Quiet(far) }) {
+        StatusPill(st, stringResource(if (due.overdue) R.string.service_overdue else if (due.soon) R.string.status_soon else if (due.ask) R.string.service_check else R.string.service_ok))
     }
 }
