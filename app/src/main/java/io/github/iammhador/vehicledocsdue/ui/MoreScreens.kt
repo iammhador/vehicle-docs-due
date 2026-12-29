@@ -67,6 +67,7 @@ fun MoreScreen(vm: AppViewModel) {
         Group({ SettingRow(stringResource(R.string.currency), p.currency) { pick = "currency" } },
             { Box(Modifier.padding(16.dp, 10.dp)) { Segments(listOf("km", "mi"), p.distance, { distanceUnit(it) }) { x -> vm.settings { it.copy(distance = x) } } } },
             { SettingRow(stringResource(volumeName(p.volume)), null) { pick = "volume" } })
+        Quiet(stringResource(R.string.currency_note))
         Head(stringResource(R.string.privacy_look))
         Group({ Box(Modifier.padding(horizontal = 16.dp)) { Toggle(stringResource(R.string.app_lock), p.appLock, stringResource(R.string.app_lock_detail)) { on -> if (on && !c.getSystemService(KeyguardManager::class.java).isDeviceSecure) vm.message = R.string.error_no_lock else vm.settings { it.copy(appLock = on) } } } },
             { Box(Modifier.padding(horizontal = 16.dp)) { Toggle(stringResource(R.string.simple_scene), p.simpleScene, stringResource(R.string.simple_scene_detail)) { on -> vm.settings { it.copy(simpleScene = on) } } } })

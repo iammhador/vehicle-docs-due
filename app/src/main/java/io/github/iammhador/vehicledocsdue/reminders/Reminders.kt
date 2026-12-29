@@ -120,7 +120,7 @@ class Reminders(private val app: App) {
         val due = ReminderPlanner.dueNow(items, s.offsets, log, now, s.time)
         // The alarm comes first, so it is set even if showing or noting something fails.
         val next = ReminderPlanner.nextFire(items, s.offsets, now, s.time, log)?.toEpochMilli() ?: 0L
-        val clock = System.currentTimeMillis(); val late = !clockMoved && ReminderPlanner.cameLate(s.nextAlarm, clock - SystemClock.elapsedRealtime(), clock)
+        val clock = System.currentTimeMillis(); val late = !clockMoved && ReminderPlanner.cameLate(s.nextAlarm, clock - SystemClock.elapsedRealtime(), clock, s.lastCheck, restarted)
         val alarms = app.getSystemService(AlarmManager::class.java)
         val pi = alarmIntent(app, REMIND, 1)
         if (next == 0L) alarms.cancel(pi) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)

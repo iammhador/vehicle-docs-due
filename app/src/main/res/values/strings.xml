@@ -75,6 +75,7 @@
     <string name="country_rules">Country rules</string>
     <string name="country_rules_detail">What we suggest, and where it comes from</string>
     <string name="currency">Currency</string>
+    <string name="currency_note">Changing the currency does not convert amounts you have already entered.</string>
     <string name="date">Date</string>
     <string name="date_not_later">This date is not later than the old one. Is it right?</string>
     <string name="date_on_new_paper">Date on the new paper</string>

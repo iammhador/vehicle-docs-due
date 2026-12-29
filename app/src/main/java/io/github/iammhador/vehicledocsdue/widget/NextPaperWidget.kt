@@ -16,6 +16,7 @@ import io.github.iammhador.vehicledocsdue.data.status
 import io.github.iammhador.vehicledocsdue.data.title
 import io.github.iammhador.vehicledocsdue.domain.*
 import io.github.iammhador.vehicledocsdue.reminders.Reminders
+import io.github.iammhador.vehicledocsdue.ui.Say
 import kotlinx.coroutines.*
 import java.time.LocalDate
 
@@ -34,16 +35,20 @@ class NextPaperWidget : AppWidgetProvider() {
             Reminders.refreshWidgetAtMidnight(app)
             val c = ContextCompat.getContextForLanguage(app)
             val today = LocalDate.now()
-            val p = app.db.dao().papersNow().mostUrgent(today)
+            val papers = app.db.dao().papersNow(); val p = papers.mostUrgent(today); val undated = papers.count { !it.finished && it.expiry == null }
             val v = RemoteViews(app.packageName, R.layout.widget_next)
             if (p == null) {
-                v.setTextViewText(R.id.title, c.getString(R.string.sign_add_first)); v.setTextViewText(R.id.detail, c.getString(R.string.app_name))
+                v.setTextViewText(R.id.title, when {
+                    undated > 0 -> c.resources.getQuantityString(R.plurals.papers_no_date, undated, undated)
+                    papers.isNotEmpty() -> c.getString(R.string.sign_all_valid)
+                    else -> c.getString(R.string.sign_add_first) }); v.setTextViewText(R.id.detail, c.getString(R.string.app_name))
                 v.setInt(R.id.root, "setBackgroundResource", R.drawable.widget_blue)
             } else {
                 val vehicle = app.db.dao().vehiclesNow().firstOrNull { it.id == p.ownerId }
                 val driver = app.db.dao().driversNow().firstOrNull { it.id == p.ownerId }
                 v.setTextViewText(R.id.title, Reminders.daysText(c, daysLeft(p.expiry!!, today)))
-                v.setTextViewText(R.id.detail, listOf(p.title(app.countries[vehicle?.country ?: driver?.country], c.resources.configuration.locales[0].language),
+                // The date stays true even if the phone stops the app and the number of days gets old.
+                v.setTextViewText(R.id.detail, listOf(Say(c.resources.configuration.locales[0]).date(p.expiry), p.title(app.countries[vehicle?.country ?: driver?.country], c.resources.configuration.locales[0].language),
                     vehicle?.nickname ?: driver?.name.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "))
                 v.setInt(R.id.root, "setBackgroundResource", when (listOf(p).status(today)) {
                     PaperStatus.EXPIRED -> R.drawable.widget_red; PaperStatus.SOON -> R.drawable.widget_yellow; else -> R.drawable.widget_green })

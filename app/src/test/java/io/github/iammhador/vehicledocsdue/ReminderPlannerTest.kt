@@ -115,11 +115,15 @@ class ReminderPlannerTest {
 
     @Test fun aPhoneThatStopsTheAppIsNoticed() {
         val h = 3_600_000L; val now = 1_000_000 * h
-        assertTrue("three weeks without a check", ReminderPlanner.cameLate(now - 500 * h, now - 900 * h, now))
-        assertFalse("an hour late is normal", ReminderPlanner.cameLate(now - h, now - 900 * h, now))
-        assertFalse("the phone was off and has just started", ReminderPlanner.cameLate(now - 500 * h, now - h, now))
-        assertTrue("on for two days, and still no check", ReminderPlanner.cameLate(now - 500 * h, now - 48 * h, now))
-        assertFalse("nothing planned", ReminderPlanner.cameLate(0, now - 900 * h, now)); assertFalse(ReminderPlanner.cameLate(now + h, now - 900 * h, now))
+        fun late(planned: Long, booted: Long, checked: Long = booted + 1, restarted: Boolean = false) = ReminderPlanner.cameLate(planned, booted, now, checked, restarted)
+        assertTrue("three weeks without a check", late(now - 500 * h, now - 900 * h))
+        assertFalse("an hour late is normal", late(now - h, now - 900 * h))
+        assertFalse("the phone was off and has just started", late(now - 500 * h, now - h / 2, now - 600 * h))
+        assertFalse("the check right after the start", late(now - 500 * h, now - 48 * h, now - 600 * h, restarted = true))
+        assertTrue("on for two days, and still no check", late(now - 500 * h, now - 48 * h))
+        assertTrue("off every night, and the app is not started with the phone", late(now - 240 * h, now - 3 * h, now - 300 * h))
+        assertFalse("off every night, and the app ran after the start", late(now - 240 * h, now - 3 * h))
+        assertFalse("nothing planned", late(0, now - 900 * h)); assertFalse(late(now + h, now - 900 * h))
     }
 
     @Test fun anAnnouncedStepIsNotPromisedAgain() {

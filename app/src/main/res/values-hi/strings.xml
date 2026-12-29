@@ -73,6 +73,7 @@
     <string name="country_rules">देश के नियम</string>
     <string name="country_rules_detail">हम क्या सुझाते हैं और वह कहां से लिया है</string>
     <string name="currency">मुद्रा</string>
+    <string name="currency_note">मुद्रा बदलने पर पहले से दर्ज रकम बदली नहीं जाएगी।</string>
     <string name="date">तारीख</string>
     <string name="date_not_later">यह तारीख पुरानी तारीख के बाद की नहीं है। क्या यह सही है?</string>
     <string name="date_on_new_paper">नए कागज़ की तारीख</string>

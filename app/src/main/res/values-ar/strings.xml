@@ -73,6 +73,7 @@
     <string name="country_rules">قواعد البلد</string>
     <string name="country_rules_detail">ما نقترحه ومن أين أخذناه</string>
     <string name="currency">العملة</string>
+    <string name="currency_note">تغيير العملة لا يحوّل المبالغ التي أدخلتها من قبل.</string>
     <string name="date">التاريخ</string>
     <string name="date_not_later">هذا التاريخ ليس بعد التاريخ القديم. هل هو صحيح؟</string>
     <string name="date_on_new_paper">التاريخ على الوثيقة الجديدة</string>

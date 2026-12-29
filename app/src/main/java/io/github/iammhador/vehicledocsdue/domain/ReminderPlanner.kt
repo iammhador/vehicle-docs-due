@@ -53,12 +53,16 @@ object ReminderPlanner {
     /** Before today's chosen time, only slots up to yesterday count. */
     fun countedDay(now: ZonedDateTime, time: LocalTime): LocalDate = if (now.toLocalTime() >= time) now.toLocalDate() else now.toLocalDate().minusDays(1)
 
-    private const val DAY = 86_400_000L
+    private const val HOUR = 3_600_000L
+    private const val DAY = 24 * HOUR
     /**
      * True when the phone was on for more than a day after a planned reminder, and the app was not allowed to run.
      * [booted]: when the phone was last switched on. A phone that was simply off is not to blame.
+     * Many people switch the phone off every night. Then it counts that the app was not started with the phone:
+     * [checked], the last check, is from before the start, although the phone has been on for a while.
      */
-    fun cameLate(planned: Long, booted: Long, now: Long) = planned > 0 && now - maxOf(planned, booted) > DAY
+    fun cameLate(planned: Long, booted: Long, now: Long, checked: Long, restarted: Boolean) = planned > 0 && !restarted &&
+        (now - maxOf(planned, booted) > DAY || now - planned > DAY && checked < booted && now - booted > HOUR)
 
     /** The one alarm to set. A slot that was already announced, before the time of day was changed, is left out. */
     fun nextFire(items: List<Remindable>, offsets: List<Int>, now: ZonedDateTime, time: LocalTime, lastShown: Map<String, LocalDate> = emptyMap()): Instant? {
