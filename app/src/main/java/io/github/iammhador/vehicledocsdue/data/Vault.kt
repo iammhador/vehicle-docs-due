@@ -113,7 +113,7 @@ class Vault(private val context: Context) {
                 if (temp.length() > MAX_PDF) throw FileTooLargeException()
                 return "application/pdf" to temp.readBytes()
             }
-            val bmp = decodeFile(temp, 2200) ?: throw java.io.IOException("not a picture")
+            val bmp = onWhite(decodeFile(temp, 12_000, STORED_PIXELS) ?: throw java.io.IOException("not a picture"))
             val out = ByteArrayOutputStream()
             bmp.compress(Bitmap.CompressFormat.JPEG, 85, out)
             return "image/jpeg" to out.toByteArray()
@@ -127,6 +127,8 @@ class Vault(private val context: Context) {
         const val MAX_BYTES = 25 * 1024 * 1024
         const val MAX_PDF = 10L * 1024 * 1024
         private const val MAX_PHOTO = 60L * 1024 * 1024 // made smaller before it is stored
+        /** A photo keeps about 1900 x 2600 dots. Counted as an area, so a long screenshot stays wide enough to read. */
+        private const val STORED_PIXELS = 5_000_000L
         val ID = Regex("[0-9a-fA-F-]{36}")
 
         private fun ByteArray.startsWith(s: String) = size >= s.length && s.indices.all { this[it] == s[it].code.toByte() }
@@ -141,31 +143,40 @@ class Vault(private val context: Context) {
             return out.toByteArray()
         }
 
-        fun decode(b: ByteArray, maxSide: Int): Bitmap? = safely {
-            if (Build.VERSION.SDK_INT >= 28) decodeNew(ImageDecoder.createSource(java.nio.ByteBuffer.wrap(b)), maxSide)
-            else decodeOld(maxSide, { BitmapFactory.decodeByteArray(b, 0, b.size, it) }, { ExifInterface(b.inputStream()) })
+        fun decode(b: ByteArray, maxSide: Int, maxPixels: Long = Long.MAX_VALUE): Bitmap? = safely {
+            if (Build.VERSION.SDK_INT >= 28) decodeNew(ImageDecoder.createSource(java.nio.ByteBuffer.wrap(b)), maxSide, maxPixels)
+            else decodeOld(maxSide, maxPixels, { BitmapFactory.decodeByteArray(b, 0, b.size, it) }, { ExifInterface(b.inputStream()) })
         }
-        fun decodeFile(f: File, maxSide: Int): Bitmap? = safely {
-            if (Build.VERSION.SDK_INT >= 28) decodeNew(ImageDecoder.createSource(f), maxSide)
-            else decodeOld(maxSide, { BitmapFactory.decodeFile(f.path, it) }, { ExifInterface(f.path) })
+        fun decodeFile(f: File, maxSide: Int, maxPixels: Long = Long.MAX_VALUE): Bitmap? = safely {
+            if (Build.VERSION.SDK_INT >= 28) decodeNew(ImageDecoder.createSource(f), maxSide, maxPixels)
+            else decodeOld(maxSide, maxPixels, { BitmapFactory.decodeFile(f.path, it) }, { ExifInterface(f.path) })
         }
+        /** How much smaller a picture must be: 1 or less. */
+        private fun scale(w: Int, h: Int, maxSide: Int, maxPixels: Long) = minOf(1.0, maxSide.toDouble() / maxOf(w, h), Math.sqrt(maxPixels.toDouble() / (w.toLong() * h)))
+        private fun side(of: Int, scale: Double) = maxOf(1, (of * scale).toInt())
+        /** JPEG has no see-through parts: without this, black words on nothing would become black on black. */
+        private fun onWhite(b: Bitmap): Bitmap = if (!b.hasAlpha()) b else Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888).also { android.graphics.Canvas(it).apply { drawColor(android.graphics.Color.WHITE); drawBitmap(b, 0f, 0f, null) } }
         private fun safely(work: () -> Bitmap?): Bitmap? = try { work() } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null }
 
         @androidx.annotation.RequiresApi(28)
-        private fun decodeNew(source: ImageDecoder.Source, maxSide: Int): Bitmap = ImageDecoder.decodeBitmap(source) { d, info, _ ->
-            val side = maxOf(info.size.width, info.size.height)
-            if (side > maxSide) d.setTargetSize(maxOf(1, info.size.width * maxSide / side), maxOf(1, info.size.height * maxSide / side))
+        private fun decodeNew(source: ImageDecoder.Source, maxSide: Int, maxPixels: Long): Bitmap = ImageDecoder.decodeBitmap(source) { d, info, _ ->
+            val k = scale(info.size.width, info.size.height, maxSide, maxPixels)
+            if (k < 1) d.setTargetSize(side(info.size.width, k), side(info.size.height, k))
             d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
 
-        private fun decodeOld(maxSide: Int, read: (BitmapFactory.Options) -> Bitmap?, exif: () -> ExifInterface): Bitmap? {
+        private fun decodeOld(maxSide: Int, maxPixels: Long, read: (BitmapFactory.Options) -> Bitmap?, exif: () -> ExifInterface): Bitmap? {
             val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             read(o)
             var s = 1
-            while (maxOf(o.outWidth, o.outHeight) / s > maxSide * 3 / 2) s *= 2
+            if (o.outWidth <= 0 || o.outHeight <= 0) return null
+            // Reads at a half, a quarter and so on, but never much smaller than wanted. The rest is done below.
+            while (scale(o.outWidth / s, o.outHeight / s, maxSide, maxPixels) < 0.66) s *= 2
             // Android 7 keeps pictures in the app's own small memory: try again at half the size.
             while (true) try {
-                val bmp = read(BitmapFactory.Options().apply { inSampleSize = s }) ?: return null
+                val big = read(BitmapFactory.Options().apply { inSampleSize = s }) ?: return null
+                val k = scale(big.width, big.height, maxSide, maxPixels)
+                val bmp = if (k < 1) Bitmap.createScaledBitmap(big, side(big.width, k), side(big.height, k), true) else big
                 val turn = when (exif().getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)) { 3 -> 180f; 6 -> 90f; 8 -> 270f; else -> 0f }
                 return if (turn == 0f) bmp else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(turn) }, true)
             } catch (e: OutOfMemoryError) { if (s >= 16) throw e; s *= 2 }

@@ -329,7 +329,7 @@ fun PhotoScreen(vm: AppViewModel, id: String) {
     Column(Modifier.fillMaxSize().background(Ink.photoGround).systemBarsPadding()) {
         Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().transformable(state), Alignment.Center) {
             if (f.mime == "application/pdf") Text("PDF", color = Color.White, style = MaterialTheme.typography.displayLarge)
-            else Photo(vm, id, 2200, Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = move.x; translationY = move.y }, ContentScale.Fit) { Text(stringResource(R.string.error_open), Modifier.padding(24.dp), Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
+            else Photo(vm, id, 4096, Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = move.x; translationY = move.y }, ContentScale.Fit) { Text(stringResource(R.string.error_open), Modifier.padding(24.dp), Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
         }
         Box(Modifier.padding(16.dp)) { Flow2 {
             SoftButton(stringResource(R.string.back), icon = R.drawable.ic_back, onClick = vm::back)

@@ -168,6 +168,21 @@ class DeviceTest {
     private fun screen() = io.github.iammhador.vehicledocsdue.ui.AppViewModel(app, androidx.lifecycle.SavedStateHandle())
     private suspend fun <T> onMain(work: () -> T): T = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { work() }
 
+    private fun picture(w: Int, h: Int, colour: Int?): Uri {
+        val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888); if (colour != null) b.eraseColor(colour)
+        val f = File(app.cacheDir, "picture.png"); f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }; return Uri.fromFile(f)
+    }
+    private fun stored(u: Uri) = app.vault.import(u).also { assertEquals("image/jpeg", it.first) }.second.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
+
+    @Test fun picturesStayReadable() {
+        stored(picture(1080, 5000, -1)).let { assertTrue("long screenshot is ${it.width} wide", it.width >= 1000 && it.height > 4500) }
+        stored(picture(3000, 4000, -1)).let { assertTrue("photo is ${it.width} x ${it.height}", it.width in 1400..2000 && Math.abs(it.width * 4 - it.height * 3) < 12) }
+        stored(picture(800, 600, -1)).let { assertEquals(800, it.width); assertEquals(600, it.height) }
+        // The viewer never asks for more than a phone can draw.
+        val long = app.vault.import(picture(1080, 5000, -1)).second; assertTrue(Vault.decode(long, 4096)!!.height <= 4096)
+    }
+    @Test fun aSeeThroughPictureGetsAWhiteGround() { assertEquals(255, android.graphics.Color.red(stored(picture(300, 300, null)).getPixel(150, 150))) }
+
     @Test fun aRenewalCanBeTakenBack() = runBlocking {
         val (_, p, _) = fill(1); val before = counts(); val vm = onMain { screen() }
         onMain { vm.renew(p, null, p.expiry!!.plusYears(1), null) {} }
