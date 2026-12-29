@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="about">इस ऐप के बारे में</string>
     <string name="about_detail">प्राइवेसी, लाइसेंस और वर्शन</string>
-    <string name="about_fonts">शीर्षकों में Ek Type के Baloo फ़ॉन्ट हैं, SIL Open Font License के तहत।</string>
+    <string name="about_fonts">शीर्षकों में Ek Type के Anek फ़ॉन्ट और अरबी में Readex Pro है, SIL Open Font License के तहत।</string>
     <string name="about_licence">यह मुफ़्त सॉफ़्टवेयर है, GNU General Public License के वर्शन 3 या उसके बाद के वर्शन के तहत। इसकी कोई वारंटी नहीं है।</string>
     <string name="about_not_gov">यह सरकारी ऐप नहीं है। यह सरकारी रिकॉर्ड नहीं देखता।</string>
     <string name="about_photo">हो सकता है असली कागज़ की जगह उसकी फ़ोटो न मानी जाए। कानून जो कागज़ मांगता है, उसे साथ रखें।</string>
@@ -75,7 +75,6 @@
     <string name="delete">हटाएं</string>
     <string name="delete_driver">ड्राइवर हटाएं</string>
     <string name="delete_driver_detail">इससे ड्राइवर के कागज़ और फ़ोटो भी हट जाएंगे। इन्हें वापस नहीं लाया जा सकता।</string>
-    <string name="delete_entry">यह एंट्री हटाएं</string>
     <string name="delete_file">यह फ़ाइल हटाएं</string>
     <string name="delete_file_detail">यह ऐप से हट जाएगी। इसे वापस नहीं लाया जा सकता।</string>
     <string name="delete_paper">यह कागज़ हटाएं</string>
@@ -421,4 +420,6 @@
     <string name="leave_yes">बाहर जाएं</string>
     <string name="add_new_photo">नए कागज़ की फ़ोटो जोड़ें</string>
     <string name="photo_added">जोड़ा: %1$s</string>
+    <string name="add">जोड़ें</string>
+    <string name="add_photo">फ़ोटो जोड़ें</string>
 </resources>

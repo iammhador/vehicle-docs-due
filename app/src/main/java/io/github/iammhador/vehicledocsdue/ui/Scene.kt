@@ -10,142 +10,138 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import io.github.iammhador.vehicledocsdue.domain.Art
 import io.github.iammhador.vehicledocsdue.domain.PaperStatus
-import kotlin.math.PI
+import kotlin.math.floor
+import kotlin.math.sqrt
 import kotlin.math.cos
 import kotlin.math.sin
 
-class SkyColours(val top: Color, val bottom: Color, val land: Color, val landDark: Color, val dark: Boolean)
+class SkyColours(val top: Color, val middle: Color, val bottom: Color, val far: Color, val mid: Color, val land: Color, val landDark: Color, val dark: Boolean)
 
 fun sky(s: PaperStatus) = when (s) {
-    PaperStatus.VALID -> SkyColours(Color(0xFF62C3F5), Color(0xFFD9F3FF), Color(0xFF57BE6B), Color(0xFF3C9E57), false)
-    PaperStatus.SOON -> SkyColours(Color(0xFFF2734A), Color(0xFFFFD79A), Color(0xFF8FA850), Color(0xFF6E8B45), false)
-    PaperStatus.EXPIRED -> SkyColours(Color(0xFF141A3C), Color(0xFF46407E), Color(0xFF2F5D5A), Color(0xFF234846), true)
-    PaperStatus.NONE -> SkyColours(Color(0xFF9CC9F0), Color(0xFFFFE3D3), Color(0xFF7CC48A), Color(0xFF5CA873), false)
+    PaperStatus.VALID -> SkyColours(Color(0xFF6FAFD6), Color(0xFFA9D2E6), Color(0xFFE3EFEC), Color(0xFFA8C9C4), Color(0xFF7FA9A0), Color(0xFF5E9A6B), Color(0xFF47805A), false)
+    PaperStatus.SOON -> SkyColours(Color(0xFFD9784F), Color(0xFFEDA872), Color(0xFFF9DDB0), Color(0xFFD59A78), Color(0xFFA8735F), Color(0xFF86885A), Color(0xFF6A6E4A), false)
+    PaperStatus.EXPIRED -> SkyColours(Color(0xFF10172B), Color(0xFF1F2A48), Color(0xFF3B4668), Color(0xFF2B3756), Color(0xFF1D2743), Color(0xFF24423F), Color(0xFF1A3332), true)
+    PaperStatus.NONE -> SkyColours(Color(0xFF93B6CF), Color(0xFFC4D3DA), Color(0xFFF0E6DC), Color(0xFFBAC8C9), Color(0xFF92A9AB), Color(0xFF7FA489), Color(0xFF658C73), false)
 }
 
-/** The little world. It is decoration: the sign next to it says the same thing in words. */
+private const val DEG = 57.2958f
+private const val VEHICLE = 1.36f
+
+/**
+ * A road at a time of day. It is decoration: the sign above it says the same thing in words.
+ * [room] is the height kept free for the vehicle, so it also fits on a phone lying on its side.
+ */
 @Composable
-fun LittleWorld(status: PaperStatus, art: Art, colour: Color, moving: Boolean, modifier: Modifier = Modifier) {
-    val s = sky(status)
-    val spec = tween<Color>(if (moving) 1200 else 0)
-    val top by animateColorAsState(s.top, spec, label = "top")
-    val bottom by animateColorAsState(s.bottom, spec, label = "bottom")
-    val land by animateColorAsState(s.land, spec, label = "land")
-    val landDark by animateColorAsState(s.landDark, spec, label = "landDark")
-    val night by animateFloatAsState(if (s.dark) 1f else 0f, tween(if (moving) 1200 else 0), label = "night")
-    val dusk by animateFloatAsState(if (status == PaperStatus.SOON) 1f else 0f, tween(if (moving) 1200 else 0), label = "dusk")
-    // A short drive when the vehicle or its state changes, then rest. Endless movement would drain the battery.
-    val clock = remember { Animatable(0f) }
-    LaunchedEffect(status, art, colour, moving) { if (moving) clock.animateTo(clock.value + 32f, tween(7_000, easing = LinearOutSlowInEasing)) }
+fun LittleWorld(status: PaperStatus, art: Art, colour: Color, moving: Boolean, modifier: Modifier = Modifier, room: Dp = 164.dp) {
+    val s = sky(status); val time = if (moving) 600 else 0
+    val spec = tween<Color>(time, easing = LinearOutSlowInEasing)
+    val top by animateColorAsState(s.top, spec, label = "top"); val middle by animateColorAsState(s.middle, spec, label = "middle"); val bottom by animateColorAsState(s.bottom, spec, label = "bottom")
+    val far by animateColorAsState(s.far, spec, label = "far"); val mid by animateColorAsState(s.mid, spec, label = "mid")
+    val land by animateColorAsState(s.land, spec, label = "land"); val landDark by animateColorAsState(s.landDark, spec, label = "landDark")
+    val night by animateFloatAsState(if (s.dark) 1f else 0f, tween(time), label = "night")
+    val dusk by animateFloatAsState(if (status == PaperStatus.SOON) 1f else 0f, tween(time), label = "dusk")
+    // A short drive when the vehicle changes, then rest. Endless movement would drain the battery.
+    val travelled = remember { Animatable(0f) }
+    LaunchedEffect(art, colour, moving) { if (moving) travelled.animateTo(travelled.value + 220f, tween(2_400, easing = LinearOutSlowInEasing)) }
 
     Canvas(modifier.clipToBounds().clearAndSetSemantics { }) {
-        val u = size.width / 400f
-        drawRect(Brush.verticalGradient(listOf(top, bottom)))
-        val turn = clock.value
+        drawRect(Brush.verticalGradient(0f to top, 0.55f to middle, 1f to bottom))
+        val u = minOf(size.width / 400f, room.toPx() / 176f) // 176: the tallest vehicle and the road under its wheels
+        val travel = travelled.value
         scale(u, u, Offset.Zero) {
-            val h = size.height / u
-            // The planet: big, cut off by the bottom edge.
-            val r = 230f
-            val centre = Offset(200f, h - 122f + r)
-            heavens(night, dusk, turn, h)
-            // Far hills give depth and turn more slowly.
-            rotate(-turn * 0.5f, centre) {
-                for (i in 0 until 14) place(centre, r + 4, i * 360f / 14) {
-                    drawOval(lerp(land, bottom, 0.45f), Offset(-62f, -26f - (i % 3) * 9), Size(124f, 70f))
-                }
-            }
-            rotate(-turn, centre) {
-                scenery(centre, r + 3, night, land, landDark)
-                drawCircle(landDark, r + 7, centre)
-                drawCircle(land, r + 4, centre)
-                drawCircle(Color(0xFF3B3E47), r - 13, centre, style = Stroke(27f))
-                drawCircle(Color(0xFFEDE6D6), r, centre, style = Stroke(2f))
-                drawCircle(Color(0xFFEDE6D6), r - 26, centre, style = Stroke(2f))
-                drawCircle(Color(0xFFFFD35C), r - 13, centre, style = Stroke(2.6f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 13.3f))))
-                drawCircle(landDark, r - 27, centre)
-                for (i in 0 until 12) place(centre, r - 45, i * 30f) {
-                    when (i % 3) {
-                        0 -> drawOval(lerp(Color(0xFF43B7D9), Color(0xFF24406E), night), Offset(-34f, -8f), Size(68f, 26f))
-                        1 -> for (k in 0..3) drawRoundRect(lerp(Color(0xFFF2CB57), Color(0xFF6B6A4A), night), Offset(-30f + k * 16, -8f), Size(10f, 24f), CornerRadius(3f))
-                        else -> { bush(-18f, land); bush(4f, lerp(land, Color.White, 0.12f)); bush(24f, land) }
-                    }
-                }
-            }
-            translate(200f, h - 122f + 7) { scale(1.36f, 1.36f, Offset.Zero) { vehicle(art, colour, turn * 34f, night > 0.5f) } }
+            val w = size.width / u; val h = size.height / u
+            val r = maxOf(640f, w * w / 250f) // a wide, gentle horizon on every screen
+            val c = Offset(w / 2, h - 63f + r)
+            heavens(night, dusk, w, h)
+            ridge(far, travel * 0.15f, w, h, r)
+            along(c, r + 4f, w, travel * 0.45f, 58f, 0f) { i -> silhouette(i.mod(7), mid, night) }
+            drawCircle(land, r + 5f, c)
+            along(c, r + 4f, w, travel, 92f, 0.35f, { it.mod(4) == 0 || it.mod(4) == 3 }) { i -> near(i.mod(4), land, landDark, night) }
+            drawCircle(Color(0xFF3A4147), r, c)
+            drawCircle(Color(0xFF454D54), r - 2.5f, c, style = Stroke(5f))
+            drawCircle(Color(0xFFE9ECE8), r - 2.5f, c, style = Stroke(1.2f)); drawCircle(Color(0xFFE9ECE8), r - 23.5f, c, style = Stroke(1.2f))
+            drawCircle(Color(0xFFE9ECE8), r - 13f, c, style = Stroke(1.8f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 18f), travel)))
+            drawCircle(landDark, r - 26f, c)
+            val wheel = if (art == Art.MOTORCYCLE) 20f else 14f
+            translate(w / 2, h - 56f) { scale(VEHICLE, VEHICLE, Offset.Zero) { vehicle(art, colour, travel / (wheel * VEHICLE) * DEG, night > 0.5f) } }
         }
     }
 }
 
-private fun DrawScope.place(c: Offset, r: Float, deg: Float, draw: DrawScope.() -> Unit) =
-    rotate(deg, c) { translate(c.x, c.y - r) { draw() } }
-
-private fun DrawScope.bush(x: Float, c: Color) { drawCircle(c, 8f, Offset(x, 0f)); drawCircle(c, 6f, Offset(x + 7, 3f)); drawCircle(c, 6f, Offset(x - 7, 3f)) }
-
-private fun DrawScope.heavens(night: Float, dusk: Float, turn: Float, h: Float) {
-    if (night > 0f) for (i in 0 until 34) {
-        val x = (i * 83 + 17) % 400f; val y = (i * 47 + 11) % (h * 0.62f)
-        val tw = 0.55f + 0.45f * sin((turn * 8 + i * 40) * PI.toFloat() / 180f)
-        drawCircle(Color.White.copy(alpha = night * tw), if (i % 5 == 0) 1.9f else 1.1f, Offset(x, y))
+/** Draws only the things that can be seen, standing on the horizon. [lean] is how much they follow the slope. */
+private fun DrawScope.along(c: Offset, radius: Float, w: Float, moved: Float, gap: Float, lean: Float, upright: (Int) -> Boolean = { false }, draw: DrawScope.(Int) -> Unit) {
+    val first = floor((moved - w / 2 - 80) / gap).toInt()
+    for (i in first..first + ((w + 160) / gap).toInt() + 1) {
+        val a = (i * gap - moved) / radius
+        translate(c.x + radius * sin(a), c.y - radius * cos(a)) { rotate(if (upright(i)) 0f else a * lean * DEG, Offset.Zero) { draw(i) } }
     }
-    val sunY = 52f + dusk * (h * 0.30f)
-    val sun = lerp(Color(0xFFFFE07A), Color(0xFFFFF0C9), dusk)
-    if (night < 1f) for (k in 3 downTo 0) drawCircle(sun.copy(alpha = (1 - night) * if (k == 0) 1f else 0.16f), 24f + k * 13, Offset(326f, sunY))
+}
+
+private fun DrawScope.heavens(night: Float, dusk: Float, w: Float, h: Float) {
+    if (night > 0f) for (i in 0 until 18) drawCircle(Color.White.copy(alpha = night * 0.7f), if (i % 5 == 0) 1.4f else 0.8f, Offset((i * 83 + 17) % w, (i * 47 + 11) % (h * 0.5f)))
+    val x = w - 70f
+    if (night < 1f) {
+        val at = Offset(x, h * (0.56f + 0.08f * dusk)); val sun = lerp(Color(0xFFFFF3C4), Color(0xFFFFE2A0), dusk)
+        drawCircle(Brush.radialGradient(listOf(sun.copy(alpha = 0.7f * (1 - night)), sun.copy(alpha = 0f)), at, 60f), 60f, at)
+        drawCircle(sun.copy(alpha = 1 - night), 18f, at)
+    }
     if (night > 0f) {
-        drawCircle(Color(0xFFF7F0D8).copy(alpha = night * 0.12f), 42f, Offset(326f, 58f))
-        drawPath(Path.combine(PathOperation.Difference, Path().apply { addOval(Rect(Offset(326f, 58f), 24f)) }, Path().apply { addOval(Rect(Offset(337f, 51f), 21f)) }), Color(0xFFF7F0D8).copy(alpha = night))
+        val at = Offset(x, h * 0.57f); val moon = Color(0xFFF1EBD6)
+        drawCircle(Brush.radialGradient(listOf(moon.copy(alpha = 0.22f * night), moon.copy(alpha = 0f)), at, 60f), 60f, at)
+        drawPath(Path.combine(PathOperation.Difference, Path().apply { addOval(Rect(at, 17f)) }, Path().apply { addOval(Rect(at + Offset(8f, -5f), 15f)) }), moon.copy(alpha = night))
     }
-    for (i in 0..3) {
-        val x = ((i * 135f + turn * (1.6f + i * 0.35f)) % 520f) - 60f
-        val y = 34f + (i * 37) % 90
-        cloud(x, y, 0.75f + (i % 2) * 0.35f, Color.White.copy(alpha = 0.88f - 0.72f * night))
-    }
+    val white = Color.White.copy(alpha = 0.7f - 0.62f * night)
+    cloud(w * 0.05f, h * 0.52f, 0.9f, white); cloud(w * 0.17f, h * 0.44f, 0.55f, white)
 }
 
 private fun DrawScope.cloud(x: Float, y: Float, s: Float, c: Color) = translate(x, y) {
     scale(s, s, Offset.Zero) {
-        drawPath(Path().apply {
-            addOval(Rect(0f, 4f, 26f, 26f)); addOval(Rect(13f, -8f, 45f, 24f)); addOval(Rect(33f, 2f, 60f, 26f)); addRoundRect(RoundRect(6f, 12f, 54f, 26f, CornerRadius(7f)))
-        }.let { p -> Path.combine(PathOperation.Union, p, Path()) }, c)
+        drawPath(Path().apply { moveTo(4f, 24f); cubicTo(-6f, 24f, -4f, 11f, 7f, 12f); cubicTo(9f, 0f, 26f, -3f, 31f, 7f); cubicTo(40f, 2f, 50f, 9f, 47f, 15f); cubicTo(57f, 14f, 58f, 24f, 50f, 24f); close() }, c)
     }
 }
 
-private fun DrawScope.scenery(c: Offset, r: Float, night: Float, land: Color, dark: Color) {
-    val window = lerp(Color(0xFF8FD3EE), Color(0xFFFFD97A), night)
-    fun dim(x: Color) = lerp(x, Color(0xFF1E2447), night * 0.55f)
-    val n = 36
-    for (i in 0 until n) place(c, r, i * 360f / n) {
-        when ((i * 7) % 12) {
-            0, 5 -> { // house
-                drawRect(dim(Color(0xFFFFF1DC)), Offset(-14f, -24f), Size(28f, 26f))
-                drawPath(Path().apply { moveTo(-19f, -23f); lineTo(0f, -40f); lineTo(19f, -23f); close() }, dim(if (i % 2 == 0) Color(0xFFE2603F) else Color(0xFF3F7FC4)))
-                drawRect(window, Offset(-9f, -18f), Size(7f, 7f)); drawRect(dim(Color(0xFF8A5A3B)), Offset(3f, -14f), Size(7f, 14f))
-            }
-            2 -> { // flats
-                drawRoundRect(dim(Color(0xFFF0B48A)), Offset(-13f, -58f), Size(26f, 60f), CornerRadius(3f))
-                for (a in 0..3) for (b in 0..1) drawRect(if ((a + b + i) % 3 == 0) dim(Color(0xFF8FD3EE)) else window, Offset(-8f + b * 10, -52f + a * 12), Size(6f, 7f))
-            }
-            8 -> { // street lamp
-                drawLine(dim(Color(0xFF5B6070)), Offset(0f, 2f), Offset(0f, -40f), 2.4f); drawLine(dim(Color(0xFF5B6070)), Offset(0f, -40f), Offset(10f, -42f), 2.4f)
-                if (night > 0f) drawCircle(Color(0xFFFFE9A0).copy(alpha = 0.3f * night), 13f, Offset(11f, -38f))
-                drawCircle(lerp(Color(0xFFE9EDF2), Color(0xFFFFE9A0), night), 3.4f, Offset(11f, -40f))
-            }
-            3, 10 -> { // palm
-                drawPath(Path().apply { moveTo(-2f, 2f); quadraticTo(4f, -22f, 0f, -42f) }, dim(Color(0xFF9A6B42)), style = Stroke(4f))
-                for (k in 0..5) { val a = (k * 36 + 180) * PI.toFloat() / 180f
-                    drawPath(Path().apply { moveTo(0f, -42f); quadraticTo(cos(a) * 12, -42 + sin(a) * 12 - 6, cos(a) * 21, -40 + sin(a) * 9 + 3) }, lerp(Color(0xFF2E9E5B), dark, night), style = Stroke(4.4f, cap = StrokeCap.Round)) }
-            }
-            6 -> { // pine
-                drawRect(dim(Color(0xFF7D5535)), Offset(-2.5f, -8f), Size(5f, 10f))
-                for (k in 0..2) drawPath(Path().apply { moveTo(-15f + k * 3, -6f - k * 12); lineTo(0f, -26f - k * 12); lineTo(15f - k * 3, -6f - k * 12); close() }, lerp(lerp(Color(0xFF1F7A4D), Color(0xFF3AA36B), k / 2f), dark, night))
-            }
-            else -> { // round tree
-                drawRect(dim(Color(0xFF7D5535)), Offset(-2.5f, -14f), Size(5f, 16f))
-                val g = lerp(if (i % 2 == 0) Color(0xFF3FA95B) else Color(0xFF6DBE4B), dark, night)
-                drawCircle(g, 13f, Offset(0f, -24f)); drawCircle(lerp(g, Color.White, 0.16f), 7f, Offset(-3f, -28f))
-            }
+private fun DrawScope.ridge(c: Color, moved: Float, w: Float, h: Float, r: Float) = drawPath(Path().apply {
+    moveTo(-10f, h); var x = -10f
+    while (x <= w + 10f) {
+        val d = x - w / 2; val drop = r - sqrt(r * r - d * d)
+        lineTo(x, h - 63f + drop - 26f - 13f * sin((x + moved) / 62f) - 6f * sin((x + moved) / 27f)); x += 8f
+    }
+    lineTo(w + 10f, h); close()
+}, c)
+
+private fun DrawScope.silhouette(kind: Int, c: Color, night: Float) {
+    fun block(width: Float, height: Float) {
+        drawRect(c, Offset(-width / 2, -height), Size(width, height + 8f))
+        if (night > 0f) for (k in 0..1) drawRect(Color(0xFFF2C879).copy(alpha = night), Offset(-width / 2 + 4f + k * 8f, -height + 7f + k * 9f), Size(3f, 4f))
+    }
+    when (kind) {
+        0 -> block(22f, 26f); 2 -> block(18f, 38f); 4 -> block(28f, 30f)
+        1 -> { drawCircle(c, 11f, Offset(-7f, -14f)); drawCircle(c, 8f, Offset(8f, -10f)); drawRect(c, Offset(-8.5f, -12f), Size(3f, 20f)); drawRect(c, Offset(6.5f, -8f), Size(3f, 16f)) }
+        3 -> { drawRoundRect(c, Offset(-9f, -40f), Size(18f, 13f), CornerRadius(3f)); for (x in listOf(-7f, 5f)) drawRect(c, Offset(x, -28f), Size(2f, 36f)) }
+        5 -> drawPath(Path().apply { moveTo(-24f, 8f); lineTo(-24f, -12f); lineTo(0f, -19f); lineTo(24f, -12f); lineTo(24f, 8f); close() }, c)
+        else -> { drawLine(c, Offset(-5f, 8f), Offset(0f, -48f), 1.6f); drawLine(c, Offset(5f, 8f), Offset(0f, -48f), 1.6f); for (k in 1..3) drawLine(c, Offset(-4f + k, -k * 11f), Offset(4f - k, -k * 11f), 1.2f) }
+    }
+}
+
+private fun DrawScope.near(kind: Int, land: Color, dark: Color, night: Float) {
+    fun dim(x: Color) = lerp(x, Color(0xFF1D2743), night * 0.6f)
+    val leaf = lerp(land, dark, 0.7f)
+    when (kind) {
+        0 -> { // street lamp
+            val post = dim(Color(0xFF5C686D)); drawLine(post, Offset(0f, 8f), Offset(0f, -46f), 2f); drawLine(post, Offset(0f, -46f), Offset(11f, -48f), 2f)
+            if (night > 0f) drawCircle(Brush.radialGradient(listOf(Color(0xFFF2C879).copy(alpha = 0.5f * night), Color(0x00F2C879)), Offset(11f, -46f), 16f), 16f, Offset(11f, -46f))
+            drawRoundRect(lerp(Color(0xFFDDE2DC), Color(0xFFF7DDA0), night), Offset(7f, -48.5f), Size(8f, 2.6f), CornerRadius(1.3f))
+        }
+        1 -> { drawRect(dim(Color(0xFF6B5646)), Offset(-1.5f, -14f), Size(3f, 22f)); drawCircle(leaf, 15f, Offset(0f, -25f)); drawCircle(Color.White.copy(alpha = 0.12f * (1 - night * 0.7f)), 9f, Offset(4f, -29f)) }
+        2 -> { drawOval(leaf, Offset(-16f, -7f), Size(20f, 16f)); drawOval(lerp(leaf, land, 0.35f), Offset(-3f, -5f), Size(18f, 14f)) }
+        else -> { // kilometre stone
+            drawPath(Path().apply { addRoundRect(RoundRect(Rect(-5f, -10f, 5f, 8f), CornerRadius(5f), CornerRadius(5f), CornerRadius(0f), CornerRadius(0f))) }, dim(Color(0xFFF1F3EF)))
+            drawPath(Path().apply { moveTo(-5f, -4f); lineTo(-5f, -5f); cubicTo(-5f, -11.7f, 5f, -11.7f, 5f, -5f); lineTo(5f, -4f); close() }, dim(Color(0xFFE2B33C)))
         }
     }
 }

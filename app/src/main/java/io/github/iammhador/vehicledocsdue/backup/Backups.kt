@@ -143,7 +143,8 @@ class Backups(private val app: App) {
         // Photos first: an unused photo does no harm, a missing one does.
         File(restoreDir, "files").listFiles()?.forEach { f ->
             val to = app.vault.file(f.name)
-            if (replace || !to.exists()) f.copyTo(to, overwrite = true)
+            // After a lost key the old file is still there, but nobody can open it.
+            if (replace || app.vault.get(f.name) == null) f.copyTo(to, overwrite = true)
         }
         app.db.runInTransaction {
             val db = app.db.openHelper.writableDatabase
@@ -256,6 +257,8 @@ class Backups(private val app: App) {
         val made = make(app.vault.unseal(secret.readBytes()).decodeToString().toCharArray()); val f = made.file
         val mark = AUTO + app.settings.installId + "-"
         try {
+            // Reading the data may be what finds the damage. An almost empty copy must not push out a good one.
+            if (app.settings.now.dataDamaged) return 0
             val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
             val part = made.missing > 0
             val name = mark + (if (part) PART else "") + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss", java.util.Locale.ROOT)) + ".vddbackup"
@@ -271,7 +274,7 @@ class Backups(private val app: App) {
                 while (c.moveToNext()) c.getString(1)?.takeIf { it.startsWith(mark) && it.removePrefix(mark).startsWith(PART) == part }?.let { mine += it to c.getString(0) }
             }
             // Copies with missing photos are counted apart, so they never push out a complete one.
-            val old = toDelete(mine.map { it.first }, java.time.LocalDate.now()).toSet()
+            val old = toDelete(mine.map { it.first }, java.time.LocalDate.now()).toSet() - name // never the one just made, also after a wrong clock
             // A folder that refuses a delete does not make the new backup a bad one.
             mine.filter { it.first in old }.forEach { try { DocumentsContract.deleteDocument(r, DocumentsContract.buildDocumentUriUsingTree(tree, it.second)) } catch (e: Exception) { } }
             saved(made.missing); return made.missing

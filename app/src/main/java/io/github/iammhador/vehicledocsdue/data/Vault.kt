@@ -95,7 +95,7 @@ class Vault(private val context: Context) {
     fun import(uri: Uri): Pair<String, ByteArray> {
         val mime = context.contentResolver.getType(uri) ?: ""
         // Through a short-lived private file, because a large photo would not fit in memory on a small phone.
-        val temp = File.createTempFile("import", null, context.cacheDir)
+        val temp = File.createTempFile("import", null, File(context.cacheDir, "shared").apply { mkdirs() }) // a place that is swept
         try {
             context.contentResolver.openInputStream(uri)!!.use { i -> temp.outputStream().use { o ->
                 val buf = ByteArray(32 * 1024); var all = 0L

@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="about">এই অ্যাপ সম্পর্কে</string>
     <string name="about_detail">গোপনীয়তা, লাইসেন্স ও ভার্সন</string>
-    <string name="about_fonts">শিরোনামে Ek Type-এর Baloo ফন্ট ব্যবহার করা হয়েছে, SIL Open Font License-এর আওতায়।</string>
+    <string name="about_fonts">শিরোনামে Ek Type-এর Anek ফন্ট আর আরবিতে Readex Pro ব্যবহার করা হয়েছে, SIL Open Font License-এর আওতায়।</string>
     <string name="about_licence">এটি ফ্রি সফটওয়্যার, GNU General Public License-এর ৩ বা পরের ভার্সনের আওতায়। এর কোনো ওয়ারেন্টি নেই।</string>
     <string name="about_not_gov">এটি সরকারি অ্যাপ নয়। এটি সরকারি রেকর্ড খুঁজে দেখে না।</string>
     <string name="about_photo">আসল কাগজের বদলে কাগজের ছবি না-ও মানা হতে পারে। আইনে যা সাথে রাখতে বলে, তা সাথে রাখুন।</string>
@@ -75,7 +75,6 @@
     <string name="delete">মুছুন</string>
     <string name="delete_driver">ড্রাইভার মুছুন</string>
     <string name="delete_driver_detail">ড্রাইভারের কাগজ ও ছবিও মুছে যাবে। এটি আর ফেরানো যাবে না।</string>
-    <string name="delete_entry">এই হিসাবটি মুছুন</string>
     <string name="delete_file">এই ফাইলটি মুছুন</string>
     <string name="delete_file_detail">ফাইলটি অ্যাপ থেকে মুছে যাবে। এটি আর ফেরানো যাবে না।</string>
     <string name="delete_paper">এই কাগজটি মুছুন</string>
@@ -421,4 +420,6 @@
     <string name="leave_yes">বের হন</string>
     <string name="add_new_photo">নতুন কাগজের ছবি যোগ করুন</string>
     <string name="photo_added">যোগ: %1$s</string>
+    <string name="add">যোগ করুন</string>
+    <string name="add_photo">ছবি যোগ করুন</string>
 </resources>

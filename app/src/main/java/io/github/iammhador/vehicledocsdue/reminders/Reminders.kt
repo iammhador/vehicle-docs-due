@@ -72,7 +72,8 @@ class Reminders(private val app: App) {
     private suspend fun safely(work: suspend () -> Unit) = try { work() } catch (e: Exception) {
         if (e is kotlinx.coroutines.CancellationException) throw e
         android.util.Log.w("Reminders", "check failed: " + e.javaClass.simpleName)
-        app.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 4 * 3_600_000L, alarmIntent(app, REMIND, 1))
+        val now = System.currentTimeMillis(); val planned = app.settings.now.nextAlarm.takeIf { it > now } ?: Long.MAX_VALUE
+        app.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, minOf(now + 4 * 3_600_000L, planned), alarmIntent(app, REMIND, 1))
     }
 
     private suspend fun checkNow() {

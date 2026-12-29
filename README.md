@@ -12,7 +12,7 @@ A free, open-source Android app that reminds you before your vehicle papers expi
   <img src="docs/screenshots/01-home-valid.png" width="24%" alt="Home, all papers valid">
   <img src="docs/screenshots/03-home-expired.png" width="24%" alt="Home, one paper expired">
   <img src="docs/screenshots/04-papers.png" width="24%" alt="All papers in one list">
-  <img src="docs/screenshots/07-fuel.png" width="24%" alt="Fuel costs by month">
+  <img src="docs/screenshots/11-dark.png" width="24%" alt="Home in the dark theme">
 </p>
 
 > **Test version 0.1.0.** There is no release yet. It has been tested on virtual phones only, so do not make it your only reminder. See [what is tested and what is not](docs/STATUS.md).
@@ -27,6 +27,7 @@ A free, open-source Android app that reminds you before your vehicle papers expi
 - **Keeps drivers too**, each with their own licence dates.
 - **Backs up** into one file locked with your password, for your own cloud or a new phone.
 - **Speaks** English, Bangla, Hindi and Arabic.
+- **Follows your phone** in light and dark theme.
 
 It has 24 vehicle types: motorcycles, cars, CNGs and auto-rickshaws, buses, trucks, tractors and more.
 

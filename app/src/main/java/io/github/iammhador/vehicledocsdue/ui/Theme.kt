@@ -11,6 +11,7 @@ import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.iammhador.vehicledocsdue.R
 import io.github.iammhador.vehicledocsdue.domain.PaperStatus
@@ -23,43 +24,85 @@ import java.time.format.*
 import java.util.Currency
 import java.util.Locale
 
+/** Every colour of the app outside the drawings. It follows the phone's light or dark setting. */
 object Ink {
-    val paper = Color(0xFFFFF9EF); val card = Color(0xFFFFFFFF); val soft = Color(0xFFF5ECDD)
-    val text = Color(0xFF1D1A16); val quiet = Color(0xFF675F54); val line = Color(0xFFE7DBC7)
-    val orange = Color(0xFFCB430B); val orangeSoft = Color(0xFFFFE4D3)
-    val green = Color(0xFF0B6B43); val yellow = Color(0xFFFFC629); val red = Color(0xFFB3261E); val blue = Color(0xFF1559A8)
-    val greenSoft = Color(0xFFDDF3E4); val yellowSoft = Color(0xFFFFF0C2); val redSoft = Color(0xFFFFE0DB); val blueSoft = Color(0xFFDFEDFC)
+    /** Set before anything is drawn. Being state, a change redraws everything that used a colour. */
+    var dark by mutableStateOf(false)
+    private fun pick(light: Long, night: Long) = Color(if (dark) night else light)
+    val paper get() = pick(0xFFF3F5F2, 0xFF0F1512)
+    val card get() = pick(0xFFFFFFFF, 0xFF19211D)
+    val soft get() = pick(0xFFE6EAE5, 0xFF26302B)
+    val text get() = pick(0xFF17211D, 0xFFE8EDE9)
+    val onText get() = pick(0xFFFFFFFF, 0xFF0F1512)
+    val quiet get() = pick(0xFF53605A, 0xFFA7B3AC)
+    val line get() = pick(0xFFDDE2DC, 0xFF2E3933)
+    val outline get() = pick(0xFF7B8781, 0xFF74817A)
+    val orange get() = pick(0xFFB84A00, 0xFFFFB07A)
+    val onOrange get() = pick(0xFFFFFFFF, 0xFF2B1400)
+    val orangeSoft get() = pick(0xFFFBE7D8, 0xFF4A2A10)
+    val orangeText get() = pick(0xFF7A3000, 0xFFFFD0AE)
+    val greenSoft get() = pick(0xFFDCEFE4, 0xFF143527)
+    val yellowSoft get() = pick(0xFFFFF0C2, 0xFF3A2E0B)
+    val redSoft get() = pick(0xFFFBE1DE, 0xFF47191A)
+    val blueSoft get() = pick(0xFFDFEAF7, 0xFF17304C)
+    val greenText get() = pick(0xFF0A5C3A, 0xFF8FD9B0)
+    val yellowText get() = pick(0xFF6B4A00, 0xFFFFD769)
+    val redText get() = pick(0xFF8C1D18, 0xFFFFB4AB)
+    val blueText get() = pick(0xFF12497F, 0xFFA9CBF3)
+    val alarm get() = pick(0xFFB3261E, 0xFFFFB4AB)
+    val bar get() = pick(0xFF8FA098, 0xFF5E6D65)
+    // The same by day and by night: the road sign, number plates and the wallet.
+    val green = Color(0xFF0B6B43); val yellow = Color(0xFFFFC629); val red = Color(0xFFB3261E); val blue = Color(0xFF1559A8); val plate = Color(0xFF17211D)
+    val scrim = Color(0x7317211D)
+    val leather = Color(0xFF4A2A1B); val stitch = Color(0xFF7A5038); val onLeather = Color(0xFFFFF3E4); val onLeatherQuiet = Color(0xFFE7CDB6)
+    val beam = Color(0xFF6E7A80); val beamLight = Color(0xFFA9B3B8)
+    val asphalt = Color(0xFF3A4147); val roadLine = Color(0xFFE9ECE8); val photoGround = Color(0xFF111614)
 }
 
+/** Solid colours are only for the road sign, the paper page and small round marks. Everything else uses soft with softText. */
 fun PaperStatus.colour() = when (this) { PaperStatus.VALID -> Ink.green; PaperStatus.SOON -> Ink.yellow; PaperStatus.EXPIRED -> Ink.red; PaperStatus.NONE -> Ink.blue }
 fun PaperStatus.soft() = when (this) { PaperStatus.VALID -> Ink.greenSoft; PaperStatus.SOON -> Ink.yellowSoft; PaperStatus.EXPIRED -> Ink.redSoft; PaperStatus.NONE -> Ink.blueSoft }
+fun PaperStatus.softText() = when (this) { PaperStatus.VALID -> Ink.greenText; PaperStatus.SOON -> Ink.yellowText; PaperStatus.EXPIRED -> Ink.redText; PaperStatus.NONE -> Ink.blueText }
 fun PaperStatus.on() = if (this == PaperStatus.SOON) Color(0xFF231A05) else Color.White
 fun PaperStatus.icon() = when (this) { PaperStatus.VALID -> R.drawable.ic_check; PaperStatus.SOON -> R.drawable.ic_clock; PaperStatus.EXPIRED -> R.drawable.ic_warning; PaperStatus.NONE -> R.drawable.ic_plus }
 
-val CardColours = listOf(Color(0xFF1F5FBF), Color(0xFF0E7C66), Color(0xFF7A3FB0), Color(0xFFB23A6B), Color(0xFF9A4B12), Color(0xFF3B4657))
+/** One per kind of paper, only for the thin edge of a card. */
+val CardColours = listOf(Color(0xFF24508C), Color(0xFF0F6A5A), Color(0xFF6A4080), Color(0xFF8A3350), Color(0xFF7A4E22), Color(0xFF465562))
 
-/** Baloo, a rounded heavy face with its own Bangla, Hindi and Arabic versions, chosen by app language. */
-val Display = FontFamily(Font(R.font.display, FontWeight.ExtraBold))
+/** Anek for Latin, Bangla and Hindi, Readex Pro for Arabic. Android picks the file by app language. One weight only. */
+val Display = FontFamily(Font(R.font.display, FontWeight.SemiBold))
+/** Digits of equal width, for days, money and distances. */
+fun TextStyle.tabular() = copy(fontFeatureSettings = "tnum")
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
-    val colours = lightColorScheme(
-        primary = Ink.orange, onPrimary = Color.White, primaryContainer = Ink.orangeSoft, onPrimaryContainer = Ink.text,
-        secondary = Ink.text, onSecondary = Color.White, secondaryContainer = Ink.orangeSoft, onSecondaryContainer = Ink.text,
+    Ink.dark = androidx.compose.foundation.isSystemInDarkTheme()
+    val colours = (if (Ink.dark) darkColorScheme() else lightColorScheme()).copy(
+        primary = Ink.orange, onPrimary = Ink.onOrange, primaryContainer = Ink.orangeSoft, onPrimaryContainer = Ink.orangeText,
+        secondary = Ink.text, onSecondary = Ink.onText, secondaryContainer = Ink.orangeSoft, onSecondaryContainer = Ink.orangeText,
         background = Ink.paper, onBackground = Ink.text, surface = Ink.paper, onSurface = Ink.text, surfaceVariant = Ink.soft, onSurfaceVariant = Ink.quiet,
-        surfaceContainer = Ink.card, surfaceContainerHigh = Ink.card, surfaceContainerHighest = Ink.soft, surfaceContainerLow = Ink.card, surfaceTint = Ink.card,
-        outline = Color(0xFF8A7F70), outlineVariant = Ink.line, error = Ink.red,
+        surfaceContainer = Ink.card, surfaceContainerHigh = Ink.card, surfaceContainerHighest = Ink.card, surfaceContainerLow = Ink.card, surfaceContainerLowest = Ink.card,
+        surfaceTint = Color.Transparent, outline = Ink.outline, outlineVariant = Ink.line, error = Ink.alarm, onError = Ink.onText, inverseSurface = Ink.text, inverseOnSurface = Ink.onText, scrim = Ink.scrim,
     )
-    val d = Typography()
-    fun big(size: Int, line: Int) = TextStyle(fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = size.sp, lineHeight = line.sp,
+    // No letter spacing: it breaks Bangla, Hindi and Arabic words.
+    fun style(family: FontFamily, weight: FontWeight, size: Int, line: Int) = TextStyle(fontFamily = family, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp, letterSpacing = 0.sp,
         platformStyle = PlatformTextStyle(includeFontPadding = false), lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
-    MaterialTheme(colours, typography = d.copy(
-        displayLarge = big(72, 78), displayMedium = big(46, 52), headlineLarge = big(32, 38), headlineMedium = big(26, 32),
-        titleLarge = big(21, 27), titleMedium = big(18, 24),
-        bodyLarge = d.bodyLarge.copy(fontSize = 17.sp, lineHeight = 25.sp), bodyMedium = d.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp),
-        labelLarge = d.labelLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
-    ), content = content)
+    fun d(size: Int, line: Int) = style(Display, FontWeight.SemiBold, size, line)
+    fun s(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = style(FontFamily.Default, weight, size, line)
+    MaterialTheme(colours, typography = Typography(
+        displayLarge = d(64, 76), displayMedium = d(40, 52), displaySmall = d(32, 42), headlineLarge = d(28, 38), headlineMedium = d(22, 30), headlineSmall = d(20, 28),
+        titleLarge = d(18, 26), titleMedium = d(17, 24), titleSmall = d(15, 22),
+        bodyLarge = s(16, 24), bodyMedium = s(15, 22), bodySmall = s(13, 18),
+        labelLarge = s(15, 20, FontWeight.SemiBold), labelMedium = s(13, 18, FontWeight.SemiBold), labelSmall = s(12, 16, FontWeight.Medium),
+    ), shapes = Shapes(extraSmall = R12, small = R12,
+        medium = R12, large = R16, extraLarge = R16)) { androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides Ink.text, content = content) }
 }
+val R8 = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+val R12 = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+val R16 = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+
+/** False with very large text: then whatever stands at the end of a row moves under the text. */
+@Composable fun roomy() = androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.3f
 
 /** Follows the phone's "remove animations" setting. */
 @Composable
@@ -96,7 +139,7 @@ private fun ownSign(code: String): String = Locale.getAvailableLocales().asSeque
     .filter { try { Currency.getInstance(it)?.currencyCode == code } catch (e: IllegalArgumentException) { false } }
     .map { Currency.getInstance(code).getSymbol(it) }.firstOrNull { it.length == 1 } ?: "$code\u00A0"
 
-/** Light icons in the status bar while something dark is behind them. */
+/** Light icons in the status bar while something dark is behind them: a night sky, or a page in the dark theme. */
 @Composable
 fun DarkBars(dark: Boolean) {
     val view = androidx.compose.ui.platform.LocalView.current
@@ -104,7 +147,7 @@ fun DarkBars(dark: Boolean) {
         val w = (view.context as? android.app.Activity)?.window ?: return@DisposableEffect onDispose { }
         val bars = androidx.core.view.WindowCompat.getInsetsController(w, view)
         bars.isAppearanceLightStatusBars = !dark
-        onDispose { bars.isAppearanceLightStatusBars = true }
+        onDispose { bars.isAppearanceLightStatusBars = !Ink.dark }
     }
 }
 

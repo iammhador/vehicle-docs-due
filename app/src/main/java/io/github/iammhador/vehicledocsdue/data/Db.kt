@@ -152,7 +152,10 @@ private class KeepDamagedFile(private val context: Context, private val onDamage
             override fun onOpen(db: SupportSQLiteDatabase) = room.onOpen(db)
             override fun onCorruption(db: SupportSQLiteDatabase) {
                 onDamaged()
-                try { context.getDatabasePath(configuration.name!!).let { it.copyTo(java.io.File(it.path + ".damaged"), overwrite = true) } } catch (e: Exception) { /* no space: the warning still counts */ }
+                try {
+                    val file = context.getDatabasePath(configuration.name!!)
+                    for (part in listOf("", "-wal")) java.io.File(file.path + part).takeIf { it.exists() }?.copyTo(java.io.File(file.path + ".damaged" + part), overwrite = true)
+                } catch (e: Exception) { /* no space: the warning still counts */ }
                 super.onCorruption(db)
             }
         }

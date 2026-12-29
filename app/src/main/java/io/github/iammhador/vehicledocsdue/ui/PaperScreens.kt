@@ -77,76 +77,73 @@ fun WalletScreen(vm: AppViewModel) {
     if (owner != null && owners.none { it.first == owner }) owner = null
     val papers = data.papers.filter { owner == null || it.ownerId == owner }
 
-    // One colour per kind of paper, moved on by one when the card above already has it.
-    val colours = papers.fold(emptyList<Color>()) { a, p ->
-        var n = (p.templateId ?: p.name).hashCode().mod(CardColours.size)
-        if (a.lastOrNull() == CardColours[n]) n = (n + 1) % CardColours.size
-        a + CardColours[n]
-    }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).systemBarsPadding().padding(top = 18.dp, bottom = 110.dp)) {
-        Text(stringResource(R.string.tab_papers), Modifier.padding(horizontal = 20.dp).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp)) {
+    val today = vm.today
+    val target = owner ?: vm.vehicleId ?: owners.firstOrNull()?.first
+    val add = { if (target != null) vm.open(Go.newPaper(target)) else vm.open(Go.vehicle(null)) }
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+      Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(bottom = 24.dp)) {
+        TabTitle(stringResource(R.string.tab_papers), if (papers.isEmpty()) null else stringResource(R.string.add), Modifier.padding(start = 16.dp, end = 8.dp), add)
+        if (owners.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
             Choice(stringResource(R.string.all), owner == null) { owner = null }
             owners.forEach { (id, n) -> Choice(n, owner == id) { owner = id } }
         }
-        Spacer(Modifier.height(22.dp))
-        Column(Modifier.padding(horizontal = 20.dp)) {
+        Column(Modifier.padding(16.dp, 12.dp)) {
+            val states = papers.map { if (it.finished) PaperStatus.VALID else statusOf(it.expiry, today) }
+            WalletBand(papers.size, states.count { it == PaperStatus.EXPIRED }, states.count { it == PaperStatus.SOON }, Modifier.zIndex(1f))
+            if (papers.isEmpty()) EmptyState(R.drawable.ic_file, stringResource(R.string.wallet_empty), null) { MainButton(stringResource(if (target == null) R.string.add_vehicle else R.string.add_paper), icon = R.drawable.ic_plus, onClick = add) }
             papers.forEachIndexed { i, p ->
                 val v = data.vehicles.firstOrNull { it.id == p.ownerId }; val d = data.drivers.firstOrNull { it.id == p.ownerId }
-                val slide = remember(p.id) { Animatable(if (moving) 1f else 0f) }
-                LaunchedEffect(p.id) { delay(40L * (papers.size - i).coerceAtMost(8)); slide.animateTo(0f, spring(0.78f, 240f)) }
-                PaperCard(p, p.title(vm.app.countries[v?.country ?: d?.country], say.lang), v?.nickname ?: d?.name.orEmpty(), v?.plate.orEmpty(), say, vm.today, i, colours[i],
-                    Modifier.graphicsLayer { translationY = slide.value * 420f; alpha = 1f - slide.value * 0.6f }) { vm.open(Go.paper(p.id)) }
+                // The first cards come out of the wallet, once per visit to this page.
+                val slide = remember(p.id) { Animatable(if (moving && i < 5) 1f else 0f) }
+                LaunchedEffect(p.id) { if (slide.value > 0f) { delay(30L * i); slide.animateTo(0f, tween(240, easing = FastOutSlowInEasing)) } }
+                PaperCard(p, p.title(vm.app.countries[v?.country ?: d?.country], say.lang), v?.nickname ?: d?.name.orEmpty(), v?.plate.orEmpty(), say, states[i], today, CardColours[(p.templateId ?: p.name).hashCode().mod(CardColours.size)],
+                    Modifier.padding(8.dp, if (i == 0) 12.dp else 8.dp, 8.dp, 0.dp).graphicsLayer { translationY = -40.dp.toPx() * slide.value; alpha = 1f - slide.value }) { vm.open(Go.paper(p.id)) }
             }
-            WalletFront(papers.size, Modifier.offset(y = if (papers.isEmpty()) 0.dp else (-22).dp))
-            if (papers.isEmpty()) { Spacer(Modifier.height(14.dp)); Quiet(stringResource(R.string.wallet_empty)) }
-            val target = owner ?: vm.vehicleId ?: owners.firstOrNull()?.first
-            if (target != null) MainButton(stringResource(R.string.add_paper), Modifier.padding(top = 10.dp), icon = R.drawable.ic_plus) { vm.open(Go.newPaper(target)) }
         }
+      }
     }
 }
 
 @Composable
-private fun PaperCard(p: Paper, title: String, owner: String, plate: String, say: Say, today: LocalDate, i: Int, c: Color, modifier: Modifier, onClick: () -> Unit) {
-    val s = if (p.finished) PaperStatus.VALID else statusOf(p.expiry, today)
-    val shape = RoundedCornerShape(22.dp)
-    // Each card is taller than it needs to be and slips under the next one.
-    Box(modifier.fillMaxWidth().layoutOverlap(if (i == 0) 0.dp else 26.dp).shadow(6.dp, shape).clip(shape).background(c).drawBehind {
-        for (k in 0..4) drawCircle(Color.White.copy(alpha = 0.07f), 40.dp.toPx() + k * 26.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * 0.95f, 0f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
-    }.clickable(onClick = onClick).padding(18.dp, 16.dp, 18.dp, 40.dp)) {
-        CompositionLocalProvider(LocalContentColor provides Color.White) {
-            Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleLarge)
-                Text(listOf(owner, plate).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
-                StatusPill(s, if (p.finished) stringResource(R.string.finished) else p.expiry?.let { daysText(daysLeft(it, today)) } ?: stringResource(R.string.no_date), Modifier.padding(top = 4.dp))
+private fun PaperCard(p: Paper, title: String, owner: String, plate: String, say: Say, s: PaperStatus, today: LocalDate, edge: Color, modifier: Modifier, onClick: () -> Unit) {
+    val side = roomy(); val left = p.expiry?.takeIf { !p.finished }?.let { daysLeft(it, today) }
+    Row(modifier.fillMaxWidth().clip(R12).background(Ink.card).border(1.dp, Ink.line, R12).drawBehind {
+        val w = 6.dp.toPx(); drawRect(if (Ink.dark) lerp(edge, Color.White, 0.35f) else edge, androidx.compose.ui.geometry.Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - w else 0f, 0f), androidx.compose.ui.geometry.Size(w, size.height))
+    }.clickable(onClick = onClick).heightIn(min = 84.dp).padding(18.dp, 12.dp, 16.dp, 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium); Quiet(owner)
+            if (plate.isNotBlank()) Text(plate, color = Ink.quiet, style = MaterialTheme.typography.bodySmall)
+            if (!side || left == null) StatusPill(s, if (p.finished) stringResource(R.string.finished) else left?.let { daysText(it) } ?: stringResource(R.string.no_date), Modifier.padding(top = 6.dp))
+        }
+        if (side && left != null) {
+            val c = if (s == PaperStatus.VALID) Ink.text else s.softText(); val words = daysText(left)
+            Column(Modifier.widthIn(max = 124.dp).clearAndSetSemantics { contentDescription = words }, horizontalAlignment = Alignment.End) {
+                if (left == 0) Text(words, color = c, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.End)
+                else {
+                    Text(say.number(kotlin.math.abs(left)), color = c, style = MaterialTheme.typography.displaySmall.tabular(), maxLines = 1)
+                    Text(pluralStringResource(if (left > 0) R.plurals.days_left_word else R.plurals.days_over_word, kotlin.math.abs(left)), color = if (s == PaperStatus.VALID) Ink.quiet else c, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End)
+                }
             }
         }
     }
 }
 
-private fun Modifier.layoutOverlap(by: Dp) = layout { m, c ->
-    val p = m.measure(c); val o = by.roundToPx()
-    layout(p.width, (p.height - o).coerceAtLeast(0)) { p.place(0, -o) }
-}
-
+/** The wallet: how many papers, and how many need attention. */
 @Composable
-private fun WalletFront(count: Int, modifier: Modifier) {
-    val shape = RoundedCornerShape(16.dp, 16.dp, 30.dp, 30.dp)
-    Box(modifier.fillMaxWidth().heightIn(min = 118.dp).shadow(14.dp, shape).clip(shape).background(Brush.verticalGradient(listOf(Color(0xFF7B4426), Color(0xFF55290F)))).drawBehind {
-        val pad = 8.dp.toPx()
-        drawRoundRect(Color(0xFFE0A873), androidx.compose.ui.geometry.Offset(pad, pad), androidx.compose.ui.geometry.Size(size.width - 2 * pad, size.height - 2 * pad), androidx.compose.ui.geometry.CornerRadius(22.dp.toPx()),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(1.6.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))))
-    }.padding(24.dp, 22.dp), Alignment.CenterStart) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.app_name_short), color = Color(0xFFFFE9D2), style = MaterialTheme.typography.headlineMedium)
-                Text(pluralStringResource(R.plurals.papers_count, count, count), color = Color(0xFFFFE9D2), style = MaterialTheme.typography.bodyMedium)
-            }
-            Box(Modifier.size(54.dp, 40.dp).clip(RoundedCornerShape(20.dp, 6.dp, 6.dp, 20.dp)).background(Ink.orange), Alignment.CenterStart) { Box(Modifier.padding(start = 12.dp).size(15.dp).clip(CircleShape).background(Color(0xFFFFD27A))) }
+private fun WalletBand(count: Int, expired: Int, soon: Int, modifier: Modifier = Modifier) =
+    Row(modifier.fillMaxWidth().shadow(4.dp, R16).clip(R16).background(Ink.leather).drawBehind {
+        val pad = 6.dp.toPx()
+        drawRoundRect(Ink.stitch, androidx.compose.ui.geometry.Offset(pad, pad), androidx.compose.ui.geometry.Size(size.width - 2 * pad, size.height - 2 * pad), androidx.compose.ui.geometry.CornerRadius(11.dp.toPx()),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))))
+    }.heightIn(min = 80.dp).padding(20.dp, 14.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.app_name_short), color = Ink.onLeather, style = MaterialTheme.typography.titleLarge)
+            Text(pluralStringResource(R.plurals.papers_count, count, count), color = Ink.onLeatherQuiet, style = MaterialTheme.typography.bodyMedium)
+        }
+        for ((n, s) in listOf(expired to PaperStatus.EXPIRED, soon to PaperStatus.SOON)) if (n > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+            StatusMark(s); Spacer(Modifier.width(6.dp)); Text(rememberSay().number(n), color = Ink.onLeather, style = MaterialTheme.typography.titleLarge.tabular())
         }
     }
-}
 
 @Composable
 fun PaperScreen(vm: AppViewModel, id: String) {
@@ -163,18 +160,19 @@ fun PaperScreen(vm: AppViewModel, id: String) {
     if (remove) Confirm(stringResource(R.string.delete_paper), stringResource(R.string.delete_paper_detail), stringResource(R.string.delete), { remove = false }) { vm.deletePaper(id) {} } // this screen closes itself once the paper is gone
 
     Page(title, vm::back, bottom = { if (!p.finished) MainButton(stringResource(if (p.expiry == null) R.string.add_date else R.string.renew), icon = if (p.expiry == null) R.drawable.ic_calendar else R.drawable.ic_check) { vm.open(if (p.expiry == null) Go.editPaper(id) else Go.renew(id)) } }) {
-        Text(listOf(v?.nickname ?: d?.name.orEmpty(), v?.plate.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodyLarge)
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(s.colour()).padding(24.dp).semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.CenterHorizontally) {
-            Ic(s.icon(), s.on(), 30.dp)
-            val left = p.expiry?.let { daysLeft(it, vm.today) }
-            if (p.finished) Text(stringResource(R.string.finished), color = s.on(), style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
-            else if (left == null) Text(stringResource(R.string.no_date), color = s.on(), style = MaterialTheme.typography.headlineLarge)
-            else {
-                if (left != 0) Rolling(say.number(kotlin.math.abs(left)), MaterialTheme.typography.displayLarge, s.on())
-                Text(if (left == 0) stringResource(R.string.due_today) else pluralStringResource(if (left > 0) R.plurals.days_left_word else R.plurals.days_over_word, kotlin.math.abs(left)), color = s.on(), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-                Text(say.date(p.expiry), color = s.on(), style = MaterialTheme.typography.bodyLarge)
-            }
+        Column {
+            Text(v?.nickname ?: d?.name.orEmpty(), style = MaterialTheme.typography.bodyLarge)
+            if (!v?.plate.isNullOrBlank()) Quiet(v!!.plate)
         }
+        val left = p.expiry?.let { daysLeft(it, vm.today) }; val big = !p.finished && left != null && left != 0
+        val number: @Composable () -> Unit = { if (big) Rolling(say.number(kotlin.math.abs(left!!)), MaterialTheme.typography.displayLarge, s.on()) else Ic(s.icon(), s.on(), 32.dp) }
+        val words: @Composable () -> Unit = {
+            if (big) Text(pluralStringResource(if (left!! > 0) R.plurals.days_left_word else R.plurals.days_over_word, kotlin.math.abs(left)), color = s.on(), style = MaterialTheme.typography.titleLarge)
+            else Text(stringResource(if (p.finished) R.string.finished else if (left == null) R.string.no_date else R.string.due_today), color = s.on(), style = MaterialTheme.typography.headlineLarge)
+            if (p.expiry != null && !p.finished) Text(say.date(p.expiry), color = s.on(), style = MaterialTheme.typography.bodyLarge)
+        }
+        val panel = Modifier.fillMaxWidth().clip(R16).background(s.colour()).heightIn(min = 112.dp).padding(20.dp, 12.dp).semantics(mergeDescendants = true) { }
+        if (roomy()) Row(panel, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { number(); Column(Modifier.weight(1f)) { words() } } else Column(panel) { number(); words() }
         if (p.expiry != null && !p.finished) Row(verticalAlignment = Alignment.CenterVertically) {
             Ic(R.drawable.ic_bell, Ink.quiet, 20.dp); Spacer(Modifier.width(8.dp))
             val time = java.time.LocalTime.of(prefs.minuteOfDay / 60, prefs.minuteOfDay % 60)
@@ -182,28 +180,28 @@ fun PaperScreen(vm: AppViewModel, id: String) {
                 say.date(ReminderPlanner.nextSlot(p.expiry, prefs.offsets, ReminderPlanner.countedDay(java.time.ZonedDateTime.now(), time))),
                 android.text.format.DateFormat.getTimeFormat(c).format(java.util.GregorianCalendar(2026, 0, 1, time.hour, time.minute).time)))
         }
+        Head(stringResource(R.string.photos))
         FilesRow(vm, id, files.sortedByDescending { it.updatedAt }, say)
-        if (p.start != null || p.cost != null || p.notes.isNotBlank()) Panel {
-            p.start?.let { Info(stringResource(R.string.start_date), say.date(it)) }
-            p.cost?.let { Info(stringResource(R.string.cost), say.money(it, prefs.currency)) }
-            if (p.notes.isNotBlank()) Info(stringResource(R.string.notes), p.notes)
-        }
+        if (p.start != null || p.cost != null || p.notes.isNotBlank()) Group(
+            p.start?.let { { ValueRow(stringResource(R.string.start_date), say.date(it)) } }, p.cost?.let { { ValueRow(stringResource(R.string.cost), say.money(it, prefs.currency)) } },
+            if (p.notes.isNotBlank()) { { ValueRow(stringResource(R.string.notes), p.notes) } } else null)
         v?.let { car -> country?.let { k -> CountryRules.ruleFor(k, p.templateId.orEmpty(), car.facts())?.let { RuleNote(k, it, say) } } }
+        val history = data.history.filter { it.paperId == id }
+        if (history.isNotEmpty()) {
+            Head(stringResource(R.string.history))
+            Group(*history.map<PaperHistory, @Composable () -> Unit> { h -> { GroupRow(h.expiry?.let { stringResource(R.string.was_valid_until) + " " + say.date(it) } ?: stringResource(R.string.no_date), stringResource(R.string.renewed_on) + " " + say.date(h.renewedOn), minHeight = 60.dp,
+                end = h.cost?.let { { Text(say.money(it, prefs.currency), style = MaterialTheme.typography.bodyLarge.tabular()) } }) } }.toTypedArray())
+        }
         Flow2 {
+            SoftButton(stringResource(R.string.edit), icon = R.drawable.ic_edit) { vm.open(Go.editPaper(id)) }
             if (p.expiry != null && !p.finished) SoftButton(stringResource(R.string.add_calendar), icon = R.drawable.ic_calendar) {
                 // Neutral words, because calendars are often copied to a cloud account.
                 val at = p.expiry.toEpochDay() * 86_400_000L
                 if (!c.tryStart(Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI).putExtra(CalendarContract.Events.TITLE, calendarTitle)
                         .putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, true).putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, at).putExtra(CalendarContract.EXTRA_EVENT_END_TIME, at + 86_400_000L))) vm.message = R.string.error_no_app
             }
-            SoftButton(stringResource(R.string.edit), icon = R.drawable.ic_edit) { vm.open(Go.editPaper(id)) }
-            SoftButton(stringResource(R.string.delete), icon = R.drawable.ic_trash, colour = Ink.red) { remove = true }
         }
-        val history = data.history.filter { it.paperId == id }
-        if (history.isNotEmpty()) {
-            Head(stringResource(R.string.history))
-            history.forEach { h -> Panel { h.expiry?.let { Info(stringResource(R.string.was_valid_until), say.date(it)) }; Info(stringResource(R.string.renewed_on), say.date(h.renewedOn)); h.cost?.let { Info(stringResource(R.string.cost), say.money(it, prefs.currency)) } } }
-        }
+        DeleteButton(stringResource(R.string.delete_paper).trimEnd('?', '؟')) { remove = true }
     }
 }
 
@@ -218,11 +216,11 @@ fun RuleNote(k: Country, r: Rule, say: Say) {
     val c = LocalContext.current
     val note = r.note[say.lang] ?: r.note["en"]
     if (note == null && r.source == null) return
-    Panel(colour = Ink.blueSoft) {
-        Text(stringResource(R.string.about_rule), style = MaterialTheme.typography.titleMedium)
-        if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium)
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+        Head(stringResource(R.string.about_rule))
+        if (note != null) Text(note, style = MaterialTheme.typography.bodyLarge)
         Quiet(stringResource(if (r.firstMonths == null && r.later.isEmpty()) R.string.rule_no_date else if (k.status == "ready" && r.grade == "A" && (r.gradeLater ?: "A") == "A") R.string.rule_official else R.string.rule_secondary) + " " + stringResource(R.string.rule_checked, say.date(k.checked)))
-        if (r.source != null) TextButton({ c.tryStart(Intent(Intent.ACTION_VIEW, Uri.parse(r.source))) }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.see_source)) }
+        if (r.source != null) WordButton(stringResource(R.string.see_source), Modifier.offset(x = (-8).dp)) { c.tryStart(Intent(Intent.ACTION_VIEW, Uri.parse(r.source))) }
     }
 }
 
@@ -236,24 +234,32 @@ private fun FilesRow(vm: AppViewModel, paperId: String, files: List<Attachment>,
     }
     val photo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let { u -> vm.addFile(paperId, u) } }
     val pdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { u -> vm.addFile(paperId, u) } }
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    if (asking) AlertDialog({ asking = false }, confirmButton = {}, dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.cancel)) } },
+        title = { Text(stringResource(R.string.add_photo), style = MaterialTheme.typography.headlineSmall) }, text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+            @Composable fun way(icon: Int, text: Int, go: () -> Unit) = Row(Modifier.fillMaxWidth().clip(R12).clickable { asking = false; try { go() } catch (e: ActivityNotFoundException) { vm.message = R.string.error_no_app } }.heightIn(min = 56.dp).padding(8.dp), verticalAlignment = Alignment.CenterVertically) { Ic(icon, Ink.quiet); Spacer(Modifier.width(16.dp)); Text(stringResource(text), style = MaterialTheme.typography.bodyLarge) }
+            way(R.drawable.ic_camera, R.string.take_photo) {
+                val f = File(File(c.cacheDir, "shared").apply { mkdirs() }, "photo-" + newId() + ".jpg")
+                val u = FileProvider.getUriForFile(c, c.packageName + ".files", f); shot = f.path; camera.launch(u)
+            }
+            way(R.drawable.ic_photo, R.string.choose_photo) { photo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+            way(R.drawable.ic_file, R.string.choose_pdf) { pdf.launch(arrayOf("application/pdf", "image/*")) }
+        } })
+    val dashed = Modifier.clip(R8).background(Ink.card).drawBehind { val w = 1.dp.toPx(); drawRoundRect(Ink.outline, androidx.compose.ui.geometry.Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, size.height - w), androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())))) }.clickable(role = androidx.compose.ui.semantics.Role.Button) { asking = true }
+    if (files.isEmpty()) Row(Modifier.fillMaxWidth().then(dashed).heightIn(min = 72.dp).padding(16.dp), Arrangement.Center, Alignment.CenterVertically) { Ic(R.drawable.ic_camera, Ink.orange); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.add_photo), color = Ink.orange, style = MaterialTheme.typography.titleMedium) }
+    else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
         files.forEachIndexed { i, f ->
             val label = stringResource(if (f.mime == "application/pdf") R.string.open_pdf else R.string.open_photo, i + 1)
-            Column { Box(Modifier.size(112.dp).clip(RoundedCornerShape(20.dp)).background(Ink.soft).clickable(onClickLabel = label) { vm.open(Go.photo(f.id)) }.semantics { contentDescription = label }, Alignment.Center) {
-                if (f.mime == "application/pdf") Text("PDF", style = MaterialTheme.typography.titleLarge) else Photo(vm, f.id, 400, Modifier.fillMaxSize(), ContentScale.Crop)
+            Column(Modifier.width(96.dp)) {
+                Box(Modifier.size(96.dp, 128.dp).clip(R8).background(Ink.soft).border(1.dp, Ink.line, R8).clickable(onClickLabel = label) { vm.open(Go.photo(f.id)) }.semantics { contentDescription = label }, Alignment.Center) {
+                    if (f.mime == "application/pdf") Column(horizontalAlignment = Alignment.CenterHorizontally) { Ic(R.drawable.ic_file, Ink.quiet, 32.dp); Text("PDF", style = MaterialTheme.typography.titleSmall) } else Photo(vm, f.id, 400, Modifier.fillMaxSize(), ContentScale.Crop)
+                }
+                // After a renewal the old photo stays, so the date tells them apart.
+                Text(stringResource(R.string.photo_added, say.date(java.time.Instant.ofEpochMilli(f.updatedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate())), Modifier.padding(top = 4.dp), Ink.quiet, style = MaterialTheme.typography.bodySmall)
             }
-            // After a renewal the old photo stays, so the date tells them apart.
-            Quiet(stringResource(R.string.photo_added, say.date(java.time.Instant.ofEpochMilli(f.updatedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate())), Modifier.widthIn(max = 112.dp).padding(top = 4.dp)) }
         }
-    }
-    Flow2 {
-        SoftButton(stringResource(R.string.take_photo), icon = R.drawable.ic_camera) {
-            val f = File(File(c.cacheDir, "shared").apply { mkdirs() }, "photo-" + newId() + ".jpg")
-            val u = FileProvider.getUriForFile(c, c.packageName + ".files", f); shot = f.path
-            try { camera.launch(u) } catch (e: ActivityNotFoundException) { vm.message = R.string.error_no_app }
-        }
-        SoftButton(stringResource(R.string.choose_photo), icon = R.drawable.ic_photo) { try { photo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } catch (e: ActivityNotFoundException) { vm.message = R.string.error_no_app } }
-        SoftButton(stringResource(R.string.choose_pdf), icon = R.drawable.ic_wallet) { try { pdf.launch(arrayOf("application/pdf", "image/*")) } catch (e: ActivityNotFoundException) { vm.message = R.string.error_no_app } }
+        Column(Modifier.size(96.dp, 128.dp).then(dashed).padding(8.dp), Arrangement.Center, Alignment.CenterHorizontally) { Ic(R.drawable.ic_plus, Ink.orange); Text(stringResource(R.string.add_photo), color = Ink.orange, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center) }
     }
 }
 
@@ -281,31 +287,31 @@ fun PhotoScreen(vm: AppViewModel, id: String) {
         if (!c.tryStart(Intent.createChooser(i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))) vm.message = R.string.error_no_app
     }
     DarkBars(true)
-    Column(Modifier.fillMaxSize().background(Color(0xFF15130F)).systemBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(Ink.photoGround).systemBarsPadding()) {
         Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().transformable(state), Alignment.Center) {
             if (f.mime == "application/pdf") Text("PDF", color = Color.White, style = MaterialTheme.typography.displayLarge)
             else Photo(vm, id, 2200, Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = move.x; translationY = move.y }, ContentScale.Fit)
         }
-        Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.padding(16.dp)) { Flow2 {
             SoftButton(stringResource(R.string.back), icon = R.drawable.ic_back, onClick = vm::back)
             SoftButton(stringResource(if (f.mime == "application/pdf") R.string.open else R.string.share), icon = R.drawable.ic_share) { share() }
-            SoftButton(stringResource(R.string.delete), icon = R.drawable.ic_trash, colour = Ink.red) { remove = true }
-        }
+            SoftButton(stringResource(R.string.delete), icon = R.drawable.ic_trash, colour = Ink.alarm) { remove = true }
+        } }
     }
 }
 
 /** Splits a translated sentence at %1$s and so on, so each language can keep its own word order. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Sentence(text: String, slots: List<@Composable () -> Unit>) = FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+fun Sentence(text: String, slots: List<@Composable () -> Unit>) = FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
     val parts = Regex("%(\\d)\\\$s").findAll(text); var at = 0
-    @Composable fun words(s: String) = s.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.forEach { Text(it, Modifier.align(Alignment.CenterVertically).clearAndSetSemantics { }, Ink.quiet, style = MaterialTheme.typography.headlineLarge) }
+    @Composable fun words(s: String) = s.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.forEach { Text(it, Modifier.align(Alignment.CenterVertically).clearAndSetSemantics { }, Ink.quiet, style = MaterialTheme.typography.headlineMedium) }
     parts.forEach { m ->
         words(text.substring(at, m.range.first)); at = m.range.last + 1
         val mark = text.substring(at).takeWhile { it in ".,।؟?:" }; at += mark.length
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f, false)) { slots[m.groupValues[1].toInt() - 1]() }
-            if (mark.isNotEmpty()) Text(mark, Modifier.padding(start = 3.dp).clearAndSetSemantics { }, Ink.quiet, style = MaterialTheme.typography.headlineLarge)
+            if (mark.isNotEmpty()) Text(mark, Modifier.padding(start = 3.dp).clearAndSetSemantics { }, Ink.quiet, style = MaterialTheme.typography.headlineMedium)
         }
     }
     words(text.substring(at))
@@ -313,8 +319,11 @@ fun Sentence(text: String, slots: List<@Composable () -> Unit>) = FlowRow(horizo
 
 @Composable
 fun Slot(text: String, filled: Boolean, label: String, onClick: () -> Unit) =
-    Surface(onClick, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$label: $text" }, shape = RoundedCornerShape(16.dp), color = if (filled) Ink.orangeSoft else Ink.card, border = BorderStroke(2.dp, Ink.orange)) {
-        Text(text, Modifier.padding(12.dp, 5.dp), if (filled) Ink.text else Ink.orange, style = MaterialTheme.typography.headlineLarge)
+    Box(Modifier.clip(R8).clickable(onClick = onClick).semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Button }.clearAndSetSemantics { contentDescription = "$label: $text"; role = androidx.compose.ui.semantics.Role.Button; onClick { onClick(); true } }.heightIn(min = 48.dp), Alignment.Center) {
+        Box(Modifier.clip(R8).background(if (filled) Ink.orangeSoft else Ink.card).then(if (filled) Modifier else Modifier.drawBehind {
+            val w = 1.5.dp.toPx(); drawRoundRect(Ink.orange, androidx.compose.ui.geometry.Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, size.height - w), androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))))
+        }).padding(8.dp, 4.dp)) { Text(text, color = if (filled) Ink.orangeText else Ink.orange, style = MaterialTheme.typography.headlineMedium) }
     }
 
 @Composable
@@ -375,24 +384,26 @@ fun EditPaperScreen(vm: AppViewModel, id: String?, ownerId: String?, template: S
             { Slot(offsetsText(prefs.offsets, say), true, stringResource(R.string.reminder_days)) { pick = "days" } },
         ))
         if (custom || (tid == null && name.isNotBlank())) Field(name, { name = it; tid = null }, stringResource(R.string.paper_name))
-        if (old == null && expiry == null && rule != null && v != null) CountryRules.firstDue(rule, v.facts(), vm.today)?.let { Suggest(it, say) { expiry = it.toEpochDay() } }
-        if (rule != null && country != null) RuleNote(country, rule, say)
-        if (expiry == null) Toggle(stringResource(R.string.no_more), finished, stringResource(R.string.no_more_detail)) { finished = it }
-        Head(stringResource(R.string.more_details))
-        DateRow(stringResource(R.string.start_date_optional), start?.let(LocalDate::ofEpochDay), say, { start = null }) { start = it.toEpochDay() }
-        Field(cost, { cost = it }, stringResource(R.string.cost_optional), number = true, suffix = prefs.currency, errorText = if (costBad) stringResource(R.string.err_number) else null)
-        Field(notes, { notes = it }, stringResource(R.string.notes_optional), lines = 2)
-        Toggle(stringResource(R.string.remind_me), remind) { remind = it }
-        Toggle(stringResource(R.string.is_optional), optional, stringResource(R.string.is_optional_detail)) { optional = it }
         if (old == null) Quiet(stringResource(R.string.photos_after_save))
+        if (old == null && expiry == null && rule != null && v != null) CountryRules.firstDue(rule, v.facts(), vm.today)?.let { Suggest(it, say) { expiry = it.toEpochDay() } }
+        MoreDetails(old != null) {
+            DateRow(stringResource(R.string.start_date_optional), start?.let(LocalDate::ofEpochDay), say, { start = null }) { start = it.toEpochDay() }
+            Field(cost, { cost = it }, stringResource(R.string.cost_optional), number = true, suffix = prefs.currency, errorText = if (costBad) stringResource(R.string.err_number) else null)
+            Field(notes, { notes = it }, stringResource(R.string.notes_optional), lines = 2)
+            Toggle(stringResource(R.string.remind_me), remind) { remind = it }
+            Toggle(stringResource(R.string.is_optional), optional, stringResource(R.string.is_optional_detail)) { optional = it }
+            if (expiry == null) Toggle(stringResource(R.string.no_more), finished, stringResource(R.string.no_more_detail)) { finished = it }
+        }
+        if (rule != null && country != null) RuleNote(country, rule, say)
     }
 }
 
 @Composable
 fun Suggest(date: LocalDate, say: Say, onUse: () -> Unit) = Panel(colour = Ink.yellowSoft) {
-    Text(stringResource(R.string.suggested_date, say.date(date)), style = MaterialTheme.typography.titleMedium)
-    Text(stringResource(R.string.please_confirm), style = MaterialTheme.typography.bodyMedium)
-    Spacer(Modifier.height(8.dp)); SoftButton(stringResource(R.string.use_date), onClick = onUse)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) { Text(stringResource(R.string.suggested_date, say.date(date)), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.please_confirm), style = MaterialTheme.typography.bodyMedium) }
+        Spacer(Modifier.width(8.dp)); WordButton(stringResource(R.string.use_date), colour = Ink.orangeText, onClick = onUse)
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -435,48 +446,51 @@ fun RenewScreen(vm: AppViewModel, id: String) {
         if (last) Panel(colour = Ink.greenSoft) { Text(stringResource(R.string.last_payment), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.please_confirm)) }
         if (!finish) {
             if (next != null && date == null) Suggest(next, say) { expiry = next.toEpochDay() }
+            if (p.expiry != null) Quiet(stringResource(R.string.valid_until, say.date(p.expiry)))
             Head(stringResource(R.string.new_expiry))
             DateRow(stringResource(R.string.date_on_new_paper), date, say) { expiry = it.toEpochDay() }
             Quiet(stringResource(R.string.quick_from, say.date(from)))
             Flow2 { listOf(6 to R.string.plus_6m, 12 to R.string.plus_1y, 24 to R.string.plus_2y, 60 to R.string.plus_5y).forEach { (m, t) -> val x = from.plusMonths(m.toLong()); Choice(stringResource(t), date == x) { expiry = x.toEpochDay() } } }
-            if (date != null && date < vm.today) Text(stringResource(R.string.date_past), color = Ink.red)
-            else if (date != null && date <= from) Text(stringResource(R.string.date_not_later), color = Ink.red)
+            if (date != null && date < vm.today) Text(stringResource(R.string.date_past), color = Ink.alarm)
+            else if (date != null && date <= from) Text(stringResource(R.string.date_not_later), color = Ink.alarm)
         }
+        MoreDetails(last) {
         Toggle(stringResource(R.string.no_more), finish, stringResource(R.string.no_more_detail)) { finish = it }
         DateRow(stringResource(R.string.start_date_optional), start?.let(LocalDate::ofEpochDay), say, { start = null }) { start = it.toEpochDay() }
         Field(cost, { cost = it }, stringResource(R.string.cost_optional), number = true, suffix = prefs.currency, errorText = if (bad) stringResource(R.string.err_number) else null)
+        }
         if (rule != null && country != null) RuleNote(country, rule, say)
     }
 }
 
-/** The stamp lands, then the card slides into the wallet under a bright sky. */
+/** The stamp lands, then the card moves to the wallet, over a road under a clear sky. */
 @Composable
 private fun Renewed(title: String, p: Paper, v: Vehicle?, prefs: Prefs, say: Say, good: Boolean, count: Int, onDone: () -> Unit) {
+    DarkBars(!good)
     val moving = rememberMoving(prefs.simpleScene); val touch = LocalHapticFeedback.current
-    val stamp = remember { Animatable(if (moving) 0f else 1f) }; val away = remember { Animatable(0f) }
+    val stamp = remember { Animatable(if (moving) 0f else 1f) }; val away = remember { Animatable(if (moving) 0f else 1f) }
     LaunchedEffect(Unit) {
-        if (moving) { delay(250); stamp.animateTo(1f, tween(260, easing = FastOutLinearInEasing)) }
+        if (moving) { delay(250); stamp.animateTo(1f, tween(180, easing = FastOutLinearInEasing)) }
         touch.performHapticFeedback(HapticFeedbackType.LongPress)
-        if (moving) { delay(900); away.animateTo(1f, tween(650, easing = FastOutSlowInEasing)) }
+        if (moving) { delay(400); away.animateTo(1f, tween(300, easing = FastOutSlowInEasing)) }
     }
     Box(Modifier.fillMaxSize()) {
-        LittleWorld(if (good) PaperStatus.VALID else PaperStatus.EXPIRED, VehicleType.of(v?.type ?: "car").art, BodyColours[(v?.colour ?: 0).mod(BodyColours.size)], moving, Modifier.fillMaxSize())
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).safeDrawingPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.padding(top = 20.dp).graphicsLayer { translationY = away.value * 46.dp.toPx(); val k = 1f - away.value * 0.08f; scaleX = k; scaleY = k }) {
-                Column(Modifier.fillMaxWidth().shadow(12.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).background(Color.White).padding(24.dp).heightIn(min = 150.dp)) {
+        LittleWorld(if (good) PaperStatus.VALID else PaperStatus.EXPIRED, VehicleType.of(v?.type ?: "car").art, BodyColours[(v?.colour ?: 0).mod(BodyColours.size)], moving, Modifier.fillMaxSize().padding(bottom = 130.dp))
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).statusBarsPadding().verticalScroll(rememberScrollState()).widthIn(max = 480.dp).padding(24.dp, 40.dp, 24.dp, 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.graphicsLayer { translationY = away.value * 24.dp.toPx() }.fillMaxWidth().shadow(4.dp, R12).clip(R12).background(Ink.card).border(1.dp, Ink.line, R12).padding(24.dp)) {
                     Text(title, style = MaterialTheme.typography.headlineMedium); v?.let { Text(it.nickname, style = MaterialTheme.typography.bodyLarge) }
-                    Text(p.expiry?.let { stringResource(R.string.valid_until, say.date(it)) } ?: stringResource(R.string.finished), style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(116.dp))
+                    Text(p.expiry?.let { stringResource(R.string.valid_until, say.date(it)) } ?: stringResource(R.string.finished), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleLarge)
+                    if (good) Box(Modifier.align(Alignment.End).padding(top = 20.dp, bottom = 12.dp, end = 4.dp).graphicsLayer { val k = 1.6f - 0.6f * stamp.value; scaleX = k; scaleY = k; alpha = 0.85f * stamp.value; rotationZ = -8f }
+                        .border(3.dp, Ink.greenText, R8).padding(16.dp, 4.dp)) { Text(stringResource(R.string.stamp_valid), color = Ink.greenText, style = MaterialTheme.typography.headlineLarge) }
                 }
-                if (good) Box(Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 62.dp).graphicsLayer { val k = 2.4f - 1.4f * stamp.value; scaleX = k; scaleY = k; alpha = stamp.value; rotationZ = -11f }
-                    .border(4.dp, Ink.green, RoundedCornerShape(12.dp)).padding(5.dp).border(1.5.dp, Ink.green, RoundedCornerShape(8.dp)).padding(14.dp, 3.dp)) {
-                    Text(stringResource(R.string.stamp_valid), color = Ink.green, style = MaterialTheme.typography.headlineLarge)
-                }
+                WalletBand(count, 0, 0, Modifier.graphicsLayer { alpha = away.value }.padding(top = 16.dp))
             }
-            Box(Modifier.fillMaxWidth().graphicsLayer { alpha = away.value; translationY = (1f - away.value) * 160f - 26.dp.toPx() }) { WalletFront(count, Modifier) }
-            Spacer(Modifier.height(18.dp)); MainButton(stringResource(R.string.done), onClick = onDone)
-            // The paper page has the photo buttons.
-            SoftButton(stringResource(R.string.add_new_photo), Modifier.fillMaxWidth().padding(top = 10.dp), R.drawable.ic_camera, onClick = onDone)
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp, 24.dp)).background(Ink.paper).navigationBarsPadding().padding(16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+                // The paper page has the photo buttons.
+                SoftButton(stringResource(R.string.add_new_photo), Modifier.widthIn(max = 640.dp).fillMaxWidth(), R.drawable.ic_camera, onClick = onDone)
+                MainButton(stringResource(R.string.done), Modifier.widthIn(max = 640.dp), onClick = onDone)
+            }
         }
     }
 }

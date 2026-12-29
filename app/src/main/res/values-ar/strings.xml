@@ -2,7 +2,7 @@
 <resources>
     <string name="about">عن التطبيق</string>
     <string name="about_detail">الخصوصية والترخيص والإصدار</string>
-    <string name="about_fonts">تستخدم العناوين خطوط Baloo من Ek Type، بموجب رخصة SIL Open Font License.</string>
+    <string name="about_fonts">تستخدم العناوين خط Readex Pro، وفي اللغات الأخرى خطوط Anek من Ek Type، بموجب رخصة SIL Open Font License.</string>
     <string name="about_licence">هذا برنامج حر بموجب رخصة GNU General Public License، الإصدار 3 أو ما بعده. وهو بلا أي ضمان.</string>
     <string name="about_not_gov">هذا ليس تطبيقًا حكوميًا، ولا يبحث في السجلات الحكومية.</string>
     <string name="about_photo">قد لا تُقبل صورة الوثيقة بدلًا من الأصل. احمل معك ما يطلبه القانون في بلدك.</string>
@@ -75,7 +75,6 @@
     <string name="delete">احذف</string>
     <string name="delete_driver">احذف السائق</string>
     <string name="delete_driver_detail">سيحذف هذا أيضًا وثائق السائق وصوره. لا يمكن التراجع عن ذلك.</string>
-    <string name="delete_entry">احذف هذا السجل</string>
     <string name="delete_file">احذف هذا الملف</string>
     <string name="delete_file_detail">سيُحذف الملف من التطبيق. لا يمكن التراجع عن ذلك.</string>
     <string name="delete_paper">احذف هذه الوثيقة</string>
@@ -469,4 +468,6 @@
     <string name="leave_yes">غادر</string>
     <string name="add_new_photo">أضف صورة الوثيقة الجديدة</string>
     <string name="photo_added">أُضيفت %1$s</string>
+    <string name="add">إضافة</string>
+    <string name="add_photo">إضافة صورة</string>
 </resources>

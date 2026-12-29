@@ -50,20 +50,24 @@ fun freeName(typed: String, plate: String, typeName: String, others: List<Vehicl
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TypeGrid(chosen: VehicleType?, colour: Int, onPick: (VehicleType) -> Unit) {
+fun TypeGrid(chosen: VehicleType?, onPick: (VehicleType) -> Unit) {
     val main = listOf(VehicleType.MOTORCYCLE, VehicleType.CAR, VehicleType.CNG, VehicleType.BUS, VehicleType.TRUCK)
     var all by rememberSaveable { mutableStateOf(chosen != null && chosen !in main) }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(10.dp), maxItemsInEachRow = 2) {
-            main.forEachIndexed { i, t ->
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp), maxItemsInEachRow = 2) {
+            main.forEach { t ->
                 val on = t == chosen
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(if (on) Ink.orangeSoft else Ink.card).border(if (on) 3.dp else 1.5.dp, if (on) Ink.orange else Ink.line, RoundedCornerShape(24.dp))
-                    .clickable(role = Role.RadioButton) { onPick(t) }.semantics(mergeDescendants = true) { selected = on }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ArtPicture(t.art, BodyColours[if (on) colour.mod(BodyColours.size) else i], Modifier.fillMaxWidth().height(84.dp))
-                    Text(stringResource(typeNames.getValue(t)), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                Box(Modifier.weight(1f).clip(R12).background(if (on) Ink.orangeSoft else Ink.card).border(if (on) 2.dp else 1.dp, if (on) Ink.orange else Ink.line, R12)
+                    .clickable(role = Role.RadioButton) { onPick(t) }.semantics(mergeDescendants = true) { selected = on }.heightIn(min = 104.dp).padding(8.dp)) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        // One colour for all, so the choice is about the shape.
+                        ArtPicture(t.art, BodyColours[1], Modifier.fillMaxWidth().height(64.dp)); Spacer(Modifier.height(4.dp))
+                        Text(stringResource(typeNames.getValue(t)), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                    }
+                    if (on) Box(Modifier.align(Alignment.TopEnd).size(20.dp).clip(CircleShape).background(Ink.orange), Alignment.Center) { Ic(R.drawable.ic_check, Ink.onOrange, 12.dp) }
                 }
             }
-            if (!all) Box(Modifier.weight(1f).heightIn(min = 124.dp).clip(RoundedCornerShape(24.dp)).background(Ink.soft).clickable { all = true }.padding(12.dp), Alignment.Center) { Text(stringResource(R.string.more_types), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
+            if (!all) Box(Modifier.weight(1f).heightIn(min = 104.dp).clip(R12).background(Ink.soft).clickable { all = true }.padding(12.dp), Alignment.Center) { Text(stringResource(R.string.more_types), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center) }
         }
         if (all) Choices(VehicleType.entries.filter { it !in main }, chosen, { stringResource(typeNames.getValue(it)) }, onPick)
     }
@@ -102,17 +106,21 @@ fun Onboarding(vm: AppViewModel) {
     var paper by rememberSaveable { mutableStateOf<String?>(null) }
     var expiry by rememberSaveable { mutableStateOf<Long?>(null) }
     BackHandler(step > 0) { step-- }
-    if (step == 0) return Box(Modifier.fillMaxSize()) {
-        LittleWorld(PaperStatus.VALID, Art.MOTORCYCLE, BodyColours[0], rememberMoving(false), Modifier.fillMaxSize())
-        Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { languages.forEach { (t, n) -> Choice(n, say.lang == t) { setLanguage(t, code) } } }
-            Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.app_name), Modifier.semantics { heading() }, style = MaterialTheme.typography.displayMedium)
-            Text(stringResource(R.string.welcome), style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(6.dp))
-            MainButton(stringResource(R.string.im_new)) { step = 1 }
-            SoftButton(stringResource(R.string.have_backup), Modifier.fillMaxWidth(), R.drawable.ic_cloud) { vm.restore = RestoreState.Idle; vm.open(Go.RESTORE) }
-            Text(stringResource(R.string.welcome_private), style = MaterialTheme.typography.bodyMedium)
+    if (step == 0) DarkBars(false)
+    if (step == 0) return Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            LittleWorld(PaperStatus.VALID, Art.MOTORCYCLE, BodyColours[0], rememberMoving(false), Modifier.fillMaxSize(), 200.dp)
+            Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp, 24.dp, 24.dp, 190.dp)) {
+                Text(stringResource(R.string.app_name), Modifier.semantics { heading() }, color = Ink.plate, style = MaterialTheme.typography.displayMedium)
+                Text(stringResource(R.string.welcome), Modifier.padding(top = 4.dp), Ink.plate, style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(16.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { languages.forEach { (t, n) -> Choice(n, say.lang == t) { setLanguage(t, code) } } }
+            }
+        }
+        Column(Modifier.fillMaxWidth().background(Ink.paper).navigationBarsPadding().padding(16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+            MainButton(stringResource(R.string.im_new), Modifier.widthIn(max = 640.dp)) { step = 1 }
+            SoftButton(stringResource(R.string.have_backup), Modifier.widthIn(max = 640.dp).fillMaxWidth(), R.drawable.ic_restore) { vm.restore = RestoreState.Idle; vm.open(Go.RESTORE) }
+            Text(stringResource(R.string.welcome_private), Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(vertical = 4.dp), Ink.quiet, style = MaterialTheme.typography.bodySmall)
         }
     }
     val typeName = typeNames[VehicleType.of(type)]?.let { stringResource(it) }.orEmpty()
@@ -127,8 +135,8 @@ fun Onboarding(vm: AppViewModel) {
         }
     }
     when (step) {
-        1 -> Page(stringResource(R.string.ask_vehicle), { step = 0 }, bottom = { MainButton(stringResource(R.string.next), enabled = type.isNotEmpty()) { step = 2 } }) { TypeGrid(type.ifEmpty { null }?.let(VehicleType::of), 0) { type = it.key } }
-        2 -> Page(stringResource(R.string.ask_country), { step = 1 }, bottom = { MainButton(stringResource(R.string.next)) { step = 3 } }) {
+        1 -> Page(stringResource(R.string.ask_vehicle), { step = 0 }, step = 1, bottom = { MainButton(stringResource(R.string.next), enabled = type.isNotEmpty()) { step = 2 } }) { TypeGrid(type.ifEmpty { null }?.let(VehicleType::of)) { type = it.key } }
+        2 -> Page(stringResource(R.string.ask_country), { step = 1 }, step = 2, bottom = { MainButton(stringResource(R.string.next)) { step = 3 } }) {
             CountryPick(vm, code, region, say) { a, b -> code = a; region = b; paper = null }
             Field(nick, { nick = it.take(40) }, stringResource(R.string.nickname_optional)); Field(plate, { plate = it.take(30) }, stringResource(R.string.plate_optional))
         }
@@ -141,7 +149,7 @@ fun Onboarding(vm: AppViewModel) {
             val name = options.firstOrNull { it.template.id == id }?.template?.names?.inLanguage(say.lang) ?: own
             if (open == "paper") PickDialog(stringResource(R.string.which_paper), options.map { it.template.id to it.template.names.inLanguage(say.lang) } + ("" to own), false, { open = "" }) { paper = it }
             if (open == "date") DateDialog(expiry?.let(LocalDate::ofEpochDay), { open = "" }) { expiry = it.toEpochDay() }
-            Page(stringResource(R.string.ask_date), { step = 2 }, bottom = {
+            Page(stringResource(R.string.ask_date), { step = 2 }, step = 3, bottom = {
                 MainButton(stringResource(R.string.set_first), enabled = expiry != null, icon = R.drawable.ic_bell) {
                     val r = options.firstOrNull { it.template.id == id }?.rule
                     ask { finish(Paper(ownerType = "vehicle", ownerId = v.id, templateId = id.ifEmpty { null }, name = name, expiry = LocalDate.ofEpochDay(expiry!!), optional = r?.optional == true)) }
@@ -169,7 +177,7 @@ fun VehicleScreen(vm: AppViewModel, id: String?) {
     var region by rememberSaveable { mutableStateOf(old?.region) }; var reg by rememberSaveable { mutableStateOf(old?.registered?.toEpochDay()) }
     var year by rememberSaveable { mutableStateOf(old?.manufactureYear?.toString().orEmpty()) }; var colour by rememberSaveable { mutableIntStateOf(old?.colour ?: data.vehicles.size) }
     var odo by rememberSaveable { mutableStateOf(old?.odometer?.let { say.plain(Units.fromMetres(it, prefs.distance), 0) }.orEmpty()) }
-    var remove by remember { mutableStateOf(false) }
+    var pick by rememberSaveable { mutableStateOf("") }; var remove by remember { mutableStateOf(false) }
     if (remove) Confirm(stringResource(R.string.delete_vehicle), stringResource(R.string.delete_vehicle_detail), stringResource(R.string.delete), { remove = false }) { vm.deleteVehicle(id!!) { vm.tab(Go.HOME) } }
     val y = if (year.isBlank()) null else Units.parse(year)?.toInt()
     val yearBad = year.isNotBlank() && (y == null || y !in 1900..vm.today.year + 1)
@@ -182,18 +190,26 @@ fun VehicleScreen(vm: AppViewModel, id: String?) {
                 odometer = metres, odometerDate = if (metres != old?.odometer) vm.today else old?.odometerDate)) { vm.back() }
         }
     }, form = listOf(type, use, fuel, nick, plate, code, region, reg, year, colour, odo)) {
-        TypeGrid(type.ifEmpty { null }?.let(VehicleType::of), colour) { if (old == null) { use = usualUse(it.key); fuel = usualFuel(it.key) }; type = it.key }
-        Quiet(stringResource(R.string.colour))
-        Flow2 { BodyColours.forEachIndexed { i, k -> val on = colour.mod(BodyColours.size) == i; val l = stringResource(R.string.colour_n, i + 1); Box(Modifier.size(48.dp).clip(CircleShape).background(k).border(if (on) 4.dp else 1.dp, if (on) Ink.text else Ink.line, CircleShape).clickable(role = Role.RadioButton) { colour = i }.semantics { contentDescription = l; selected = on }) } }
+        val pickType: (VehicleType) -> Unit = { if (old == null) { use = usualUse(it.key); fuel = usualFuel(it.key) }; type = it.key; pick = "" }
+        when (pick) {
+            "type" -> AlertDialog({ pick = "" }, confirmButton = {}, dismissButton = { TextButton({ pick = "" }) { Text(stringResource(R.string.cancel)) } }, text = { Column(Modifier.verticalScroll(rememberScrollState())) { TypeGrid(VehicleType.of(type), pickType) } })
+            "use" -> PickDialog(stringResource(R.string.used_for), VehicleUse.entries.map { it.key to stringResource(useNames.getValue(it)) }, false, { pick = "" }) { use = it }
+            "fuel" -> PickDialog(stringResource(R.string.fuel_type), Fuel.entries.map { it.key to stringResource(fuelNames.getValue(it)) }, false, { pick = "" }) { fuel = it }
+        }
+        if (old == null) TypeGrid(type.ifEmpty { null }?.let(VehicleType::of), pickType)
+        else Group({ GroupRow(typeName, null, { ArtPicture(VehicleType.of(type).art, BodyColours[colour.mod(BodyColours.size)], Modifier.size(56.dp, 40.dp)) }, { pick = "type" }, minHeight = 64.dp) { Text(stringResource(R.string.edit), color = Ink.orange, style = MaterialTheme.typography.labelLarge) } })
         Field(nick, { nick = it.take(40) }, stringResource(R.string.nickname_optional)); Field(plate, { plate = it.take(30) }, stringResource(R.string.plate_optional))
-        Quiet(stringResource(R.string.used_for)); Choices(VehicleUse.entries, VehicleUse.of(use), { stringResource(useNames.getValue(it)) }) { use = it.key }
-        Quiet(stringResource(R.string.fuel_type)); Choices(Fuel.entries, Fuel.of(fuel), { stringResource(fuelNames.getValue(it)) }) { fuel = it.key }
+        Quiet(stringResource(R.string.colour))
+        Flow2 { BodyColours.forEachIndexed { i, k -> val on = colour.mod(BodyColours.size) == i; val l = stringResource(R.string.colour_n, i + 1); Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.RadioButton) { colour = i }.semantics { contentDescription = l; selected = on }, Alignment.Center) {
+            if (on) Box(Modifier.size(42.dp).border(2.dp, Ink.text, CircleShape)); Box(Modifier.size(32.dp).clip(CircleShape).background(k).border(1.dp, Ink.outline.copy(alpha = 0.4f), CircleShape)) } } }
+        PickRow(stringResource(R.string.used_for), stringResource(useNames.getValue(VehicleUse.of(use)))) { pick = "use" }
+        PickRow(stringResource(R.string.fuel_type), stringResource(fuelNames.getValue(Fuel.of(fuel)))) { pick = "fuel" }
         CountryPick(vm, code, region, say) { a, b -> code = a; region = b }
         Head(stringResource(R.string.helps_dates))
         DateRow(stringResource(R.string.registered_optional), reg?.let(LocalDate::ofEpochDay), say, { reg = null }) { reg = it.toEpochDay() }
         Field(year, { year = it.take(4) }, stringResource(R.string.year_optional), number = true, errorText = if (yearBad) stringResource(R.string.err_year) else null)
         Field(odo, { odo = it }, stringResource(R.string.odometer_optional), number = true, suffix = distanceUnit(prefs.distance), errorText = if (odoBad) stringResource(R.string.err_number) else null)
-        if (old != null) SoftButton(stringResource(R.string.delete_vehicle), icon = R.drawable.ic_trash, colour = Ink.red) { remove = true }
+        if (old != null) DeleteButton(stringResource(R.string.delete_vehicle).trimEnd('?', '؟')) { remove = true }
     }
 }
 
@@ -210,13 +226,15 @@ fun DriverScreen(vm: AppViewModel, id: String?) {
     Page(old?.name ?: stringResource(R.string.add_driver), vm::back, bottom = { if (changed) MainButton(stringResource(R.string.save), enabled = name.isNotBlank()) { vm.saveDriver((old ?: Driver(id = fresh, name = name, country = code)).copy(name = name.trim(), notes = notes.trim(), country = code)) { vm.back(); if (old == null) vm.open(Go.driver(fresh)) } } }, form = listOf(name, notes, code)) {
         if (old != null) {
             val k = vm.app.countries[old.country]; val papers = data.papersOf(old.id)
-            if (papers.isEmpty()) Quiet(stringResource(R.string.driver_papers_empty))
-            papers.forEach { PaperRow(it, it.title(k, say.lang), say, vm.today) { vm.open(Go.paper(it.id)) } }
-            MainButton(stringResource(R.string.add_paper), icon = R.drawable.ic_plus) { vm.open(Go.newPaper(old.id, if (papers.isEmpty() && k?.papers?.any { it.id == "licence" } == true) "licence" else null)) }
-            Head(stringResource(R.string.more_details))
+            val add = { vm.open(Go.newPaper(old.id, if (papers.isEmpty() && k?.papers?.any { it.id == "licence" } == true) "licence" else null)) }
+            if (papers.isEmpty()) EmptyState(R.drawable.ic_file, stringResource(R.string.add_paper), stringResource(R.string.driver_papers_empty)) { MainButton(stringResource(R.string.add_paper), icon = R.drawable.ic_plus, onClick = add) }
+            else Group(*papers.map<Paper, @Composable () -> Unit> { p -> { PaperRow(p, p.title(k, say.lang), say, vm.today) { vm.open(Go.paper(p.id)) } } }.toTypedArray(), { AddRow(stringResource(R.string.add_paper), add) }, inset = 68.dp)
         }
-        Field(name, { name = it.take(60) }, stringResource(R.string.driver_name)); Field(notes, { notes = it }, stringResource(R.string.notes_optional), lines = 2)
-        CountryPick(vm, code, null, say) { a, _ -> code = a }
-        if (old != null) SoftButton(stringResource(R.string.delete_driver), icon = R.drawable.ic_trash, colour = Ink.red) { remove = true }
+        val fields: @Composable ColumnScope.() -> Unit = {
+            Field(name, { name = it.take(60) }, stringResource(R.string.driver_name)); Field(notes, { notes = it }, stringResource(R.string.notes_optional), lines = 2)
+            CountryPick(vm, code, null, say) { a, _ -> code = a }
+            if (old != null) DeleteButton(stringResource(R.string.delete_driver).trimEnd('?', '؟')) { remove = true }
+        }
+        if (old == null) fields() else MoreDetails(false, fields)
     }
 }

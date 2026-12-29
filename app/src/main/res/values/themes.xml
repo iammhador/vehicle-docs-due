@@ -1,8 +1,8 @@
 <resources>
-    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/paper</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
-    <color name="paper">#FFF9EF</color>
-    <color name="icon_back">#BFE6FF</color>
+    <color name="paper">#F3F5F2</color>
+    <color name="icon_back">#DCE9E4</color>
 </resources>

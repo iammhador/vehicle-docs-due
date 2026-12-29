@@ -27,71 +27,173 @@ import java.time.*
 
 @Composable
 fun MainButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, icon: Int? = null, onClick: () -> Unit) =
-    Button(onClick, modifier.fillMaxWidth().heightIn(min = 56.dp), enabled, shape = RoundedCornerShape(20.dp)) {
-        if (icon != null) { Ic(icon); Spacer(Modifier.width(10.dp)) }
-        Text(text, style = MaterialTheme.typography.titleMedium)
+    Button(onClick, modifier.fillMaxWidth().heightIn(min = 52.dp), enabled, shape = R12, contentPadding = PaddingValues(16.dp, 10.dp),
+        elevation = null, colors = ButtonDefaults.buttonColors(disabledContainerColor = Ink.soft, disabledContentColor = Ink.quiet)) {
+        if (icon != null) { Ic(icon, size = 20.dp); Spacer(Modifier.width(8.dp)) }
+        Text(text, style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 
 @Composable
 fun SoftButton(text: String, modifier: Modifier = Modifier, icon: Int? = null, colour: Color = Ink.text, onClick: () -> Unit) =
-    Surface(onClick, modifier.heightIn(min = 52.dp), shape = RoundedCornerShape(18.dp), color = Ink.soft, contentColor = colour) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.Center, Alignment.CenterVertically) {
-            if (icon != null) { Ic(icon, size = 22.dp); Spacer(Modifier.width(8.dp)) }
-            Text(text, style = MaterialTheme.typography.labelLarge)
+    Surface(onClick, modifier.heightIn(min = 48.dp), shape = R12, color = Ink.soft, contentColor = colour) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.Center, Alignment.CenterVertically) {
+            if (icon != null) { Ic(icon, size = 20.dp); Spacer(Modifier.width(8.dp)) }
+            Text(text, style = MaterialTheme.typography.titleSmall)
         }
     }
 
+/** A word that can be pressed: links, "Add", "Edit". */
+@Composable
+fun WordButton(text: String, modifier: Modifier = Modifier, icon: Int? = null, colour: Color = Ink.orange, onClick: () -> Unit) =
+    TextButton(onClick, modifier.heightIn(min = 48.dp), shape = R12, contentPadding = PaddingValues(horizontal = 8.dp), colors = ButtonDefaults.textButtonColors(contentColor = colour)) {
+        if (icon != null) { Ic(icon, size = 20.dp); Spacer(Modifier.width(6.dp)) }
+        Text(text, style = MaterialTheme.typography.labelLarge)
+    }
+
+/** Always the last thing on a page, and never a filled button. */
+@Composable
+fun DeleteButton(text: String, onClick: () -> Unit) = WordButton(text, Modifier.padding(top = 16.dp), R.drawable.ic_trash, Ink.alarm, onClick)
+
+/** A coloured note. With the card colour it is a plain bordered box. */
 @Composable
 fun Panel(modifier: Modifier = Modifier, colour: Color = Ink.card, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
-    val m = modifier.fillMaxWidth().shadow(3.dp, shape, ambientColor = Color(0x22503010), spotColor = Color(0x33503010)).clip(shape).background(colour)
-        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(18.dp)
+    val m = modifier.fillMaxWidth().clip(R16).background(colour).then(if (colour == Ink.card) Modifier.border(1.dp, Ink.line, R16) else Modifier)
+        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(16.dp)
     Column(m, content = content)
+}
+
+/** One white box with rows and thin lines between them. Rows that are null are left out. */
+@Composable
+fun Group(vararg rows: (@Composable () -> Unit)?, modifier: Modifier = Modifier, inset: Dp = 16.dp) =
+    Column(modifier.fillMaxWidth().clip(R16).background(Ink.card).border(1.dp, Ink.line, R16)) {
+        rows.filterNotNull().forEachIndexed { i, row -> if (i > 0) HorizontalDivider(Modifier.padding(start = inset), 1.dp, Ink.line); row() }
+    }
+
+@Composable
+fun Tile(icon: Int, back: Color = Ink.soft, tint: Color = Ink.text) = Box(Modifier.size(40.dp).clip(R12).background(back), Alignment.Center) { Ic(icon, tint, 20.dp) }
+
+/** A row inside a [Group]. With large text, [end] goes under the words. */
+@Composable
+fun GroupRow(title: String, detail: String? = null, icon: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null, detailColour: Color = Ink.quiet, minHeight: Dp = 72.dp, endUnder: Boolean = false, small: Boolean = false,
+             more: (@Composable ColumnScope.() -> Unit)? = null, end: (@Composable () -> Unit)? = null) {
+    val side = (roomy() || small) && !endUnder // small: an arrow or a mark, there is always room for it
+    Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier.semantics(mergeDescendants = true) { }).heightIn(min = minHeight).padding(16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) { icon(); Spacer(Modifier.width(12.dp)) }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            if (detail != null) Text(detail, color = detailColour, style = MaterialTheme.typography.bodyMedium)
+            more?.invoke(this)
+            if (!side && end != null) Box(Modifier.padding(top = 6.dp)) { end() }
+        }
+        if (side && end != null) { Spacer(Modifier.width(12.dp)); end() }
+    }
+}
+
+/** A setting: name, present value, and an arrow. */
+@Composable
+fun SettingRow(title: String, value: String?, icon: Int? = null, onClick: () -> Unit) =
+    GroupRow(title, value, icon?.let { { Ic(it, Ink.quiet) } }, onClick, minHeight = 60.dp, small = true) { Ic(R.drawable.ic_next, Ink.quiet, 20.dp) }
+
+/** Name at the start, value at the end; under each other when there is little room. */
+@Composable
+fun ValueRow(k: String, v: String) {
+    val side = roomy() && v.length < 24
+    if (side) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(16.dp, 10.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        Text(k, Modifier.weight(1f), Ink.quiet, style = MaterialTheme.typography.bodyMedium); Text(v, style = MaterialTheme.typography.bodyLarge.tabular())
+    } else Column(Modifier.fillMaxWidth().padding(16.dp, 10.dp).semantics(mergeDescendants = true) { }) { Quiet(k); Text(v, style = MaterialTheme.typography.bodyLarge) }
+}
+
+/** Switches a view or a unit. Chips choose a thing. */
+@Composable
+fun <T> Segments(items: List<T>, chosen: T, label: @Composable (T) -> String, modifier: Modifier = Modifier, onPick: (T) -> Unit) =
+    Row(modifier.fillMaxWidth().clip(R12).background(Ink.soft).padding(4.dp)) {
+        items.forEach { x -> val on = x == chosen
+            Box(Modifier.weight(1f).clip(R8).background(if (on) Ink.card else Color.Transparent).clickable(role = Role.Tab) { onPick(x) }.semantics { selected = on }.heightIn(min = 44.dp).padding(8.dp, 6.dp), Alignment.Center) {
+                Text(label(x), color = if (on) Ink.text else Ink.quiet, style = MaterialTheme.typography.titleSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            } }
+    }
+
+/** The title of a tab, with one optional action. */
+@Composable
+fun TabTitle(text: String, action: String? = null, modifier: Modifier = Modifier, onAction: () -> Unit = {}) =
+    Row(modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+        if (action != null) WordButton(action, icon = R.drawable.ic_plus, onClick = onAction)
+    }
+
+/** A section title with one optional action. */
+@Composable
+fun HeadAdd(text: String, action: String, onAction: () -> Unit) = Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Text(text, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge); WordButton(action, icon = R.drawable.ic_plus, onClick = onAction)
+}
+
+/** Closed until asked for. */
+@Composable
+fun MoreDetails(startOpen: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(startOpen) }
+    Column {
+        Row(Modifier.fillMaxWidth().clip(R12).clickable { open = !open }.then(if (open) Modifier.semantics { collapse { open = false; true } } else Modifier.semantics { expand { open = true; true } }).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.more_details), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl // the arrow itself is mirrored there
+            Box(Modifier.graphicsLayer { rotationZ = if (open != rtl) -90f else 90f }) { Ic(R.drawable.ic_next, Ink.quiet, 20.dp) }
+        }
+        AnimatedVisibility(open, enter = expandVertically(tween(200)) + fadeIn(tween(200)), exit = shrinkVertically(tween(200)) + fadeOut(tween(120))) { Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp), content = content) }
+    }
+}
+
+@Composable
+fun EmptyState(icon: Int, title: String, text: String?, button: (@Composable () -> Unit)? = null) = Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
+    Ic(icon, Ink.quiet, 32.dp); Spacer(Modifier.height(12.dp)); Text(title, style = MaterialTheme.typography.titleLarge)
+    if (text != null) { Spacer(Modifier.height(4.dp)); Text(text, color = Ink.quiet, style = MaterialTheme.typography.bodyLarge) }
+    if (button != null) { Spacer(Modifier.height(16.dp)); button() }
 }
 
 /** A screen with a title and a back button. */
 @Composable
-fun Page(title: String, onBack: () -> Unit, bottom: (@Composable ColumnScope.() -> Unit)? = null, form: Any? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Page(title: String, onBack: () -> Unit, bottom: (@Composable ColumnScope.() -> Unit)? = null, form: Any? = null, step: Int = 0, content: @Composable ColumnScope.() -> Unit) {
     // [form] is what the person has filled in. If it differs from the start, going back asks first.
     val first = androidx.compose.runtime.saveable.rememberSaveable { form.toString() }
     var leaving by remember { mutableStateOf(false) }
     val goBack = { if (form.toString() != first) leaving = true else onBack() }
     androidx.activity.compose.BackHandler(form.toString() != first) { leaving = true }
-    if (leaving) Confirm(stringResource(R.string.leave_title), stringResource(R.string.leave_detail), stringResource(R.string.leave_yes), { leaving = false }, onBack)
+    if (leaving) Confirm(stringResource(R.string.leave_title), stringResource(R.string.leave_detail), stringResource(R.string.leave_yes), { leaving = false }, onYes = onBack)
     // On a low screen (a phone on its side) the buttons scroll with the page, so the keyboard leaves room to type.
     val low = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
-    Column(Modifier.fillMaxSize().background(Ink.paper).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Row(Modifier.fillMaxWidth().padding(8.dp, 6.dp, 20.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(goBack, Modifier.size(52.dp)) { Ic(R.drawable.ic_back, label = stringResource(R.string.back)) }
+    val scroll = rememberScrollState()
+    Column(Modifier.fillMaxSize().background(Ink.paper).windowInsetsPadding(WindowInsets.safeDrawing), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.widthIn(max = 640.dp).fillMaxWidth().heightIn(min = 56.dp).padding(4.dp, 4.dp, 16.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(goBack, Modifier.size(48.dp)) { Ic(R.drawable.ic_back, label = stringResource(R.string.back)) }
             Spacer(Modifier.width(4.dp))
-            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp, 6.dp, 20.dp, 28.dp), Arrangement.spacedBy(14.dp)) { content(); if (low && bottom != null) bottom() }
-        if (bottom != null && !low) Column(Modifier.fillMaxWidth().padding(20.dp, 8.dp, 20.dp, 14.dp), Arrangement.spacedBy(8.dp), content = bottom)
+        if (step > 0) Row(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 8.dp), Arrangement.spacedBy(4.dp)) { for (i in 1..3) Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(if (i <= step) Ink.orange else Ink.line)) }
+        HorizontalDivider(Modifier.graphicsLayer { alpha = if (scroll.value > 0) 1f else 0f }, 1.dp, Ink.line)
+        Column(Modifier.weight(1f).verticalScroll(scroll).widthIn(max = 640.dp).fillMaxWidth().padding(16.dp, 8.dp, 16.dp, 24.dp), Arrangement.spacedBy(12.dp)) { content(); if (low && bottom != null) bottom() }
+        if (bottom != null && !low) { HorizontalDivider(thickness = 1.dp, color = Ink.line); Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(16.dp, 12.dp), Arrangement.spacedBy(8.dp), content = bottom) }
     }
 }
 
 @Composable fun Head(text: String, modifier: Modifier = Modifier) =
-    Text(text, modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+    Text(text, modifier.padding(top = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 @Composable fun Quiet(text: String, modifier: Modifier = Modifier) = Text(text, modifier, Ink.quiet, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
 fun Choice(text: String, chosen: Boolean, modifier: Modifier = Modifier, icon: (@Composable () -> Unit)? = null, onClick: () -> Unit) =
-    Surface(onClick, modifier.heightIn(min = 48.dp).semantics { selected = chosen; role = Role.RadioButton }, shape = RoundedCornerShape(16.dp),
-        color = if (chosen) Ink.text else Ink.soft, contentColor = if (chosen) Color.White else Ink.text) {
-        Row(Modifier.padding(16.dp, 12.dp), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { icon?.invoke(); Text(text, style = MaterialTheme.typography.labelLarge) }
+    Surface(onClick, modifier.semantics { selected = chosen; role = Role.RadioButton }, shape = R12, border = if (chosen) null else BorderStroke(1.dp, Ink.line),
+        color = if (chosen) Ink.text else Ink.card, contentColor = if (chosen) Ink.onText else Ink.text) {
+        Row(Modifier.heightIn(min = 40.dp).padding(12.dp, 6.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { icon?.invoke(); Text(text, style = MaterialTheme.typography.titleSmall) }
     }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> Choices(items: List<T>, chosen: T?, label: @Composable (T) -> String, onPick: (T) -> Unit) =
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items.forEach { Choice(label(it), it == chosen) { onPick(it) } }
     }
 
 @Composable
 fun Toggle(text: String, on: Boolean, detail: String? = null, onChange: (Boolean) -> Unit) =
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).selectableToggle(on, onChange).heightIn(min = 56.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(R12).selectableToggle(on, onChange).heightIn(min = 56.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { Text(text, style = MaterialTheme.typography.bodyLarge); if (detail != null) Quiet(detail) }
         Spacer(Modifier.width(12.dp)); Switch(on, null)
     }
@@ -101,8 +203,8 @@ private fun Modifier.selectableToggle(on: Boolean, change: (Boolean) -> Unit) =
 @Composable
 fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, number: Boolean = false, suffix: String? = null,
           error: Boolean = false, lines: Int = 1, password: Boolean = false, errorText: String? = null) =
-    OutlinedTextField(value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, isError = error || errorText != null, supportingText = errorText?.let { { Text(it) } }, singleLine = lines == 1, minLines = lines,
-        suffix = suffix?.let { { Text(it) } }, shape = RoundedCornerShape(16.dp), textStyle = MaterialTheme.typography.bodyLarge,
+    OutlinedTextField(value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, isError = error || errorText != null, supportingText = errorText?.let { { Row(verticalAlignment = Alignment.CenterVertically) { Ic(R.drawable.ic_warning, Ink.alarm, 16.dp); Spacer(Modifier.width(4.dp)); Text(it, style = MaterialTheme.typography.bodySmall) } } }, singleLine = lines == 1, minLines = lines,
+        suffix = suffix?.let { { Text(it) } }, shape = R12, textStyle = MaterialTheme.typography.bodyLarge,
         visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(capitalization = if (password) KeyboardCapitalization.None else KeyboardCapitalization.Sentences,
             keyboardType = if (password) KeyboardType.Password else if (number) KeyboardType.Decimal else KeyboardType.Text),
@@ -110,14 +212,18 @@ fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Mo
 
 @Composable
 fun StatusPill(s: PaperStatus, text: String, modifier: Modifier = Modifier) =
-    Row(modifier.clip(CircleShape).background(s.colour()).padding(10.dp, 5.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-        Ic(s.icon(), s.on(), 16.dp); Text(text, color = s.on(), style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+    Row(modifier.clip(R8).background(s.soft()).heightIn(min = 28.dp).padding(8.dp, 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        Ic(s.icon(), s.softText(), 16.dp); Text(text, color = s.softText(), style = MaterialTheme.typography.labelMedium.tabular())
     }
+
+/** The small round mark on vehicle chips and the wallet. */
+@Composable
+fun StatusMark(s: PaperStatus) = Box(Modifier.size(20.dp).clip(CircleShape).background(s.colour()), Alignment.Center) { Ic(s.icon(), s.on(), 12.dp, statusWord(s)) }
 
 @Composable
 fun Plate(text: String, modifier: Modifier = Modifier) =
-    Box(modifier.clip(RoundedCornerShape(8.dp)).background(Color.White).border(2.dp, Ink.text, RoundedCornerShape(8.dp)).padding(12.dp, 4.dp)) {
-        Text(text, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Box(modifier.clip(R8).background(Color.White).border(1.5.dp, Ink.plate, R8).padding(10.dp, 3.dp)) {
+        Text(text, color = Ink.plate, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 
 @Composable
@@ -129,7 +235,8 @@ fun daysText(d: Int): String = when {
 
 /** Digits roll to their new value. Screen readers get the plain text once. */
 @Composable
-fun Rolling(text: String, style: TextStyle, colour: Color = LocalContentColor.current, modifier: Modifier = Modifier) {
+fun Rolling(text: String, look: TextStyle, colour: Color = LocalContentColor.current, modifier: Modifier = Modifier) {
+    val style = look.tabular()
     // Joined scripts and currency words must not be cut into single letters.
     if (text.any { Character.UnicodeBlock.of(it) == Character.UnicodeBlock.ARABIC && !it.isDigit() || it in '\u0980'..'\u09E5' || it in '\u0900'..'\u0965' }) {
         Text(text, modifier, colour, style = style); return
@@ -139,15 +246,16 @@ fun Rolling(text: String, style: TextStyle, colour: Color = LocalContentColor.cu
       // Large text settings: the whole number gets smaller, so no digit is ever cut off.
       val wide = text.sumOf { measure.measure(it.toString(), style).size.width }
       val fit = if (wide > constraints.maxWidth) style.copy(fontSize = style.fontSize * (constraints.maxWidth.toFloat() / wide * 0.98f)) else style
-      Row {
+      // One letter per box: in a right-to-left page the boxes would swap and 3,549 would read 945,3.
+      androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr) { Row {
         text.forEachIndexed { i, c ->
             key(text.length - i) {
                 AnimatedContent(c, transitionSpec = {
-                    (slideInVertically(spring(stiffness = 260f)) { it } + fadeIn()) togetherWith (slideOutVertically(spring(stiffness = 260f)) { -it } + fadeOut()) using SizeTransform(false)
+                    (slideInVertically(tween(300)) { it } + fadeIn()) togetherWith (slideOutVertically(tween(300)) { -it } + fadeOut()) using SizeTransform(false)
                 }, label = "digit") { Text(it.toString(), color = colour, style = fit, softWrap = false) }
             }
         }
-      }
+      } }
     }
 }
 
@@ -167,7 +275,7 @@ fun DateDialog(start: LocalDate?, onClose: () -> Unit, onPick: (LocalDate) -> Un
 fun DateRow(label: String, date: LocalDate?, say: Say, onClear: (() -> Unit)? = null, onPick: (LocalDate) -> Unit) {
     var open by remember { mutableStateOf(false) }
     if (open) DateDialog(date, { open = false }, onPick)
-    Surface({ open = true }, Modifier.fillMaxWidth().heightIn(min = 60.dp), shape = RoundedCornerShape(16.dp), color = Ink.card, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+    Surface({ open = true }, Modifier.fillMaxWidth().heightIn(min = 60.dp), shape = R12, color = Ink.card, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
         Row(Modifier.padding(16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Quiet(label); Text(date?.let(say::date) ?: stringResource(R.string.choose_date), style = MaterialTheme.typography.bodyLarge) }
             if (date != null && onClear != null) IconButton(onClear) { Ic(R.drawable.ic_close, label = stringResource(R.string.clear)) } else Ic(R.drawable.ic_calendar, Ink.quiet)
@@ -176,21 +284,21 @@ fun DateRow(label: String, date: LocalDate?, say: Say, onClear: (() -> Unit)? = 
 }
 
 @Composable
-fun Confirm(title: String, text: String, yes: String, onClose: () -> Unit, onYes: () -> Unit) = AlertDialog(onClose,
-    confirmButton = { TextButton({ onClose(); onYes() }) { Text(yes, color = Ink.red) } }, dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
-    title = { Text(title, style = MaterialTheme.typography.titleLarge) }, text = { Text(text) })
+fun Confirm(title: String, text: String, yes: String, onClose: () -> Unit, danger: Boolean = true, onYes: () -> Unit) = AlertDialog(onClose,
+    confirmButton = { TextButton({ onClose(); onYes() }) { Text(yes, color = if (danger) Ink.alarm else Ink.orange) } }, dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
+    title = { Text(title, style = MaterialTheme.typography.headlineSmall) }, text = { Text(text) })
 
 /** A long list to pick from, with a search box. */
 @Composable
 fun <T> PickDialog(title: String, items: List<Pair<T, String>>, search: Boolean, onClose: () -> Unit, onPick: (T) -> Unit) {
     var q by remember { mutableStateOf("") }
     AlertDialog(onClose, confirmButton = {}, dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
-        title = { Text(title, style = MaterialTheme.typography.titleLarge) }, text = {
+        title = { Text(title, style = MaterialTheme.typography.headlineSmall) }, text = {
             Column {
                 if (search) { Field(q, { q = it }, stringResource(R.string.search)); Spacer(Modifier.height(8.dp)) }
                 Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState())) {
                     items.filter { it.second.contains(q.trim(), true) }.forEach { (v, t) ->
-                        Text(t, Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onClose(); onPick(v) }.heightIn(min = 48.dp).padding(8.dp, 13.dp), style = MaterialTheme.typography.bodyLarge)
+                        Text(t, Modifier.fillMaxWidth().clip(R12).clickable { onClose(); onPick(v) }.heightIn(min = 48.dp).padding(8.dp, 13.dp), Ink.text, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }
@@ -199,7 +307,7 @@ fun <T> PickDialog(title: String, items: List<Pair<T, String>>, search: Boolean,
 
 @Composable
 fun PickRow(label: String, value: String, onClick: () -> Unit) =
-    Surface(onClick, Modifier.fillMaxWidth().heightIn(min = 60.dp), shape = RoundedCornerShape(16.dp), color = Ink.card, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+    Surface(onClick, Modifier.fillMaxWidth().heightIn(min = 60.dp), shape = R12, color = Ink.card, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
         Row(Modifier.padding(16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Quiet(label); Text(value, style = MaterialTheme.typography.bodyLarge) }; Ic(R.drawable.ic_next, Ink.quiet)
         }

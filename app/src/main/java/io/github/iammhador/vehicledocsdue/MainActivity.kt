@@ -26,9 +26,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The app has one bright look, also when the phone is in dark mode.
         // Android 7 can only draw white buttons, so they get a dark strip behind them.
-        enableEdgeToEdge(SystemBarStyle.light(0, 0), SystemBarStyle.light(0, 0x99231A05.toInt()))
+        enableEdgeToEdge(SystemBarStyle.auto(0, 0), SystemBarStyle.auto(0, 0x9917211D.toInt()))
         if (savedInstanceState == null) follow(intent)
         setContent {
             val prefs by vm.prefs.collectAsStateWithLifecycle()
