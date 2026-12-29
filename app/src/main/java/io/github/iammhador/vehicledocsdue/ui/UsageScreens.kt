@@ -23,7 +23,7 @@ import io.github.iammhador.vehicledocsdue.domain.*
 import java.time.LocalDate
 import java.time.YearMonth
 
-private fun FuelEntry.fill() = Fill(date, odometer, milli, cost, full, if (unit in setOf("l", "gal_us", "gal_uk")) "l" else unit)
+private fun FuelEntry.fill() = Fill(date, odometer, milli, cost, full, if (unit in setOf("l", "gal_us", "gal_uk")) "l" else unit, updatedAt, missed)
 
 @Composable
 fun UsageScreen(vm: AppViewModel) {
@@ -61,7 +61,7 @@ private fun FuelPart(vm: AppViewModel, rows: List<FuelEntry>, prefs: Prefs, say:
     Group({ Bars(months, month, shown, prefs, say) { shown = it } },
         { ValueRow(stringResource(R.string.cost_per, distanceUnit(prefs.distance)), sum.costPerMetre?.let { say.money(it * Units.toMetres(1.0, prefs.distance) / 100, prefs.currency) } ?: none) },
         { ValueRow(stringResource(R.string.economy), sum.metresPerMilli?.let { stringResource(R.string.economy_value, say.number(it * Units.toMilli(1.0, unit) / Units.toMetres(1.0, prefs.distance)), distanceUnit(prefs.distance), stringResource(unitNames.getValue(unit))) } ?: none) })
-    if (sum.metresPerMilli == null) Quiet(stringResource(R.string.economy_help))
+    if (sum.metresPerMilli == null) Quiet(stringResource(if (sum.mixed) R.string.economy_mixed else R.string.economy_help))
     Head(stringResource(R.string.history))
     var opened by remember { mutableStateOf<FuelEntry?>(null) }
     fun words(f: FuelEntry, unit: String, far: String) = say.number(Units.fromMilli(f.milli, f.unit), 2) + " " + unit + (f.odometer?.let { " · " + say.number(Units.fromMetres(it, prefs.distance), 0) + " " + far } ?: "")
@@ -101,16 +101,16 @@ fun FillScreen(vm: AppViewModel, vehicleId: String) {
     val units = when (v.fuel) { "electric" -> listOf("kwh"); "cng" -> listOf("m3", "kg", prefs.volume); "hybrid" -> listOf(prefs.volume, "kwh"); else -> listOf(prefs.volume) }
     var unit by rememberSaveable { mutableStateOf(last?.unit?.takeIf { it in units } ?: units[0]) }
     var amount by rememberSaveable { mutableStateOf("") }; var cost by rememberSaveable { mutableStateOf("") }; var odo by rememberSaveable { mutableStateOf("") }
-    var full by rememberSaveable { mutableStateOf(true) }; var date by rememberSaveable { mutableStateOf(vm.today.toEpochDay()) }
-    val a = Units.parse(amount); val c = money(cost, prefs.currency); val o = if (odo.isBlank()) null else Units.parseDistance(odo)
+    var full by rememberSaveable { mutableStateOf(true) }; var missed by rememberSaveable { mutableStateOf(false) }; var date by rememberSaveable { mutableStateOf(vm.today.toEpochDay()) }
+    val a = Units.parseAmount(amount); val c = money(cost, prefs.currency); val o = if (odo.isBlank()) null else Units.parseDistance(odo)
     val most = when (VehicleType.of(v.type).art) { Art.MOTORCYCLE -> 20f; Art.CNG -> 20f; Art.CAR -> 80f; else -> 300f } * if (unit.startsWith("gal")) 0.3f else 1f
     val metres = o?.let { Units.toMetres(it, prefs.distance) }
     val jump = metres != null && v.odometer != null && metres - v.odometer > 5_000_000
     val lower = metres != null && v.odometer != null && metres < v.odometer && date >= (v.odometerDate?.toEpochDay() ?: 0)
-    Page(stringResource(if (v.fuel == "electric") R.string.add_charge else R.string.add_fuel), onClose, form = listOf(amount, cost, odo, full, date, unit), bottom = {
+    Page(stringResource(if (v.fuel == "electric") R.string.add_charge else R.string.add_fuel), onClose, form = listOf(amount, cost, odo, full, missed, date, unit), bottom = {
         if (a == null || a <= 0 || c == null) Quiet(stringResource(R.string.fuel_needs))
         MainButton(stringResource(R.string.save), enabled = a != null && a > 0 && c != null && (odo.isBlank() || o != null)) {
-            vm.saveFuel(FuelEntry(vehicleId = v.id, date = LocalDate.ofEpochDay(date), odometer = metres, milli = Units.toMilli(a!!, unit), unit = unit, cost = Math.round(c!! * 100), full = full), onClose)
+            vm.saveFuel(FuelEntry(vehicleId = v.id, date = LocalDate.ofEpochDay(date), odometer = metres, milli = Units.toMilli(a!!, unit), unit = unit, cost = Math.round(c!! * 100), full = full, missed = missed && last != null), onClose)
         }
     }) {
         Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.Bottom) { Rolling(say.number(a ?: 0.0, 2), MaterialTheme.typography.displayLarge, modifier = Modifier.weight(1f, false)); Spacer(Modifier.width(8.dp)); Text(stringResource(unitNames.getValue(unit)), Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.titleLarge) }
@@ -132,6 +132,7 @@ fun FillScreen(vm: AppViewModel, vehicleId: String) {
         if (lower) Text(stringResource(R.string.odometer_lower, say.number(Units.fromMetres(v.odometer!!, prefs.distance), 0)), color = Ink.alarm)
         if (jump) Text(stringResource(R.string.odometer_jump, say.number(Units.fromMetres(v.odometer!!, prefs.distance), 0)), color = Ink.alarm)
         Toggle(stringResource(if (v.fuel == "electric") R.string.full_charge else R.string.full_tank), full, stringResource(R.string.full_detail)) { full = it }
+        if (last != null) Toggle(stringResource(R.string.missed_fill), missed, stringResource(R.string.missed_detail)) { missed = it }
         DateRow(stringResource(R.string.date), LocalDate.ofEpochDay(date), say) { date = it.toEpochDay() }
     }
 }

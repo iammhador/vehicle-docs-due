@@ -93,6 +93,9 @@
     <string name="drivers_empty">ड्राइविंग लाइसेंस, परमिट या मेडिकल सर्टिफ़िकेट की तारीख याद रखने के लिए ड्राइवर जोड़ें।</string>
     <string name="due_today">आज आखिरी दिन</string>
     <string name="economy">माइलेज</string>
+    <string name="economy_mixed">दो तरह का ईंधन मिला होने से माइलेज नहीं दिखाया जा सकता।</string>
+    <string name="missed_fill">इससे पहले एक बार भरना लिखना रह गया</string>
+    <string name="missed_detail">तब इससे पहले की दूरी नहीं गिनी जाएगी</string>
     <string name="economy_help">मीटर रीडिंग के साथ दो बार टंकी फ़ुल कराने के बाद माइलेज दिखेगा।</string>
     <string name="economy_value">%1$s %2$s प्रति %3$s</string>
     <string name="edit">बदलें</string>

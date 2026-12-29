@@ -172,6 +172,8 @@ class Backups(private val app: App) {
                         JSONObject.NULL -> v.putNull(k)
                         is Int -> v.put(k, x); is Long -> v.put(k, x); is Double -> v.put(k, x); else -> v.put(k, x.toString())
                     }
+                    // A backup from before this was kept apart, see TypedReadings.
+                    if (table == "vehicles" && !o.has("typedOdometer")) for ((to, from) in listOf("typedOdometer" to "odometer", "typedDate" to "odometerDate")) if (!o.isNull(from)) v.put(to, o.getLong(from))
                     if (db.insert(table, SQLiteDatabase.CONFLICT_REPLACE, v) == -1L) throw IOException("row refused")
                 }
             }
@@ -225,8 +227,8 @@ class Backups(private val app: App) {
     private fun writePlain(uri: Uri, opened: () -> Unit): Int {
         var missing = 0
         val d = dump().getJSONObject("tables")
-        val metres = setOf("odometer", "lastOdometer", "everyMetres")
-        val dates = setOf("registered", "odometerDate", "start", "expiry", "renewedOn", "lastDate", "date")
+        val metres = setOf("odometer", "typedOdometer", "lastOdometer", "everyMetres")
+        val dates = setOf("registered", "odometerDate", "typedDate", "start", "expiry", "renewedOn", "lastDate", "date")
         ZipOutputStream(app.contentResolver.openOutputStream(uri, "wt")!!.also { opened() }.buffered()).use { z ->
             for (t in AppDatabase.BACKUP_TABLES) {
                 val rows = d.getJSONArray(t)

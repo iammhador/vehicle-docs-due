@@ -109,12 +109,12 @@ class Reminders(private val app: App) {
         try { app.db.dao().forgetFuture(today) } catch (e: android.database.sqlite.SQLiteException) { }
         val saved = app.db.dao().logNow().associate { it.key to it.slot }.filterValues { it <= today }
         fun Map<String, LocalDate>.news() = filter { (key, slot) -> slot <= today && saved[key].let { it == null || it < slot } }
-        unwritten = unwritten.news()
         // A notification still in the list also knows what it told, even if the phone was full and Android closed the app since.
         val active = app.getSystemService(NotificationManager::class.java).activeNotifications
         val onScreen = active.firstOrNull { it.id == ID_DUE }?.notification?.extras
         val told = onScreen?.getStringArray(SLOTS).orEmpty().mapNotNull { t -> t.substringBefore(' ').toLongOrNull()?.let { t.substringAfter(' ') to LocalDate.ofEpochDay(it) } }.toMap()
-        val log = saved + told.news() + unwritten
+        unwritten = (told + unwritten).news()
+        val log = saved + unwritten
         val due = ReminderPlanner.dueNow(items, s.offsets, log, now, s.time)
         // The alarm comes first, so it is set even if showing or noting something fails.
         val next = ReminderPlanner.nextFire(items, s.offsets, now, s.time)?.toEpochMilli() ?: 0L

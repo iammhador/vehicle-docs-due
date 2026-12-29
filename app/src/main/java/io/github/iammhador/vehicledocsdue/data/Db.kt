@@ -2,6 +2,7 @@ package io.github.iammhador.vehicledocsdue.data
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.AutoMigrationSpec
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
@@ -18,6 +19,8 @@ data class Vehicle(
     val country: String, val region: String? = null,
     val registered: LocalDate? = null, val manufactureYear: Int? = null,
     val odometer: Long? = null, val odometerDate: LocalDate? = null,
+    /** The last reading typed in the vehicle form itself, so it is still known when a fill-up is deleted. */
+    val typedOdometer: Long? = null, val typedDate: LocalDate? = null,
     val colour: Int = 0, val created: Long = System.currentTimeMillis(), val updatedAt: Long = System.currentTimeMillis(),
 )
 
@@ -68,7 +71,7 @@ data class ServiceLog(
 data class FuelEntry(
     @PrimaryKey val id: String = newId(),
     val vehicleId: String, val date: LocalDate, val odometer: Long?, val milli: Long, val unit: String,
-    val cost: Long, val full: Boolean, val updatedAt: Long = System.currentTimeMillis(),
+    val cost: Long, val full: Boolean, @ColumnInfo(defaultValue = "0") val missed: Boolean = false, val updatedAt: Long = System.currentTimeMillis(),
 )
 
 /** Not part of a backup: it only says what this phone has already announced. */
@@ -163,6 +166,11 @@ private class KeepDamagedFile(private val context: Context, private val onDamage
     }
 }
 
+/** Nobody knows any more which readings were typed in the form. Taking them all as typed never loses one. */
+class TypedReadings : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) = db.execSQL("UPDATE vehicles SET typedOdometer = odometer, typedDate = odometerDate")
+}
+
 /*
  * Changing the tables: every new column must allow null or have @ColumnInfo(defaultValue = ...), because rows
  * from older backups do not have it. Add a migration, and raise Backups.FORMAT when an older app must not
@@ -171,7 +179,7 @@ private class KeepDamagedFile(private val context: Context, private val onDamage
 @Database(
     entities = [Vehicle::class, Driver::class, Paper::class, PaperHistory::class, Attachment::class,
         ServiceJob::class, ServiceLog::class, FuelEntry::class, ReminderLog::class],
-    version = 1, exportSchema = true,
+    version = 2, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2, spec = TypedReadings::class)],
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {

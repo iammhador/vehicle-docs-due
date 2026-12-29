@@ -93,6 +93,9 @@
     <string name="drivers_empty">ড্রাইভিং লাইসেন্স, পারমিট বা মেডিকেল সনদের তারিখ মনে রাখতে একজন ড্রাইভার যোগ করুন।</string>
     <string name="due_today">আজ শেষ দিন</string>
     <string name="economy">মাইলেজ</string>
+    <string name="economy_mixed">দুই ধরনের জ্বালানি মেশানো থাকায় মাইলেজ দেখানো যাচ্ছে না।</string>
+    <string name="missed_fill">এর আগে একবার ভরা লেখা হয়নি</string>
+    <string name="missed_detail">তাহলে এর আগের দূরত্ব হিসাবে ধরা হবে না</string>
     <string name="economy_help">মিটার রিডিংসহ দুবার ফুল ট্যাংক ভরলে মাইলেজ দেখা যাবে।</string>
     <string name="economy_value">%1$s %2$s প্রতি %3$s</string>
     <string name="edit">বদলান</string>

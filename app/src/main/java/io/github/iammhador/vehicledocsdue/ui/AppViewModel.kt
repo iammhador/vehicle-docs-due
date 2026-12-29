@@ -134,7 +134,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     // ---- Vehicles and drivers ----
     fun saveVehicle(v: Vehicle, papers: List<Paper> = emptyList(), then: () -> Unit = {}) = change(then) {
-        dao.save(v.copy(updatedAt = System.currentTimeMillis())); dao.savePapers(papers); app.reminders.markSeen(papers)
+        val typed = v.odometer != dao.vehiclesNow().firstOrNull { it.id == v.id }?.odometer
+        dao.save((if (typed) v.copy(typedOdometer = v.odometer, typedDate = v.odometerDate) else v).copy(updatedAt = System.currentTimeMillis())); dao.savePapers(papers); app.reminders.markSeen(papers)
         withContext(Dispatchers.Main) { selectVehicle(v.id) }
     }
     fun deleteVehicle(id: String, then: () -> Unit) { val gone = mutableListOf(id); always({ forget(gone); then() }) { gone += dao.paperIdsOf(id); val f = filesOf(id); dao.deleteVehicle(id); f.forEach(app.vault::delete) } }
@@ -188,14 +189,22 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         val f = dao.fuelNow().firstOrNull { it.id == id }; dao.deleteFuel(id)
         // A mistyped reading must not stay on the vehicle after its entry is gone.
         val v = dao.vehiclesNow().firstOrNull { it.id == f?.vehicleId }
-        if (f?.odometer != null && v != null && v.odometer == f.odometer && (v.odometerDate == null || v.odometerDate <= f.date)) {
-            val rest = dao.fuelNow().filter { it.vehicleId == v.id && it.odometer != null }.map { it.odometer!! to it.date } +
-                dao.servicesNow().filter { it.vehicleId == v.id && it.lastOdometer != null }.map { it.lastOdometer!! to it.lastDate }
-            val top = rest.maxByOrNull { it.first }
-            dao.save(v.copy(odometer = top?.first, odometerDate = top?.second, updatedAt = System.currentTimeMillis()))
-        }
+        if (f?.odometer != null && v?.odometer == f.odometer && (v.odometerDate == null || v.odometerDate <= f.date)) readAgain(v)
     }
-    fun saveService(s: ServiceJob, then: () -> Unit) = change(then) { quietly(s.id) { dao.save(s.copy(updatedAt = System.currentTimeMillis())) } }
+    private suspend fun readAgain(v: Vehicle) {
+        val jobs = dao.servicesNow().filter { it.vehicleId == v.id }
+        val top = OdometerMath.best(v.typedOdometer?.let { it to v.typedDate }, dao.fuelNow().filter { it.vehicleId == v.id }.mapNotNull { f -> f.odometer?.let { it to f.date } } + jobs.mapNotNull { s -> s.lastOdometer?.let { it to s.lastDate } })
+        dao.save(v.copy(odometer = top?.first, odometerDate = top?.second?.let { minOf(it, LocalDate.now()) }, updatedAt = System.currentTimeMillis()))
+    }
+    fun saveService(s: ServiceJob, then: () -> Unit) = change(then) { quietly(s.id) {
+        val was = dao.servicesNow().firstOrNull { it.id == s.id }?.lastOdometer
+        dao.save(s.copy(updatedAt = System.currentTimeMillis()))
+        // The reading typed here is news about the vehicle too. If it corrects a wrong one, that one must go.
+        if (s.lastOdometer != was) {
+            val v = dao.vehiclesNow().firstOrNull { it.id == s.vehicleId }
+            if (v != null && was != null && v.odometer == was && (s.lastOdometer ?: 0L) < was) readAgain(v) else withOdometer(s.vehicleId, s.lastOdometer, s.lastDate)?.let { dao.save(it) }
+        }
+    } }
     /** The person typed these dates just now, so a reminder about them a second later would only be noise. */
     private suspend fun quietly(service: String, work: suspend () -> Unit) { val before = app.reminders.keysOf(service); work(); app.reminders.markServiceSeen(service, before) }
     fun deleteService(id: String, then: () -> Unit) = always({ forget(listOf(id)); then() }) { dao.deleteService(id) }
@@ -245,7 +254,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         restore = try {
             withContext(Dispatchers.IO + NonCancellable) { app.backups.apply(replace); app.reminders.check() }
             // A form still waiting below holds what was there before, and could be saved over the restored paper.
-            if (replace && stack.last() == Go.RESTORE) { stack.clear(); stack.add(Go.HOME); stack.add(Go.RESTORE); keep() }
+            if (replace) { if (stack.last() == Go.RESTORE) { stack.clear(); stack.add(Go.HOME); stack.add(Go.RESTORE) } else stack.removeAll { isForm(it) && it != Go.RESTORE }; keep() }
             selectVehicle(null); secrets.clear(); RestoreState.Done
         } catch (e: Exception) { if (e is CancellationException) throw e; RestoreState.Failed(if (full(e)) R.string.error_storage else R.string.error_open) }
         catch (e: OutOfMemoryError) { RestoreState.Failed(R.string.error_open) }

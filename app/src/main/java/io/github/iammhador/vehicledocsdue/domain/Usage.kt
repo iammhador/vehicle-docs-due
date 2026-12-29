@@ -22,6 +22,9 @@ object Units {
         return if (Regex("\\d{1,3}([.,]\\d{3})+").matches(t)) parse(t.filter { it != '.' && it != ',' }) else parse(t)
     }
 
+    /** For fuel. Nobody fills in thousands, so one mark is always the decimal mark: "35,125" is 35 litres and a bit. */
+    fun parseAmount(text: String): Double? = parse(if (text.count { it == '.' || it == ',' } == 1) text.replace(',', '.') else text)
+
     /**
      * For money. "150.000" is how many countries write a hundred and fifty thousand, so three digits after a mark are thousands,
      * except where money itself has three decimals, as in Kuwait.
@@ -58,41 +61,66 @@ object Units {
     }
 }
 
-data class Fill(val date: LocalDate, val odometer: Long?, val milli: Long, val cost: Long, val full: Boolean, val unit: String)
+/** [at] is when it was typed in. [missed]: a fill-up before this one was never written down. */
+data class Fill(val date: LocalDate, val odometer: Long?, val milli: Long, val cost: Long, val full: Boolean, val unit: String, val at: Long = 0, val missed: Boolean = false)
 
 data class FuelSummary(
-    val monthCost: Long, val costPerMetre: Double?, val metresPerMilli: Double?, val economyUnit: String?,
+    val monthCost: Long, val costPerMetre: Double?, val metresPerMilli: Double?, val economyUnit: String?, val mixed: Boolean = false,
 )
 
 object FuelMath {
+    /** By date. On one day by odometer, and an entry without a reading stays behind the one typed before it. */
+    private fun inOrder(fills: List<Fill>): List<Fill> {
+        var day: LocalDate? = null; var far = 0L
+        return fills.sortedWith(compareBy({ it.date }, { it.at })).map { f ->
+            if (f.date != day) { day = f.date; far = 0L }
+            f.odometer?.let { far = it }
+            f to far
+        }.sortedWith(compareBy({ it.first.date }, { it.second })).map { it.first }
+    }
+
+    /** A reading that does not fit between its two neighbours, although they fit each other, was mistyped. The fuel still counts. */
+    private fun withoutSlips(fills: List<Fill>): List<Fill> {
+        val known = fills.indices.filter { fills[it].odometer != null }
+        val slips = (1 until known.size - 1).filter { k ->
+            val (a, b, c) = listOf(k - 1, k, k + 1).map { fills[known[it]].odometer!! }
+            a <= c && (b < a || b > c)
+        }.map { known[it] }.toSet()
+        return fills.mapIndexed { i, f -> if (i in slips) f.copy(odometer = null) else f }
+    }
+
     /**
      * Full-to-full method: fuel added after one full tank, up to and including the next full tank,
      * was used over the distance between them. Fills of different kinds (litres and kWh) are never mixed.
+     * Only stretches where the reading rises count, so a new odometer starts a new stretch.
      */
     fun summary(fills: List<Fill>, month: YearMonth): FuelSummary {
         val monthCost = fills.filter { YearMonth.from(it.date) == month }.sumOf { it.cost }
         val kind = fills.groupingBy { it.unit }.eachCount().maxByOrNull { it.value }?.key
         val mixed = fills.map { it.unit }.distinct().size > 1
-        val known = fills.filter { it.odometer != null }.sortedBy { it.odometer }
-        val costPerMetre = if (known.size >= 2) {
-            val metres = known.last().odometer!! - known.first().odometer!!
-            // The first fill was for driving that came later, the last fill is not used yet.
-            val lastDate = known.last().date
-            val money = fills.filter { it !== known.last() && it.date >= known.first().date && it.date <= lastDate }.sumOf { it.cost }
-            if (metres > 0) money.toDouble() / metres else null
-        } else null
+        val ordered = withoutSlips(inOrder(fills))
 
-        val ordered = fills.filter { it.unit == kind }.sortedWith(compareBy({ it.date }, { it.odometer ?: 0L }))
+        // The money of one fill is for the driving that comes after it.
+        var far = 0L; var money = 0L; var from: Long? = null; var since = 0L
+        for (f in ordered) {
+            if (f.missed) from = null
+            if (f.odometer != null) {
+                from?.let { if (f.odometer >= it) { far += f.odometer - it; money += since } }
+                from = f.odometer; since = 0
+            }
+            since += f.cost
+        }
+
         var metres = 0L; var milli = 0L; var start: Long? = null; var pending = 0L
         for (f in ordered) {
+            if (f.missed) start = null
             if (start != null) pending += f.milli
-            if (f.full && f.odometer != null) {
+            if (f.full && f.odometer != null && f.odometer != start) {
                 start?.let { if (f.odometer > it) { metres += f.odometer - it; milli += pending } }
                 start = f.odometer; pending = 0
             }
         }
-        val economy = if (!mixed && metres > 0 && milli > 0) metres.toDouble() / milli else null
-        return FuelSummary(monthCost, costPerMetre, economy, kind)
+        return FuelSummary(monthCost, if (far > 0) money.toDouble() / far else null, if (!mixed && metres > 0 && milli > 0) metres.toDouble() / milli else null, kind, mixed)
     }
 
     fun monthly(fills: List<Fill>, last: YearMonth, count: Int): List<Pair<YearMonth, Long>> {
@@ -110,9 +138,20 @@ object ServiceMath {
     fun due(lastDate: LocalDate, lastOdometer: Long?, everyMonths: Int?, everyMetres: Long?,
             odometer: Long?, today: LocalDate): ServiceDue {
         val date = everyMonths?.let { lastDate.plusMonths(it.toLong()) }
-        val left = if (everyMetres != null && lastOdometer != null && odometer != null) lastOdometer + everyMetres - odometer else null
+        val left = if (everyMetres != null && lastOdometer != null) lastOdometer + everyMetres - maxOf(odometer ?: 0L, lastOdometer) else null // the service itself is a reading too
         val overdue = (date != null && date < today) || (left != null && left <= 0)
         val soon = !overdue && ((date != null && daysLeft(date, today) <= SOON_DAYS) || (left != null && left <= SOON_METRES))
         return ServiceDue(date, left, overdue, soon)
+    }
+}
+
+object OdometerMath {
+    /**
+     * The best reading left after one was deleted or corrected. A reading typed in the vehicle form is the person's own word:
+     * a higher one from an earlier day was a mistake.
+     */
+    fun best(typed: Pair<Long, LocalDate?>?, others: List<Pair<Long, LocalDate>>): Pair<Long, LocalDate?>? {
+        val ok = others.filter { (far, day) -> typed == null || far <= typed.first || typed.second.let { it == null || day >= it } }
+        return (listOfNotNull(typed) + ok).maxByOrNull { it.first }
     }
 }

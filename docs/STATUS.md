@@ -28,6 +28,8 @@ On virtual phones only. No real phone yet.
 - Very long names on Home, Papers, Servicing and the page of a paper.
 - The 129 libraries of the release build against the public OSV list of security problems: none known (30 December 2026).
 - Damaged data: a new backup is refused, the older file stays, and a restore brings everything back. A form that was open before the restore is closed.
+- An update from the first database version to the second, with data, and an older backup restored in the new version.
+- Servicing by distance on a vehicle without an odometer reading; a fill-up deleted; a reading corrected.
 - A phone with no free space: a photo is refused with a clear message, and the app goes on working.
 - A backup saved with the file picker and restored after the app was wiped, also with a wrong password first.
 - Automatic backup into a folder on the phone: the first copy, and a second one by itself some minutes after a change.
