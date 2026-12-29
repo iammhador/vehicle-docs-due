@@ -1,0 +1,140 @@
+{
+  "code": "US",
+  "names": {
+    "en": "United States"
+  },
+  "currency": "USD",
+  "distance": "mi",
+  "volume": "gal_us",
+  "checked": "2026-12-30",
+  "status": "ready",
+  "papers": [
+    {
+      "id": "dotinspection",
+      "names": {
+        "en": "Annual DOT inspection"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker",
+              "trailer",
+              "bus"
+            ],
+            "uses": [
+              "commercial",
+              "public"
+            ]
+          },
+          "clock": "registration",
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.ecfr.gov/current/title-49/subtitle-B/chapter-III/subchapter-B/part-396/section-396.17",
+          "note": {
+            "en": "Federal rule for commercial motor vehicles. Every 12 months."
+          }
+        }
+      ]
+    },
+    {
+      "id": "inspection",
+      "names": {
+        "en": "State inspection or emissions test"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Some states need this and some do not. Enter the date on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "registration",
+      "names": {
+        "en": "State registration"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

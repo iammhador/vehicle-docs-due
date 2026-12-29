@@ -1,0 +1,203 @@
+{
+  "code": "QA",
+  "names": {
+    "en": "Qatar",
+    "ar": "قطر"
+  },
+  "currency": "QAR",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "confirm",
+  "papers": [
+    {
+      "id": "inspection",
+      "names": {
+        "en": "Fahes inspection",
+        "ar": "فحص"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 36,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://qic.online/en/blog/cars-bikes/fahes-vehicle-inspection-qatar",
+          "note": {
+            "en": "3 years, then every year."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "rental"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://dohaguides.com/fahes-vehicle-inspection-in-qatar",
+          "note": {
+            "en": "Every year."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "taxi",
+              "motorcycle",
+              "scooter",
+              "bus"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://dohaguides.com/fahes-vehicle-inspection-in-qatar",
+          "note": {
+            "en": "Every year."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "van",
+              "pickup",
+              "truck",
+              "tanker"
+            ]
+          },
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "clock": "registration",
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://dohaguides.com/fahes-vehicle-inspection-in-qatar",
+          "note": {
+            "en": "Yearly. The first test depends on weight and owner."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "registration",
+      "names": {
+        "en": "Vehicle registration (Istimara)",
+        "ar": "استمارة"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "status": "in_force",
+          "grade": "C",
+          "source": "https://dohaguides.com/fahes-vehicle-inspection-in-qatar",
+          "note": {
+            "en": "Usually yearly. Enter the date on your Istimara."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "ar": "التأمين",
+        "bn": "বীমা",
+        "hi": "बीमा"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Needed to renew registration. Enter the date on your policy."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "ar": "رخصة القيادة",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

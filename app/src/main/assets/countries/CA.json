@@ -1,0 +1,211 @@
+{
+  "code": "CA",
+  "names": {
+    "en": "Canada",
+    "fr": "Canada"
+  },
+  "currency": "CAD",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "ready",
+  "regions": [
+    "ON",
+    "AB"
+  ],
+  "papers": [
+    {
+      "id": "inspection",
+      "names": {
+        "en": "Commercial vehicle inspection"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "bus",
+              "schoolbus"
+            ],
+            "regions": [
+              "ON"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 6,
+          "later": [
+            {
+              "months": 6
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.ontario.ca/page/get-safety-or-emissions-inspection-commercial-vehicle",
+          "note": {
+            "en": "Ontario: every 6 months."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "bus",
+              "schoolbus"
+            ],
+            "regions": [
+              "AB"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 6,
+          "later": [
+            {
+              "months": 6
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.alberta.ca/vehicle-inspection-program-commercial-vehicles",
+          "note": {
+            "en": "Alberta: every 6 months for more than 10 seats."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker",
+              "trailer"
+            ],
+            "regions": [
+              "ON"
+            ]
+          },
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.ontario.ca/page/get-safety-or-emissions-inspection-commercial-vehicle",
+          "note": {
+            "en": "Yearly if over 4,500 kg. Enter the date on your certificate."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker",
+              "trailer"
+            ],
+            "regions": [
+              "AB"
+            ]
+          },
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.alberta.ca/vehicle-inspection-program-commercial-vehicles",
+          "note": {
+            "en": "Yearly above a weight limit. Enter the date on your certificate."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licenceplate",
+      "names": {
+        "en": "Licence plate renewal"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "motorcycle",
+              "scooter",
+              "moped"
+            ],
+            "regions": [
+              "ON"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.ontario.ca/page/renew-your-licence-plate",
+          "note": {
+            "en": "Yearly. Renews automatically if insured and you have no unpaid fines."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker",
+              "bus",
+              "schoolbus",
+              "motorhome"
+            ],
+            "regions": [
+              "ON"
+            ]
+          },
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.ontario.ca/page/renew-your-licence-plate",
+          "note": {
+            "en": "You must renew it yourself. Enter the date on your permit."
+          }
+        },
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "fr": "Assurance",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "fr": "Permis de conduire",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "code": "FR",
+  "names": {
+    "en": "France",
+    "fr": "France"
+  },
+  "currency": "EUR",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-30",
+  "status": "ready",
+  "papers": [
+    {
+      "id": "controletechnique",
+      "names": {
+        "en": "Technical inspection",
+        "fr": "Contrôle technique",
+        "bn": "গাড়ির পরীক্ষা",
+        "hi": "वाहन जाँच",
+        "ar": "الفحص الفني"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "private",
+              "rental"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 48,
+          "later": [
+            {
+              "months": 24
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2878",
+          "note": {
+            "en": "First test in the 6 months before the 4th anniversary, then every 2 years."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "taxi"
+            ]
+          },
+          "clock": "registration",
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://entreprendre.service-public.gouv.fr/vosdroits/F22299?lang=en",
+          "note": {
+            "en": "Taxis: every year."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "public",
+              "commercial"
+            ]
+          },
+          "clock": "registration",
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://entreprendre.service-public.gouv.fr/vosdroits/F22299?lang=en",
+          "note": {
+            "en": "Taxi and app-booked (VTC) cars: every year. Enter the date on your paper."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "van",
+              "pickup"
+            ]
+          },
+          "later": [
+            {
+              "months": 24
+            }
+          ],
+          "clock": "registration",
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F21029",
+          "note": {
+            "en": "Every 2 years, plus a separate pollution check."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 60,
+          "later": [
+            {
+              "months": 36
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F37538",
+          "note": {
+            "en": "First test in the 6 months before the 5th anniversary, then every 3 years."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorhome"
+            ]
+          },
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2878",
+          "note": {
+            "en": "Up to 3.5 t: 4 years, then every 2. Enter the date on your paper."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "fr": "Assurance",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "fr": "Permis de conduire",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

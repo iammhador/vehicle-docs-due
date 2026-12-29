@@ -1,0 +1,233 @@
+{
+  "code": "JP",
+  "names": {
+    "en": "Japan",
+    "ja": "日本"
+  },
+  "currency": "JPY",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-30",
+  "status": "ready",
+  "papers": [
+    {
+      "id": "shaken",
+      "names": {
+        "en": "Shaken (vehicle inspection)",
+        "ja": "車検"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "rental"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 24,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://wwwtb.mlit.go.jp/kyushu/content/000350779.pdf",
+          "note": {
+            "en": "Rental cars: 2 years, then every year."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 36,
+          "later": [
+            {
+              "months": 24
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://wwwtb.mlit.go.jp/kyushu/content/000350779.pdf",
+          "note": {
+            "en": "3 years, then every 2 years."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "taxi"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://wwwtb.mlit.go.jp/kyushu/content/000350779.pdf",
+          "note": {
+            "en": "Every year."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "bus"
+            ],
+            "uses": [
+              "commercial",
+              "public"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://wwwtb.mlit.go.jp/kyushu/content/000350779.pdf",
+          "note": {
+            "en": "Every year."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter"
+            ]
+          },
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://wwwtb.mlit.go.jp/kyushu/content/000350779.pdf",
+          "note": {
+            "en": "Needed over 250 cc: 3 years, then every 2. Usually none at 250 cc and under, so then you do not add it."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker"
+            ]
+          },
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://wwwtb.mlit.go.jp/kyushu/content/000350779.pdf",
+          "note": {
+            "en": "Depends on weight (8 t) and type. Enter the date on your certificate."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "taxtoken",
+      "names": {
+        "en": "Vehicle tax",
+        "ja": "自動車税",
+        "bn": "গাড়ির কর",
+        "hi": "वाहन कर",
+        "ar": "ضريبة المركبة"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "ja": "保険",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Compulsory insurance (jibaiseki). Enter the date on your certificate."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "ja": "運転免許証",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "code": "LK",
+  "names": {
+    "en": "Sri Lanka",
+    "si": "ශ්‍රී ලංකාව"
+  },
+  "currency": "LKR",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-30",
+  "status": "confirm",
+  "papers": [
+    {
+      "id": "revenuelicence",
+      "names": {
+        "en": "Revenue licence",
+        "si": "ආදායම් බලපත්‍රය"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "status": "in_force",
+          "grade": "C",
+          "source": "https://www.srilankalaw.lk/motor-traffic-act/",
+          "note": {
+            "en": "Yearly, but sources differ on the due date. Enter the date on your licence."
+          }
+        }
+      ]
+    },
+    {
+      "id": "emission",
+      "names": {
+        "en": "Emission test certificate"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "car",
+              "suv",
+              "autorickshaw",
+              "cng",
+              "truck",
+              "tanker",
+              "bus",
+              "van",
+              "pickup",
+              "microbus",
+              "schoolbus"
+            ],
+            "fuels": [
+              "petrol",
+              "diesel",
+              "cng"
+            ]
+          },
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://www.ecosri.lk/?p=7618",
+          "note": {
+            "en": "Valid up to 1 year, sometimes less. Enter the date on your certificate."
+          }
+        }
+      ]
+    },
+    {
+      "id": "fitness",
+      "names": {
+        "en": "Certificate of fitness"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker",
+              "bus",
+              "schoolbus",
+              "ambulance"
+            ]
+          },
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.srilankalaw.lk/motor-traffic-act/",
+          "note": {
+            "en": "Valid up to 1 year, sometimes less. Enter the date on your certificate."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "si": "රක්ෂණය",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.srilankalaw.lk/motor-traffic-act/",
+          "note": {
+            "en": "Needed for every revenue licence. Enter the date on your policy."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "si": "රියදුරු බලපත්‍රය",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

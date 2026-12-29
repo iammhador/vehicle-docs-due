@@ -1,0 +1,334 @@
+{
+  "code": "GB",
+  "names": {
+    "en": "United Kingdom"
+  },
+  "currency": "GBP",
+  "distance": "mi",
+  "volume": "l",
+  "checked": "2026-12-30",
+  "status": "ready",
+  "regions": [
+    "GB",
+    "NI"
+  ],
+  "papers": [
+    {
+      "id": "mot",
+      "names": {
+        "en": "MOT test"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "motorcycle",
+              "scooter",
+              "motorhome"
+            ],
+            "regions": [
+              "GB"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 36,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.gov.uk/getting-an-mot/mot-test-fees",
+          "note": {
+            "en": "3 years after registration, then every year."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "van",
+              "pickup"
+            ],
+            "regions": [
+              "GB"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 36,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.gov.uk/getting-an-mot/mot-test-fees",
+          "note": {
+            "en": "For goods vehicles up to 3,500 kg."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "taxi",
+              "ambulance"
+            ],
+            "regions": [
+              "GB"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.gov.uk/getting-an-mot/mot-test-fees",
+          "note": {
+            "en": "Every year. Your council may ask for more."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "bus",
+              "schoolbus"
+            ],
+            "regions": [
+              "GB"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.gov.uk/mot-for-hgv-buses-and-trailers",
+          "note": {
+            "en": "Annual test."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker"
+            ],
+            "regions": [
+              "GB"
+            ]
+          },
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "clock": "registration",
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.gov.uk/mot-for-hgv-buses-and-trailers",
+          "note": {
+            "en": "Yearly. The first test date depends on weight."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "motorcycle",
+              "scooter"
+            ],
+            "regions": [
+              "NI"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 48,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://nidirect.gov.uk/articles/mot-scheme",
+          "note": {
+            "en": "4 years, then every year. Vehicles over 40 years old are exempt."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "van",
+              "pickup"
+            ],
+            "regions": [
+              "NI"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 36,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "endOfMonth": true,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://nidirect.gov.uk/articles/mot-scheme",
+          "note": {
+            "en": "Light goods up to 3,500 kg. Exempt when over 40 years old."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "bus",
+              "schoolbus"
+            ],
+            "regions": [
+              "NI"
+            ]
+          },
+          "clock": "registration",
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "endOfMonth": true,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://nidirect.gov.uk/articles/mot-scheme",
+          "note": {
+            "en": "Yearly. Some buses need the test before first use. Check your certificate."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker"
+            ],
+            "regions": [
+              "NI"
+            ]
+          },
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "clock": "registration",
+          "endOfMonth": true,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://nidirect.gov.uk/articles/mot-scheme",
+          "note": {
+            "en": "Yearly. The first test date depends on weight."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other",
+              "trailer"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Depends on weight, seats or type. Enter the date on your certificate."
+          }
+        }
+      ]
+    },
+    {
+      "id": "taxtoken",
+      "names": {
+        "en": "Vehicle tax",
+        "bn": "গাড়ির কর",
+        "hi": "वाहन कर",
+        "ar": "ضريبة المركبة"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

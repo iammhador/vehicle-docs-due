@@ -1,0 +1,195 @@
+{
+  "code": "ZA",
+  "names": {
+    "en": "South Africa"
+  },
+  "currency": "ZAR",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-30",
+  "status": "ready",
+  "papers": [
+    {
+      "id": "licencedisc",
+      "names": {
+        "en": "Licence disc"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "cng",
+              "autorickshaw",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "trailer",
+              "motorhome"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://www.acts.co.za/national-road/r225_145__period_of_validity_o",
+          "note": {
+            "en": "Yearly. There is a 21-day grace period."
+          }
+        },
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "roadworthy",
+      "names": {
+        "en": "Roadworthy certificate"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "taxi"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.acts.co.za/national-road/r225_142__certain_classes_of_m",
+          "note": {
+            "en": "Yearly, valid until the licence disc lapses. 21 days grace."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "van",
+              "microbus"
+            ],
+            "uses": [
+              "public"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.acts.co.za/national-road/r225_142__certain_classes_of_m",
+          "note": {
+            "en": "For vehicles carrying people for reward. 21 days grace."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "bus",
+              "schoolbus"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 6,
+          "later": [
+            {
+              "months": 6
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.acts.co.za/national-road/r225_145__period_of_validity_o",
+          "note": {
+            "en": "Every 6 months."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker",
+              "trailer",
+              "pickup",
+              "van",
+              "microbus",
+              "ambulance"
+            ]
+          },
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.acts.co.za/national-road/r225_142__certain_classes_of_m",
+          "note": {
+            "en": "Depends on weight, seats and use. Enter the date on your certificate."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+Never pay a fine for an expired vehicle paper again.
+
+Vehicle Docs Due keeps your vehicle documents in one place and reminds you before they expire: road tax, tax token, insurance, fitness certificate, inspection, permit and driving licence. It works for motorcycles, cars, CNGs and auto-rickshaws, buses, trucks and other road vehicles.
+
+- Reminders 30, 14, 7, 3 and 1 days before, on the day, and then every week until you renew. You can change the days and the time.
+- A page that checks whether reminders can reach you on this phone.
+- Photos and PDFs of your papers, stored encrypted on your phone.
+- Suggested papers for 31 countries, each with its source where we have one. The date on your own paper always comes first.
+- Service reminders by date or distance.
+- Fuel log with monthly cost and mileage, in km or miles.
+- Drivers with their own licence dates.
+- A locked backup file for your own cloud or a new phone.
+- English, Bangla, Hindi and Arabic. The translations still need a check by native speakers.
+
+Free and open source. No ads, no account, no tracking and no internet permission.
+
+This is not a government app. It does not look up government records. A photo of a paper may not be accepted in place of the real paper.

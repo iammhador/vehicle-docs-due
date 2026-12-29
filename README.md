@@ -1,0 +1,96 @@
+# Vehicle Docs Due
+
+**Never pay a fine for an expired vehicle paper again.**
+
+A free, open-source Android app that reminds you before your vehicle papers expire: road tax, insurance, fitness certificate, inspection, permit and driving licence. It works without internet and has no ads, no account and no tracking.
+
+[![Checks](https://github.com/iammhador/vehicle-docs-due/actions/workflows/checks.yml/badge.svg)](https://github.com/iammhador/vehicle-docs-due/actions/workflows/checks.yml)
+[![Licence: GPL-3.0-or-later](https://img.shields.io/badge/licence-GPL--3.0--or--later-blue)](LICENSE)
+![Android 7 and newer](https://img.shields.io/badge/Android-7%20and%20newer-3DDC84)
+
+<p>
+  <img src="docs/screenshots/01-home-valid.png" width="24%" alt="Home, all papers valid">
+  <img src="docs/screenshots/03-home-expired.png" width="24%" alt="Home, one paper expired">
+  <img src="docs/screenshots/04-papers.png" width="24%" alt="All papers in one list">
+  <img src="docs/screenshots/07-fuel.png" width="24%" alt="Fuel costs by month">
+</p>
+
+> **Test version 0.1.0.** There is no release yet. It has been tested on virtual phones only, so do not make it your only reminder. See [what is tested and what is not](docs/STATUS.md).
+
+## What it does
+
+- **Reminds you** 30, 14, 7, 3 and 1 days before, on the day, and then every week until you renew. You can change the days and the time.
+- **Checks itself.** One page shows whether reminders can really reach you on your phone, and how to fix it if not.
+- **Keeps your papers together**, with photos and PDFs stored encrypted.
+- **Suggests the right papers** for your vehicle in 31 countries.
+- **Tracks servicing and fuel**: by date or distance, with monthly cost and mileage, in km or miles.
+- **Keeps drivers too**, each with their own licence dates.
+- **Backs up** into one file locked with your password, for your own cloud or a new phone.
+- **Speaks** English, Bangla, Hindi and Arabic.
+
+It has 24 vehicle types: motorcycles, cars, CNGs and auto-rickshaws, buses, trucks, tractors and more.
+
+## Countries
+
+The app only *suggests* a next date. The date printed on your paper always comes first.
+
+| How sure we are | Countries |
+|---|---|
+| Rules read from official sources, with links | Australia, Bangladesh, Canada, France, Germany, India, Italy, Japan, Saudi Arabia, Singapore, South Africa, Spain, United Kingdom, United States, Vietnam |
+| Some rules still need checking | Brazil, Indonesia, Malaysia, Mexico, Nepal, Nigeria, Philippines, Qatar, Sri Lanka, Thailand, Turkey, United Arab Emirates |
+| Papers are listed, no dates suggested | Egypt, Kenya, Kuwait, Pakistan |
+
+Even in the first group, some rules come from second-hand sources. The app says so beside each one. Any other country works too: you type the dates yourself.
+
+**Found a wrong rule?** [Tell us](https://github.com/iammhador/vehicle-docs-due/issues/new?template=country-rule.yml), or fix it yourself. Each country is one text file, and you do not need to write code. See [COUNTRY_FILES.md](docs/COUNTRY_FILES.md).
+
+## Privacy and security
+
+- The app has **no internet permission**, so it cannot send your data anywhere.
+- Photos and PDFs are encrypted (AES-GCM), with a key protected by Android Keystore.
+- Dates, names and plate numbers sit in the app's private storage, which Android protects. They are not encrypted a second time.
+- Notifications hide paper names on the lock screen.
+- A backup is locked with your password. If you forget it, nobody can open the file, including us.
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
+
+## Build it
+
+You need JDK 17 or newer and the Android SDK. Clone the project, then:
+
+```
+./gradlew :app:assembleDebug              # makes app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:testDebugUnitTest          # dates, rules and fuel maths
+./gradlew :app:connectedDebugAndroidTest  # backup, encryption and reminders, on a phone or emulator
+```
+
+It is written in Kotlin with Jetpack Compose, Room and WorkManager.
+
+| Folder | What it holds |
+|---|---|
+| `app/src/main/assets/countries` | Paper rules, one file per country |
+| `.../domain` | Dates, reminders, rules and fuel maths, with no Android code |
+| `.../data` | Database, settings and encrypted files |
+| `.../reminders` | The alarm, the daily check and notifications |
+| `.../backup` | The locked backup file |
+| `.../ui` | Screens and drawings |
+
+## Help out
+
+The most useful help right now:
+
+1. **Test on a real phone**, above all Xiaomi, Oppo, Vivo and Samsung.
+2. **Check a translation** in Bangla, Hindi or Arabic, if it is your own language.
+3. **Check your country's rules** against an official page.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how.
+
+## How AI was used
+
+Claude, an AI model made by Anthropic, wrote the code, drawings, first translations and country research, directed by the project owner. Native speakers have not checked the translations yet.
+
+## Licence
+
+[GPL-3.0-or-later](LICENSE). You may use, study, share and change this app. If you share a changed version, share its source code under the same licence. The fonts are under the SIL Open Font License, see [docs/licences](docs/licences).
+
+This is not a government app and does not look up government records. A photo of a paper may not be accepted in place of the real paper.

@@ -1,0 +1,15 @@
+name: Problem in the app
+description: Something does not work, or a reminder did not come
+labels: [bug]
+body:
+  - type: input
+    id: phone
+    attributes: { label: Phone and Android version, placeholder: "Redmi Note 13, Android 14" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: "What did you do, and what happened?", description: "Hide plate numbers, names and document numbers in screenshots." }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: "What should have happened?" }

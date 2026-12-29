@@ -1,0 +1,267 @@
+{
+  "code": "VN",
+  "names": {
+    "en": "Vietnam",
+    "vi": "Việt Nam"
+  },
+  "currency": "VND",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "ready",
+  "papers": [
+    {
+      "id": "inspection",
+      "names": {
+        "en": "Technical inspection",
+        "vi": "Đăng kiểm",
+        "bn": "গাড়ির পরীক্ষা",
+        "hi": "वाहन जाँच",
+        "ar": "الفحص الفني"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "clock": "manufacture",
+          "firstMonths": 36,
+          "later": [
+            {
+              "untilAgeYears": 7,
+              "months": 24
+            },
+            {
+              "untilAgeYears": 20,
+              "months": 12
+            },
+            {
+              "months": 6
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://cdn.thuvienphapluat.vn/phap-luat/2022-2/NTTX/030225/phu-luc-V.docx",
+          "note": {
+            "en": "Up to 8 passenger seats. Age counts from year of manufacture."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "taxi"
+            ],
+            "uses": [
+              "commercial",
+              "public"
+            ]
+          },
+          "clock": "manufacture",
+          "firstMonths": 24,
+          "later": [
+            {
+              "untilAgeYears": 5,
+              "months": 12
+            },
+            {
+              "months": 6
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://cdn.thuvienphapluat.vn/phap-luat/2022-2/NTTX/030225/phu-luc-V.docx",
+          "note": {
+            "en": "Transport business, up to 8 passenger seats. Modified vehicles differ."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "bus",
+              "schoolbus"
+            ]
+          },
+          "clock": "manufacture",
+          "firstMonths": 24,
+          "later": [
+            {
+              "untilAgeYears": 5,
+              "months": 12
+            },
+            {
+              "months": 6
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://cdn.thuvienphapluat.vn/phap-luat/2022-2/NTTX/030225/phu-luc-V.docx",
+          "note": {
+            "en": "Over 8 passenger seats. Modified vehicles differ."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker"
+            ]
+          },
+          "clock": "manufacture",
+          "firstMonths": 24,
+          "later": [
+            {
+              "untilAgeYears": 7,
+              "months": 12
+            },
+            {
+              "months": 6
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://cdn.thuvienphapluat.vn/phap-luat/2022-2/NTTX/030225/phu-luc-V.docx",
+          "note": {
+            "en": "Age counts from year of manufacture. Modified vehicles differ."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "trailer"
+            ]
+          },
+          "clock": "manufacture",
+          "firstMonths": 24,
+          "later": [
+            {
+              "untilAgeYears": 12,
+              "months": 12
+            },
+            {
+              "months": 6
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://cdn.thuvienphapluat.vn/phap-luat/2022-2/NTTX/030225/phu-luc-V.docx",
+          "note": {
+            "en": "Age counts from year of manufacture."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Depends on seats or class. Enter the date on your certificate."
+          }
+        }
+      ]
+    },
+    {
+      "id": "emission",
+      "names": {
+        "en": "Motorcycle emission test",
+        "vi": "Kiểm định khí thải xe máy"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped"
+            ]
+          },
+          "optional": true,
+          "clock": "manufacture",
+          "firstMonths": 60,
+          "later": [
+            {
+              "untilAgeYears": 12,
+              "months": 24
+            },
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://cdn.thuvienphapluat.vn/phap-luat/2022-2/NTTX/030225/phu-luc-V.docx",
+          "note": {
+            "en": "The start date for enforcing this test is not confirmed."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "vi": "Bảo hiểm",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "vi": "Giấy phép lái xe",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

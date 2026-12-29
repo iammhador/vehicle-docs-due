@@ -1,0 +1,313 @@
+{
+  "code": "DE",
+  "names": {
+    "en": "Germany",
+    "de": "Deutschland"
+  },
+  "currency": "EUR",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-30",
+  "status": "ready",
+  "papers": [
+    {
+      "id": "hu",
+      "names": {
+        "en": "Main inspection (HU/TÜV)",
+        "de": "Hauptuntersuchung (TÜV)"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "motorcycle",
+              "scooter",
+              "van",
+              "pickup",
+              "motorhome"
+            ],
+            "uses": [
+              "rental"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "endOfMonth": true,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.gesetze-im-internet.de/stvzo_2012/anlage_viii.html",
+          "note": {
+            "en": "Self-drive rental: yearly. Long leases of 1 year or more: 3 years, then 2."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 24,
+          "later": [
+            {
+              "months": 24
+            }
+          ],
+          "endOfMonth": true,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.gesetze-im-internet.de/stvzo_2012/anlage_viii.html",
+          "note": {
+            "en": "Every 2 years. Due at the end of the month."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 36,
+          "later": [
+            {
+              "months": 24
+            }
+          ],
+          "endOfMonth": true,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.gesetze-im-internet.de/stvzo_2012/anlage_viii.html",
+          "note": {
+            "en": "3 years, then every 2 years. Due at the end of the month."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "taxi",
+              "ambulance"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "endOfMonth": true,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.gesetze-im-internet.de/stvzo_2012/anlage_viii.html",
+          "note": {
+            "en": "Every year. Due at the end of the month."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "bus",
+              "schoolbus"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "endOfMonth": true,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.gesetze-im-internet.de/stvzo_2012/anlage_viii.html",
+          "note": {
+            "en": "Every year. Due at the end of the month."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "van",
+              "pickup"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 24,
+          "later": [
+            {
+              "months": 24
+            }
+          ],
+          "endOfMonth": true,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.gesetze-im-internet.de/stvzo_2012/anlage_viii.html",
+          "note": {
+            "en": "For goods vehicles up to 3.5 t."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker",
+              "trailer",
+              "motorhome"
+            ]
+          },
+          "endOfMonth": true,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.gesetze-im-internet.de/stvzo_2012/anlage_viii.html",
+          "note": {
+            "en": "Depends on weight. Enter the month shown on your sticker."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "sp",
+      "names": {
+        "en": "SP safety check",
+        "de": "Sicherheitsprüfung (SP)"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "bus",
+              "schoolbus"
+            ]
+          },
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.gesetze-im-internet.de/stvzo_2012/anlage_viii.html",
+          "note": {
+            "en": "Needed for buses. Timing depends on age. Enter the date on your paper."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker",
+              "trailer"
+            ]
+          },
+          "optional": true,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.gesetze-im-internet.de/stvzo_2012/anlage_viii.html",
+          "note": {
+            "en": "Needed for goods vehicles over 7.5 t and trailers over 10 t. Timing depends on weight and age."
+          }
+        }
+      ]
+    },
+    {
+      "id": "taxtoken",
+      "names": {
+        "en": "Vehicle tax",
+        "de": "Kfz-Steuer",
+        "bn": "গাড়ির কর",
+        "hi": "वाहन कर",
+        "ar": "ضريبة المركبة"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "de": "Versicherung",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "de": "Führerschein",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

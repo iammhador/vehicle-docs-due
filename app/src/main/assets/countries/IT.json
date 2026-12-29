@@ -1,0 +1,221 @@
+{
+  "code": "IT",
+  "names": {
+    "en": "Italy",
+    "it": "Italia"
+  },
+  "currency": "EUR",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "ready",
+  "papers": [
+    {
+      "id": "revisione",
+      "names": {
+        "en": "Periodic inspection",
+        "it": "Revisione"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "private",
+              "rental"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 48,
+          "later": [
+            {
+              "months": 24
+            }
+          ],
+          "endOfMonth": true,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.mit.gov.it/revisione-periodica-veicoli",
+          "note": {
+            "en": "4 years, then every 2 years, by the end of the month."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "motorhome"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 48,
+          "later": [
+            {
+              "months": 24
+            }
+          ],
+          "endOfMonth": true,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.mit.gov.it/revisione-periodica-veicoli",
+          "note": {
+            "en": "4 years, then every 2 years, by the end of the month."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "van",
+              "pickup"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 48,
+          "later": [
+            {
+              "months": 24
+            }
+          ],
+          "endOfMonth": true,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.mit.gov.it/revisione-periodica-veicoli",
+          "note": {
+            "en": "For goods vehicles up to 3.5 t."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "taxi",
+              "ambulance",
+              "bus",
+              "schoolbus"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "endOfMonth": true,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.mit.gov.it/revisione-periodica-veicoli",
+          "note": {
+            "en": "Every year."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker",
+              "trailer"
+            ]
+          },
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.mit.gov.it/revisione-periodica-veicoli",
+          "note": {
+            "en": "Depends on weight. Enter the date on your paper."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "taxtoken",
+      "names": {
+        "en": "Car tax (bollo)",
+        "it": "Bollo auto"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "it": "Assicurazione",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "it": "Patente di guida",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

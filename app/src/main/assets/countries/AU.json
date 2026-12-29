@@ -1,0 +1,206 @@
+{
+  "code": "AU",
+  "names": {
+    "en": "Australia"
+  },
+  "currency": "AUD",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "ready",
+  "regions": [
+    "NSW"
+  ],
+  "papers": [
+    {
+      "id": "safetycheck",
+      "names": {
+        "en": "Safety check (pink slip)"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "private"
+            ],
+            "regions": [
+              "NSW"
+            ]
+          },
+          "clock": "manufacture",
+          "firstMonths": 60,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.nsw.gov.au/driving-boating-and-transport/driving-nsw/vehicle-registration/renewing-vehicle-registration/safety-checks-and-vehicle-inspections",
+          "note": {
+            "en": "Yearly once over 5 years from compliance plate date. Report valid 6 months."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "van",
+              "pickup"
+            ],
+            "regions": [
+              "NSW"
+            ]
+          },
+          "clock": "manufacture",
+          "firstMonths": 60,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.nsw.gov.au/driving-boating-and-transport/driving-nsw/vehicle-registration/renewing-vehicle-registration/safety-checks-and-vehicle-inspections",
+          "note": {
+            "en": "Up to 4.5 t. Yearly once over 5 years from compliance plate date."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "taxi"
+            ],
+            "regions": [
+              "NSW"
+            ]
+          },
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "clock": "registration",
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.nsw.gov.au/driving-boating-and-transport/driving-nsw/vehicle-registration/renewing-vehicle-registration/safety-checks-and-vehicle-inspections",
+          "note": {
+            "en": "Point-to-point vehicles: at least every year."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker",
+              "bus",
+              "schoolbus"
+            ],
+            "regions": [
+              "NSW"
+            ]
+          },
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.nsw.gov.au/driving-boating-and-transport/driving-nsw/vehicle-registration/renewing-vehicle-registration/safety-checks-and-vehicle-inspections",
+          "note": {
+            "en": "Heavy vehicles: see the date on your renewal notice."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other",
+              "trailer"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Rules vary by state and weight. Enter the date on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "registration",
+      "names": {
+        "en": "Registration",
+        "bn": "রেজিস্ট্রেশন",
+        "hi": "रजिस्ट्रेशन",
+        "ar": "تسجيل المركبة"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

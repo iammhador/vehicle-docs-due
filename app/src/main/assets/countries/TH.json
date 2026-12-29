@@ -1,0 +1,155 @@
+{
+  "code": "TH",
+  "names": {
+    "en": "Thailand",
+    "th": "ประเทศไทย"
+  },
+  "currency": "THB",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "confirm",
+  "papers": [
+    {
+      "id": "inspection",
+      "names": {
+        "en": "Inspection before tax",
+        "th": "ตรวจสภาพรถ"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "van",
+              "pickup"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 84,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://www.grab.com/th/en/blog/driver/%E0%B8%A3%E0%B8%96%E0%B8%81%E0%B8%B5%E0%B9%88%E0%B8%9B%E0%B8%B5%E0%B8%95%E0%B9%89%E0%B8%AD%E0%B8%87%E0%B8%95%E0%B8%A3%E0%B8%A7%E0%B8%88%E0%B8%AA%E0%B8%A0%E0%B8%B2%E0%B8%9E/",
+          "note": {
+            "en": "From 7 years old, yearly before tax. Test up to 3 months early."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 60,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://www.grab.com/th/en/blog/driver/%E0%B8%A3%E0%B8%96%E0%B8%81%E0%B8%B5%E0%B9%88%E0%B8%9B%E0%B8%B5%E0%B8%95%E0%B9%89%E0%B8%AD%E0%B8%87%E0%B8%95%E0%B8%A3%E0%B8%A7%E0%B8%88%E0%B8%AA%E0%B8%A0%E0%B8%B2%E0%B8%9E/",
+          "note": {
+            "en": "From 5 years old, yearly before tax. Test up to 3 months early."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "taxi"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Older taxis may need several tests a year. Enter the date on your paper."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "th": "ประกันภัย",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Compulsory insurance (Por Ror Bor). Enter the date on your policy."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "th": "ใบขับขี่",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

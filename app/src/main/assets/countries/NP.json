@@ -1,0 +1,104 @@
+{
+  "code": "NP",
+  "names": {
+    "en": "Nepal",
+    "ne": "नेपाल"
+  },
+  "currency": "NPR",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "confirm",
+  "papers": [
+    {
+      "id": "bluebook",
+      "names": {
+        "en": "Bluebook and vehicle tax",
+        "ne": "ब्लुबुक"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "cng",
+              "autorickshaw",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "trailer",
+              "motorhome"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://notarynepal.com/blog/bluebook-renewal-in-nepal",
+          "note": {
+            "en": "Yearly. Late fees depend on your province and the fiscal year end."
+          }
+        },
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "ne": "बिमा",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "ne": "सवारी चालक अनुमतिपत्र",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

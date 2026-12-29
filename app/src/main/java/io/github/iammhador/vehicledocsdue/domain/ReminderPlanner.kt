@@ -1,0 +1,62 @@
+package io.github.iammhador.vehicledocsdue.domain
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+/** Anything with a due date: a paper or a service job. [key] stays the same until the date changes. */
+data class Remindable(val key: String, val due: LocalDate)
+
+data class DueReminder(val item: Remindable, val slot: LocalDate)
+
+/**
+ * Pure date logic, with no Android code, so every edge case can be tested.
+ * A "slot" is a day on which an item should be announced.
+ */
+object ReminderPlanner {
+    val DEFAULT_OFFSETS = listOf(30, 14, 7, 3, 1, 0)
+    private const val WEEK = 7L
+
+    /** The latest slot on or before [today], or null if the first one is still ahead. */
+    fun currentSlot(due: LocalDate, offsets: List<Int>, today: LocalDate): LocalDate? {
+        if (today > due) {
+            val weeks = (today.toEpochDay() - due.toEpochDay()) / WEEK
+            if (weeks > 0) return due.plusDays(weeks * WEEK)
+        }
+        return offsets.map { due.minusDays(it.toLong()) }.filter { it <= today }.maxOrNull()
+    }
+
+    fun nextSlot(due: LocalDate, offsets: List<Int>, after: LocalDate): LocalDate {
+        offsets.map { due.minusDays(it.toLong()) }.filter { it > after }.minOrNull()?.let { return it }
+        if (after < due) return due.plusDays(WEEK)
+        val weeks = (after.toEpochDay() - due.toEpochDay()) / WEEK + 1
+        return due.plusDays(weeks * WEEK)
+    }
+
+    /**
+     * What to announce now. [lastShown] holds the slot last announced per key, so a missed slot is
+     * caught up exactly once and nothing repeats.
+     */
+    fun dueNow(items: List<Remindable>, offsets: List<Int>, lastShown: Map<String, LocalDate>,
+               now: ZonedDateTime, time: LocalTime): List<DueReminder> {
+        val day = countedDay(now, time)
+        return items.mapNotNull { i ->
+            val slot = currentSlot(i.due, offsets, day) ?: return@mapNotNull null
+            // A slot from the future was noted while the phone's clock was wrong. It must not silence real ones.
+            val shown = lastShown[i.key]?.takeIf { it <= now.toLocalDate() }
+            if (shown != null && shown >= slot) null else DueReminder(i, slot)
+        }.sortedBy { it.item.due }
+    }
+
+    /** Before today's chosen time, only slots up to yesterday count. */
+    fun countedDay(now: ZonedDateTime, time: LocalTime): LocalDate = if (now.toLocalTime() >= time) now.toLocalDate() else now.toLocalDate().minusDays(1)
+
+    /** The one alarm to set. */
+    fun nextFire(items: List<Remindable>, offsets: List<Int>, now: ZonedDateTime, time: LocalTime): Instant? {
+        val zone: ZoneId = now.zone
+        val from = countedDay(now, time)
+        return items.minOfOrNull { nextSlot(it.due, offsets, from) }?.let { ZonedDateTime.of(it, time, zone).toInstant() }
+    }
+}

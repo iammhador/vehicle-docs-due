@@ -1,0 +1,233 @@
+{
+  "code": "SG",
+  "names": {
+    "en": "Singapore"
+  },
+  "currency": "SGD",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "ready",
+  "papers": [
+    {
+      "id": "inspection",
+      "names": {
+        "en": "Vehicle inspection",
+        "bn": "গাড়ির পরীক্ষা",
+        "hi": "वाहन जाँच",
+        "ar": "فحص المركبة"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 36,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://onemotoring.lta.gov.sg/content/onemotoring/home/owning/ongoing-car-costs/inspection.html",
+          "note": {
+            "en": "From 3 years old, every year."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 36,
+          "later": [
+            {
+              "untilAgeYears": 10,
+              "months": 24
+            },
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://onemotoring.lta.gov.sg/content/onemotoring/home/owning/ongoing-car-costs/inspection.html",
+          "note": {
+            "en": "From 3 years old every 2 years; yearly after 10."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "taxi"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "untilAgeYears": 3,
+              "months": 12
+            },
+            {
+              "months": 6
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://onemotoring.lta.gov.sg/content/onemotoring/home/owning/ongoing-car-costs/inspection.html",
+          "note": {
+            "en": "Yearly under 3 years, then every 6 months. CNG: gas check every 3 months."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "van",
+              "pickup",
+              "truck",
+              "tanker"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "untilAgeYears": 10,
+              "months": 12
+            },
+            {
+              "months": 6
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://onemotoring.lta.gov.sg/content/onemotoring/home/owning/ongoing-car-costs/inspection.html",
+          "note": {
+            "en": "Goods vehicles: yearly, every 6 months after 10 years."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "trailer"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://onemotoring.lta.gov.sg/content/onemotoring/home/owning/ongoing-car-costs/inspection.html",
+          "note": {
+            "en": "Every year."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ]
+          },
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://onemotoring.lta.gov.sg/content/onemotoring/home/owning/ongoing-car-costs/inspection.html",
+          "note": {
+            "en": "Depends on the vehicle class. Enter the date on your inspection notice."
+          }
+        }
+      ]
+    },
+    {
+      "id": "roadtax",
+      "names": {
+        "en": "Road tax",
+        "bn": "রোড ট্যাক্স",
+        "hi": "रोड टैक्स",
+        "ar": "ضريبة الطريق"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

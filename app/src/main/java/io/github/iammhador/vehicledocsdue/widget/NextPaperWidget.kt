@@ -1,0 +1,57 @@
+package io.github.iammhador.vehicledocsdue.widget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.widget.RemoteViews
+import androidx.core.content.ContextCompat
+import io.github.iammhador.vehicledocsdue.App
+import io.github.iammhador.vehicledocsdue.MainActivity
+import io.github.iammhador.vehicledocsdue.R
+import io.github.iammhador.vehicledocsdue.data.mostUrgent
+import io.github.iammhador.vehicledocsdue.data.status
+import io.github.iammhador.vehicledocsdue.data.title
+import io.github.iammhador.vehicledocsdue.domain.*
+import io.github.iammhador.vehicledocsdue.reminders.Reminders
+import kotlinx.coroutines.*
+import java.time.LocalDate
+
+/** Also keeps Android from putting the app to sleep, because using a widget counts as using the app. */
+class NextPaperWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        val done = goAsync()
+        CoroutineScope(Dispatchers.Default).launch { try { refresh(context.applicationContext as App) } finally { done.finish() } }
+    }
+
+    companion object {
+        suspend fun refresh(app: App) {
+            val m = AppWidgetManager.getInstance(app) ?: return
+            val ids = m.getAppWidgetIds(ComponentName(app, NextPaperWidget::class.java))
+            if (ids.isEmpty()) return
+            Reminders.refreshWidgetAtMidnight(app)
+            val c = ContextCompat.getContextForLanguage(app)
+            val today = LocalDate.now()
+            val p = app.db.dao().papersNow().mostUrgent(today)
+            val v = RemoteViews(app.packageName, R.layout.widget_next)
+            if (p == null) {
+                v.setTextViewText(R.id.title, c.getString(R.string.sign_add_first)); v.setTextViewText(R.id.detail, c.getString(R.string.app_name))
+                v.setInt(R.id.root, "setBackgroundResource", R.drawable.widget_blue)
+            } else {
+                val vehicle = app.db.dao().vehiclesNow().firstOrNull { it.id == p.ownerId }
+                val driver = app.db.dao().driversNow().firstOrNull { it.id == p.ownerId }
+                v.setTextViewText(R.id.title, Reminders.daysText(c, daysLeft(p.expiry!!, today)))
+                v.setTextViewText(R.id.detail, listOf(p.title(app.countries[vehicle?.country ?: driver?.country], c.resources.configuration.locales[0].language),
+                    vehicle?.nickname ?: driver?.name.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "))
+                v.setInt(R.id.root, "setBackgroundResource", when (listOf(p).status(today)) {
+                    PaperStatus.EXPIRED -> R.drawable.widget_red; PaperStatus.SOON -> R.drawable.widget_yellow; else -> R.drawable.widget_green })
+                val ink = if (listOf(p).status(today) == PaperStatus.SOON) 0xFF231A05.toInt() else 0xFFFFFFFF.toInt()
+                v.setTextColor(R.id.title, ink); v.setTextColor(R.id.detail, ink)
+            }
+            v.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(app, 3, Intent(app, MainActivity::class.java).putExtra(Reminders.PLACE, p?.let { "paper/${it.id}" }), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            m.updateAppWidget(ids, v)
+        }
+    }
+}

@@ -1,0 +1,209 @@
+package io.github.iammhador.vehicledocsdue.reminders
+
+import android.app.*
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.work.*
+import io.github.iammhador.vehicledocsdue.App
+import io.github.iammhador.vehicledocsdue.MainActivity
+import io.github.iammhador.vehicledocsdue.R
+import io.github.iammhador.vehicledocsdue.data.*
+import io.github.iammhador.vehicledocsdue.domain.*
+import io.github.iammhador.vehicledocsdue.widget.NextPaperWidget
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.time.LocalDate
+import java.time.ZonedDateTime
+import java.util.concurrent.TimeUnit
+
+data class ReminderLine(val text: String, val due: LocalDate)
+
+/** One alarm for the next reminder, a daily safety check, and a check each time the app opens. */
+class Reminders(private val app: App) {
+    private val lock = Mutex()
+
+    private class Entry(val item: Remindable, val name: String, val owner: String, val place: String, val late: Boolean = false)
+
+    private suspend fun entries(lang: String): List<Entry> {
+        val dao = app.db.dao()
+        val vehicles = dao.vehiclesNow().associateBy { it.id }
+        val drivers = dao.driversNow().associateBy { it.id }
+        val papers = dao.papersNow().filter { it.remind && !it.finished && it.expiry != null }.map { p ->
+            val v = vehicles[p.ownerId]; val d = drivers[p.ownerId]
+            Entry(paperItem(p), p.title(app.countries[v?.country ?: d?.country], lang), v?.nickname ?: d?.name.orEmpty(), "paper/${p.id}")
+        }
+        val today = LocalDate.now()
+        val jobs = dao.servicesNow().flatMap { s ->
+            val v = vehicles[s.vehicleId]; val due = s.dueState(v, today)
+            val far = due.metresLeft != null && due.metresLeft <= 0 && (due.date == null || due.date > today)
+            listOfNotNull( // one line per service, also when both limits count
+                due.date?.takeIf { !far }?.let { Remindable("service:${s.id}:${it.toEpochDay()}", it) },
+                // Distance has no calendar date, so the day the distance was noted is used.
+                if (far)
+                    Remindable("distance:${s.id}:${s.lastOdometer}", v?.odometerDate ?: today) else null,
+            ).map { Entry(it, s.name, v?.nickname.orEmpty(), "service/${s.vehicleId}/${s.id}", due.overdue) }
+        }
+        return papers + jobs
+    }
+
+    /** After a date was typed in, the person already knows it: do not announce the slot that is already over. */
+    suspend fun markSeen(papers: List<Paper>) = safely {
+        val s = app.settings.now; val off = s.offsets
+        val today = ReminderPlanner.countedDay(ZonedDateTime.now(), s.time)
+        val logs = papers.filter { it.expiry != null }.mapNotNull { p ->
+            ReminderPlanner.currentSlot(p.expiry!!, off, today)?.let { ReminderLog(paperItem(p).key, it, System.currentTimeMillis()) }
+        }
+        app.db.dao().saveLog(logs)
+    }
+
+    /** Recalculate everything, announce what is due, set the next alarm. Safe to call at any time: it never throws. */
+    suspend fun check() = lock.withLock { safely { checkNow() } }
+
+    /** A full phone must not crash the app or make a finished save look failed. Try again in some hours. */
+    private suspend fun safely(work: suspend () -> Unit) = try { work() } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        android.util.Log.w("Reminders", "check failed: " + e.javaClass.simpleName)
+        app.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 4 * 3_600_000L, alarmIntent(app, REMIND, 1))
+    }
+
+    private suspend fun checkNow() {
+        val context = ContextCompat.getContextForLanguage(app)
+        val s = app.settings.now
+        val now = ZonedDateTime.now()
+        val all = entries(context.resources.configuration.locales[0].language)
+        val items = all.map { it.item }
+        app.db.dao().forgetFuture(now.toLocalDate()) // noted while the phone's clock was wrong
+        val log = app.db.dao().logNow().associate { it.key to it.slot }
+        val due = ReminderPlanner.dueNow(items, s.offsets, log, now, s.time)
+        // The alarm comes first, so it is set even if showing or noting something fails.
+        val next = ReminderPlanner.nextFire(items, s.offsets, now, s.time)?.toEpochMilli() ?: 0L
+        val alarms = app.getSystemService(AlarmManager::class.java)
+        val pi = alarmIntent(app, REMIND, 1)
+        if (next == 0L) alarms.cancel(pi) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
+        app.settings.update { it.copy(lastCheck = System.currentTimeMillis(), nextAlarm = next) }
+        // When notifications are off, nothing is marked as shown, so it is caught up once they are on.
+        if (due.isNotEmpty() && canNotify(app)) {
+            val keys = due.map { it.item.key }.toSet()
+            val today = now.toLocalDate()
+            // One notification replaces the last one, so it always lists everything that needs attention.
+            val shown = all.filter { it.item.key in keys || daysLeft(it.item.due, today) <= SOON_DAYS }.sortedBy { it.item.due }
+            show(context, shown.map { ReminderLine(line(context, it, today), it.item.due) }, shown.singleOrNull()?.place ?: "wallet")
+            app.db.dao().saveLog(due.map { ReminderLog(it.item.key, it.slot, System.currentTimeMillis()) })
+        }
+        NextPaperWidget.refresh(app)
+    }
+
+    private fun line(c: Context, e: Entry, today: LocalDate): String {
+        val name = if (e.owner.isBlank()) e.name else c.getString(R.string.notify_name_owner, e.name, e.owner)
+        if (e.late) return c.getString(R.string.notify_line, name, c.getString(R.string.service_overdue))
+        return c.getString(R.string.notify_line, name, daysText(c, daysLeft(e.item.due, today)))
+    }
+
+    private fun show(c: Context, lines: List<ReminderLine>, place: String) {
+        val first = lines.first().text
+        val title = if (lines.size == 1) first else c.resources.getQuantityString(R.plurals.notify_many, lines.size, lines.size)
+        val text = if (lines.size == 1) c.getString(R.string.notify_open) else first
+        val style = NotificationCompat.InboxStyle()
+        lines.take(6).forEach { style.addLine(it.text) }
+        post(c, ID_DUE, title, text, if (lines.size > 1) style else null, place)
+    }
+
+    fun sendTest() {
+        app.getSystemService(AlarmManager::class.java)
+            .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 60_000, alarmIntent(app, TEST, 2))
+    }
+
+    fun showTest() {
+        val c = ContextCompat.getContextForLanguage(app)
+        post(c, ID_TEST, c.getString(R.string.notify_test_title), c.getString(R.string.notify_test_text), null)
+    }
+
+    private fun post(c: Context, id: Int, title: String, text: String, style: NotificationCompat.Style?, place: String? = null) {
+        if (!canNotify(app)) return
+        channel(c)
+        val open = PendingIntent.getActivity(app, id, Intent(app, MainActivity::class.java).putExtra(PLACE, place).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val hidden = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_notify)
+            .setContentTitle(c.getString(R.string.app_name)).setContentText(c.getString(R.string.notify_private)).build()
+        val n = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_notify).setColor(0xFFE8500F.toInt())
+            .setContentTitle(title).setContentText(text).setStyle(style).setContentIntent(open).setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(hidden).build()
+        try { NotificationManagerCompat.from(app).notify(id, n) } catch (e: SecurityException) { /* permission was taken away just now */ }
+    }
+
+    companion object {
+        const val CHANNEL = "due"
+        const val REMIND = "io.github.iammhador.vehicledocsdue.REMIND"
+        const val TEST = "io.github.iammhador.vehicledocsdue.TEST"
+        private const val WIDGET = "io.github.iammhador.vehicledocsdue.WIDGET"
+        const val PLACE = "place"
+        private const val ID_DUE = 1
+        private const val ID_TEST = 2
+
+        fun paperItem(p: Paper) = Remindable("paper:${p.id}:${p.expiry!!.toEpochDay()}", p.expiry)
+
+        fun daysText(c: Context, d: Int): String = when {
+            d == 0 -> c.getString(R.string.due_today)
+            d > 0 -> c.resources.getQuantityString(R.plurals.due_in_days, d, d)
+            else -> c.resources.getQuantityString(R.plurals.expired_days_ago, -d, -d)
+        }
+
+        fun channel(c: Context) {
+            if (Build.VERSION.SDK_INT < 26) return
+            val ch = NotificationChannel(CHANNEL, c.getString(R.string.channel_name), NotificationManager.IMPORTANCE_HIGH)
+            ch.description = c.getString(R.string.channel_text)
+            c.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
+        }
+
+        fun canNotify(c: Context): Boolean {
+            val m = NotificationManagerCompat.from(c)
+            if (!m.areNotificationsEnabled()) return false
+            return Build.VERSION.SDK_INT < 26 || m.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+        }
+
+        private fun alarmIntent(c: Context, action: String, code: Int) = PendingIntent.getBroadcast(
+            c, code, Intent(c, ReminderReceiver::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+        /** The widget counts days, so it needs a new number after midnight. It does not wake the phone. */
+        fun refreshWidgetAtMidnight(c: Context) {
+            val at = LocalDate.now().plusDays(1).atTime(0, 1).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            c.getSystemService(AlarmManager::class.java).set(AlarmManager.RTC, at, alarmIntent(c, WIDGET, 4))
+        }
+
+        suspend fun handle(app: App, action: String?) = when (action) {
+            TEST -> app.reminders.showTest()
+            WIDGET -> NextPaperWidget.refresh(app)
+            else -> app.reminders.check()
+        }
+
+        fun startDailyCheck(c: Context) = WorkManager.getInstance(c).enqueueUniquePeriodicWork(
+            "daily-check", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<DailyCheck>(1, TimeUnit.DAYS).build())
+    }
+}
+
+/** Our own alarms, plus restart, app update, clock change and time zone change. */
+class ReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val app = context.applicationContext as App
+        val done = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            try {
+                Reminders.handle(app, intent.action)
+            } finally { done.finish() }
+        }
+    }
+}
+
+class DailyCheck(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
+    override suspend fun doWork(): Result { (applicationContext as App).reminders.check(); return Result.success() }
+}

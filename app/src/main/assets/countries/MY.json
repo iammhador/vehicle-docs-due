@@ -1,0 +1,229 @@
+{
+  "code": "MY",
+  "names": {
+    "en": "Malaysia",
+    "ms": "Malaysia"
+  },
+  "currency": "MYR",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "confirm",
+  "papers": [
+    {
+      "id": "roadtax",
+      "names": {
+        "en": "Road tax (LKM)",
+        "ms": "Cukai jalan (LKM)"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "cng",
+              "autorickshaw",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "trailer",
+              "motorhome"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://www.malaysia.gov.my/en/topics/renewing-motor-vehicle-licenses-road-tax",
+          "note": {
+            "en": "Yearly. Needs at least 1 year of insurance."
+          }
+        },
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "inspection",
+      "names": {
+        "en": "Puspakom inspection",
+        "ms": "Pemeriksaan Puspakom"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "bus",
+              "truck",
+              "tanker"
+            ],
+            "uses": [
+              "commercial",
+              "public"
+            ]
+          },
+          "later": [
+            {
+              "months": 6
+            }
+          ],
+          "clock": "registration",
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://www.utusan.com.my/nasional/2022/07/tiada-keperluan-pendek-tempoh-pemeriksaan-berkala-puspakom/",
+          "note": {
+            "en": "Every 6 months. Can be done up to 30 days before road tax expiry."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "optional": true,
+          "status": "in_force",
+          "grade": "C",
+          "source": "https://www.puspakom.com.my/faq/",
+          "note": {
+            "en": "Sources differ. May be needed for old cars or after road tax has lapsed."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ],
+            "uses": [
+              "commercial",
+              "public"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "ms": "Insurans",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "cng",
+              "autorickshaw",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "trailer",
+              "motorhome"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.malaysia.gov.my/en/topics/renewing-motor-vehicle-licenses-road-tax",
+          "note": {
+            "en": "At least 1 year is needed to renew road tax."
+          }
+        },
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "ms": "Lesen memandu",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "code": "PK",
+  "names": {
+    "en": "Pakistan",
+    "ur": "پاکستان"
+  },
+  "currency": "PKR",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-30",
+  "status": "none",
+  "papers": [
+    {
+      "id": "taxtoken",
+      "names": {
+        "en": "Token tax",
+        "ur": "ٹوکن ٹیکس"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Punjab may collect one payment at registration. Check your receipt."
+          }
+        },
+        {
+          "grade": "C",
+          "note": {
+            "en": "Deadlines change each year. Enter the date from your receipt or notice."
+          }
+        }
+      ]
+    },
+    {
+      "id": "fitness",
+      "names": {
+        "en": "Fitness certificate",
+        "bn": "ফিটনেস সনদ",
+        "hi": "फिटनेस प्रमाणपत्र",
+        "ar": "شهادة صلاحية المركبة"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ],
+            "uses": [
+              "commercial",
+              "public"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "microbus",
+              "van",
+              "pickup",
+              "motorhome"
+            ],
+            "uses": [
+              "private",
+              "rental"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Punjab: news reports say older private cars now need this, with a deadline of 31 December 2026. Ask your transport office."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "ur": "انشورنس",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "ur": "ڈرائیونگ لائسنس",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

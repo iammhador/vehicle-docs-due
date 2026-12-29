@@ -1,0 +1,198 @@
+{
+  "code": "TR",
+  "names": {
+    "en": "Turkey",
+    "tr": "Türkiye"
+  },
+  "currency": "TRY",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "confirm",
+  "papers": [
+    {
+      "id": "inspection",
+      "names": {
+        "en": "Vehicle inspection",
+        "tr": "Araç muayenesi",
+        "bn": "গাড়ির পরীক্ষা",
+        "hi": "वाहन जाँच",
+        "ar": "فحص المركبة"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 36,
+          "later": [
+            {
+              "months": 24
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://www.hesapkurdu.com/trafik-sigortasi/rehber/arac-muayenesi",
+          "note": {
+            "en": "3 years, then every 2 years."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 36,
+          "later": [
+            {
+              "months": 24
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://www.hesapkurdu.com/trafik-sigortasi/rehber/arac-muayenesi",
+          "note": {
+            "en": "3 years, then every 2 years."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker",
+              "van",
+              "taxi"
+            ],
+            "uses": [
+              "commercial",
+              "public"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://www.hesapkurdu.com/trafik-sigortasi/rehber/arac-muayenesi",
+          "note": {
+            "en": "Every year."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "tractor"
+            ]
+          },
+          "status": "in_force",
+          "grade": "C",
+          "source": "https://www.hesapkurdu.com/trafik-sigortasi/rehber/arac-muayenesi",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "taxtoken",
+      "names": {
+        "en": "Motor vehicle tax (MTV)",
+        "tr": "Motorlu taşıtlar vergisi (MTV)"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "tr": "Sigorta",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "tr": "Sürücü belgesi",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

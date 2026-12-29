@@ -1,0 +1,164 @@
+{
+  "code": "MX",
+  "names": {
+    "en": "Mexico",
+    "es": "México"
+  },
+  "currency": "MXN",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "confirm",
+  "regions": [
+    "CDMX"
+  ],
+  "papers": [
+    {
+      "id": "verificacion",
+      "names": {
+        "en": "Emissions check (Verificación)",
+        "es": "Verificación vehicular"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ],
+            "fuels": [
+              "petrol",
+              "diesel",
+              "cng",
+              "lpg",
+              "hybrid"
+            ],
+            "regions": [
+              "CDMX"
+            ]
+          },
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://www.elfinanciero.com.mx/cdmx/2026/01/06/evita-multas-en-2026-este-es-el-calendario-de-verificacion-vehicular-en-la-cdmx/",
+          "note": {
+            "en": "Twice a year, dates by last plate digit. A 00 hologram can skip some."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ],
+            "fuels": [
+              "petrol",
+              "diesel",
+              "cng",
+              "lpg",
+              "hybrid"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Rules vary by state. Enter the date on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "refrendo",
+      "names": {
+        "en": "Refrendo or tenencia",
+        "es": "Refrendo o tenencia"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Usually yearly. Enter the date set by your state."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "es": "Seguro",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "es": "Licencia de conducir",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "code": "PH",
+  "names": {
+    "en": "Philippines",
+    "fil": "Pilipinas"
+  },
+  "currency": "PHP",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "confirm",
+  "papers": [
+    {
+      "id": "registration",
+      "names": {
+        "en": "LTO registration",
+        "fil": "Rehistro sa LTO"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "motorcycle",
+              "scooter"
+            ],
+            "uses": [
+              "private"
+            ],
+            "registeredFrom": "2026-02-15"
+          },
+          "clock": "registration",
+          "firstMonths": 60,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://www.sunstar.com.ph/pampanga/new-mv-5-year-registration-validity-effective-feb-15",
+          "note": {
+            "en": "Month and week follow your plate number. Check the date on your papers."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 36,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://philstar.com/nation/2023/04/24/2261230/lto-new-200-cc-motorcycle-registrations-valid-3-years",
+          "note": {
+            "en": "Month and week follow your plate number. Check the date on your papers."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter"
+            ],
+            "uses": [
+              "private"
+            ],
+            "registeredFrom": "2023-05-15"
+          },
+          "clock": "registration",
+          "firstMonths": 36,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://philstar.com/nation/2023/04/24/2261230/lto-new-200-cc-motorcycle-registrations-valid-3-years",
+          "note": {
+            "en": "Month and week follow your plate number. Check the date on your papers."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "clock": "registration",
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://philstar.com/nation/2023/04/24/2261230/lto-new-200-cc-motorcycle-registrations-valid-3-years",
+          "note": {
+            "en": "Month and week follow your plate number. Check the date on your papers."
+          }
+        },
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "inspection",
+      "names": {
+        "en": "Roadworthiness check"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "motorcycle",
+              "scooter"
+            ]
+          },
+          "optional": true,
+          "grade": "C",
+          "note": {
+            "en": "Rules for new vehicles are not confirmed. Check with LTO."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

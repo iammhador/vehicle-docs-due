@@ -1,0 +1,344 @@
+{
+  "code": "IN",
+  "names": {
+    "en": "India",
+    "hi": "भारत"
+  },
+  "currency": "INR",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-30",
+  "status": "ready",
+  "papers": [
+    {
+      "id": "registration",
+      "names": {
+        "en": "Registration certificate (RC)",
+        "hi": "पंजीकरण प्रमाणपत्र"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "motorcycle",
+              "scooter",
+              "moped"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 180,
+          "later": [
+            {
+              "months": 60
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.thc.nic.in/Central%20Governmental%20Acts/Motor%20Vehicles%20Act,%201988..pdf",
+          "note": {
+            "en": "15 years from issue, then every 5 years."
+          }
+        }
+      ]
+    },
+    {
+      "id": "fitness",
+      "names": {
+        "en": "Fitness certificate",
+        "hi": "फिटनेस प्रमाणपत्र",
+        "bn": "ফিটনেস সনদ",
+        "ar": "شهادة صلاحية المركبة"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "motorcycle",
+              "scooter",
+              "moped",
+              "van",
+              "pickup",
+              "microbus",
+              "motorhome"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 180,
+          "later": [
+            {
+              "months": 60
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://egazette.gov.in/WriteReadData/2026/272469.pdf",
+          "note": {
+            "en": "Private vehicles: 15 years, then every 5 years."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "erickshaw"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "trailer",
+              "autorickshaw",
+              "cng",
+              "cargo3w"
+            ],
+            "uses": [
+              "commercial",
+              "public"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 24,
+          "later": [
+            {
+              "untilAgeYears": 8,
+              "months": 24
+            },
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "gradeLater": "A",
+          "source": "https://egazette.gov.in/WriteReadData/2023/248660.pdf",
+          "note": {
+            "en": "Transport vehicles: every 2 years up to 8 years old, then yearly."
+          }
+        }
+      ]
+    },
+    {
+      "id": "puc",
+      "names": {
+        "en": "PUC (pollution) certificate",
+        "hi": "प्रदूषण प्रमाणपत्र (PUC)"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ],
+            "fuels": [
+              "petrol",
+              "diesel",
+              "cng",
+              "lpg",
+              "hybrid"
+            ]
+          },
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://newsonair.gov.in/govt-revises-puc-certificate-validity-extends-renewal-intervals-for-bs-vi-vehicles-for-six-months/",
+          "note": {
+            "en": "Validity depends on emission standard (BS) and vehicle age. Enter the date on your certificate."
+          }
+        }
+      ]
+    },
+    {
+      "id": "permit",
+      "names": {
+        "en": "Permit",
+        "hi": "परमिट"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "bus",
+              "truck",
+              "tanker",
+              "autorickshaw",
+              "cng",
+              "cargo3w"
+            ],
+            "uses": [
+              "commercial",
+              "public"
+            ]
+          },
+          "later": [
+            {
+              "months": 60
+            }
+          ],
+          "clock": "registration",
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.thc.nic.in/Central%20Governmental%20Acts/Motor%20Vehicles%20Act,%201988..pdf",
+          "note": {
+            "en": "5 years from issue or renewal. Apply at least 15 days before expiry."
+          }
+        }
+      ]
+    },
+    {
+      "id": "nationalpermit",
+      "names": {
+        "en": "National permit authorisation"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker"
+            ],
+            "uses": [
+              "commercial"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "hi": "बीमा",
+        "bn": "বীমা",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 36,
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://www.legal500.com/intelligence/india/insurance/motor-insurance-recent-regulatory-changes",
+          "note": {
+            "en": "New cars get 3-year third-party cover. Enter later dates from your policy."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 60,
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://www.legal500.com/intelligence/india/insurance/motor-insurance-recent-regulatory-changes",
+          "note": {
+            "en": "New two-wheelers get 5-year third-party cover. Enter later dates from your policy."
+          }
+        },
+        {
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.thc.nic.in/Central%20Governmental%20Acts/Motor%20Vehicles%20Act,%201988..pdf",
+          "note": {
+            "en": "Third-party insurance is required. Enter the date on your policy."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "hi": "ड्राइविंग लाइसेंस",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

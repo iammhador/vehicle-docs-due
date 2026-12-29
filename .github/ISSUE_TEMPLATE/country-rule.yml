@@ -1,0 +1,20 @@
+name: Wrong or missing country rule
+description: A paper, a period or a country is wrong or missing
+labels: [country rule]
+body:
+  - type: input
+    id: country
+    attributes: { label: Country and region }
+    validations: { required: true }
+  - type: input
+    id: paper
+    attributes: { label: Paper and vehicle type, placeholder: "Fitness certificate, truck" }
+    validations: { required: true }
+  - type: textarea
+    id: rule
+    attributes: { label: "What is the right rule?" }
+    validations: { required: true }
+  - type: input
+    id: source
+    attributes: { label: Link to an official page, description: "A ministry, transport office or law. If you have none, say how you know." }
+    validations: { required: true }

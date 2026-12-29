@@ -1,0 +1,202 @@
+{
+  "code": "AE",
+  "names": {
+    "en": "United Arab Emirates",
+    "ar": "الإمارات العربية المتحدة"
+  },
+  "currency": "AED",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "confirm",
+  "papers": [
+    {
+      "id": "registration",
+      "names": {
+        "en": "Vehicle licence (Mulkiya)",
+        "ar": "ملكية المركبة"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "cng",
+              "autorickshaw",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "trailer",
+              "motorhome"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://gulfnews.com/living-in-uae/transport/uae-traffic-rules-2027-five-major-changes-every-driver-should-know-1.500737897",
+          "note": {
+            "en": "Yearly. From 2027 some private light vehicles may choose 2 years."
+          }
+        },
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "inspection",
+      "names": {
+        "en": "Technical inspection",
+        "ar": "الفحص الفني",
+        "bn": "গাড়ির পরীক্ষা",
+        "hi": "वाहन जाँच"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "clock": "registration",
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://www.khaleejtimes.com/uae/car-inspection-rta-dubai-all-you-need-to-know",
+          "note": {
+            "en": "Dubai: yearly at renewal. A car bought new is first tested after 3 years (first owner)."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "transportpermit",
+      "names": {
+        "en": "National transport permit"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "bus",
+              "truck",
+              "tanker",
+              "trailer",
+              "van",
+              "pickup",
+              "microbus"
+            ],
+            "uses": [
+              "commercial"
+            ]
+          },
+          "status": "in_force",
+          "grade": "C",
+          "source": "https://moei.gov.ae/en/services/renewal-of-a-national-transportation-vehicle-permit",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "ar": "التأمين",
+        "bn": "বীমা",
+        "hi": "बीमा"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://www.legal500.com/firms/18180-awatif-mohammad-shoqi-advocates-legal-consultancy/c-united-arab-emirates/news-and-developments/new-regulations-on-driving-license-and-vehicle-registration",
+          "note": {
+            "en": "Needed to renew the vehicle licence. 13-month policies are common."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "ar": "رخصة القيادة",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

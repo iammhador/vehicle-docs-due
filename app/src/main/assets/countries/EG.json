@@ -1,0 +1,110 @@
+{
+  "code": "EG",
+  "names": {
+    "en": "Egypt",
+    "ar": "مصر"
+  },
+  "currency": "EGP",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "none",
+  "papers": [
+    {
+      "id": "inspection",
+      "names": {
+        "en": "Technical inspection",
+        "ar": "الفحص الفني",
+        "bn": "গাড়ির পরীক্ষা",
+        "hi": "वाहन जाँच"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "registration",
+      "names": {
+        "en": "Vehicle licence",
+        "ar": "رخصة المركبة"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "ar": "التأمين",
+        "bn": "বীমা",
+        "hi": "बीमा"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "ar": "رخصة القيادة",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

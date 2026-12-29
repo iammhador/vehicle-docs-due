@@ -1,0 +1,201 @@
+package io.github.iammhador.vehicledocsdue.ui
+
+import android.annotation.SuppressLint
+import android.app.KeyguardManager
+import android.content.*
+import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings as Phone
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.*
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
+import androidx.core.content.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.iammhador.vehicledocsdue.BuildConfig
+import io.github.iammhador.vehicledocsdue.R
+import io.github.iammhador.vehicledocsdue.domain.inLanguage
+import io.github.iammhador.vehicledocsdue.reminders.Reminders
+import java.time.*
+import java.util.Currency
+
+@Composable
+private fun Link(icon: Int, title: String, detail: String, onClick: () -> Unit) = Panel(onClick = onClick) {
+    Row(verticalAlignment = Alignment.CenterVertically) { Ic(icon, size = 28.dp); Spacer(Modifier.width(16.dp)); Column(Modifier.weight(1f)) { Text(title, style = MaterialTheme.typography.titleMedium); Quiet(detail) }; Ic(R.drawable.ic_next, Ink.quiet) }
+}
+
+@Composable
+fun ago(at: Long, say: Say): String {
+    if (at == 0L) return stringResource(R.string.never)
+    val d = LocalDate.now().toEpochDay() - Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+    return if (d <= 0) stringResource(R.string.today) else pluralStringResource(R.plurals.days_ago, d.toInt(), d.toInt())
+}
+private fun whenText(at: Long, c: Context) = android.text.format.DateUtils.formatDateTime(c, at, android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or android.text.format.DateUtils.FORMAT_ABBREV_MONTH)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MoreScreen(vm: AppViewModel) {
+    val p by vm.prefs.collectAsStateWithLifecycle(); val say = rememberSay(); val c = LocalContext.current
+    var pick by remember { mutableStateOf("") }
+    when (pick) {
+        "days" -> OffsetsDialog(vm, p, say) { pick = "" }
+        "currency" -> PickDialog(stringResource(R.string.currency), remember(say.lang) { Currency.getAvailableCurrencies().map { it.currencyCode to it.currencyCode + " · " + it.getDisplayName(say.locale) }.sortedBy { it.first } }, true, { pick = "" }) { x -> vm.settings { it.copy(currency = x) } }
+        "time" -> { val t = rememberTimePickerState(p.minuteOfDay / 60, p.minuteOfDay % 60, android.text.format.DateFormat.is24HourFormat(c))
+            AlertDialog({ pick = "" }, confirmButton = { TextButton({ vm.settings { it.copy(minuteOfDay = t.hour * 60 + t.minute) }; pick = "" }) { Text(stringResource(R.string.ok)) } }, dismissButton = { TextButton({ pick = "" }) { Text(stringResource(R.string.cancel)) } }, text = { Column(Modifier.verticalScroll(rememberScrollState())) { TimeInput(t) } }) }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).systemBarsPadding().padding(20.dp, 18.dp, 20.dp, 110.dp), Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.tab_more), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+        Link(R.drawable.ic_bell, stringResource(R.string.check_reminders), stringResource(R.string.check_reminders_detail)) { vm.open(Go.CHECK) }
+        Link(R.drawable.ic_cloud, stringResource(R.string.backup), stringResource(R.string.last_backup, ago(p.lastBackup, say)) + if (p.autoError) " · " + stringResource(R.string.auto_failed) else "") { vm.open(Go.BACKUP) }
+        Head(stringResource(R.string.reminders))
+        PickRow(stringResource(R.string.reminder_days), (p.offsets.filter { it > 0 }.map { say.number(it) } + if (0 in p.offsets) listOf(stringResource(R.string.same_day)) else emptyList()).joinToString(", ")) { pick = "days" }
+        PickRow(stringResource(R.string.reminder_time), android.text.format.DateFormat.getTimeFormat(c).format(java.util.GregorianCalendar(2026, 0, 1, p.minuteOfDay / 60, p.minuteOfDay % 60).time)) { pick = "time" }
+        Head(stringResource(R.string.language)); Choices(languages, languages.firstOrNull { it.first == say.lang }, { it.second }) { setLanguage(it.first, p.country) }
+        if (say.lang != "en") Quiet(stringResource(R.string.translation_note))
+        Head(stringResource(R.string.units))
+        PickRow(stringResource(R.string.currency), p.currency) { pick = "currency" }
+        Choices(listOf("km", "mi"), p.distance, { distanceUnit(it) }) { x -> vm.settings { it.copy(distance = x) } }
+        Choices(listOf("l", "gal_us", "gal_uk"), p.volume, { stringResource(when (it) { "gal_us" -> R.string.unit_gal_us; "gal_uk" -> R.string.unit_gal_uk; else -> R.string.unit_l_long }) }) { x -> vm.settings { it.copy(volume = x) } }
+        Head(stringResource(R.string.privacy_look))
+        Toggle(stringResource(R.string.app_lock), p.appLock, stringResource(R.string.app_lock_detail)) { on -> if (on && !c.getSystemService(KeyguardManager::class.java).isDeviceSecure) vm.message = R.string.error_no_lock else vm.settings { it.copy(appLock = on) } }
+        Toggle(stringResource(R.string.simple_scene), p.simpleScene, stringResource(R.string.simple_scene_detail)) { on -> vm.settings { it.copy(simpleScene = on) } }
+        Link(R.drawable.ic_globe, stringResource(R.string.country_rules), stringResource(R.string.country_rules_detail)) { vm.open(Go.RULES) }
+        Link(R.drawable.ic_car, stringResource(R.string.about), stringResource(R.string.about_detail)) { vm.open(Go.ABOUT) }
+    }
+}
+
+private fun unusedOff(c: Context, got: (Boolean?) -> Unit) {
+    val f = PackageManagerCompat.getUnusedAppRestrictionsStatus(c)
+    f.addListener({ got(try { when (f.get()) { UnusedAppRestrictionsConstants.DISABLED -> true; UnusedAppRestrictionsConstants.API_30, UnusedAppRestrictionsConstants.API_30_BACKPORT, UnusedAppRestrictionsConstants.API_31 -> false; else -> null } } catch (e: Exception) { null }) }, ContextCompat.getMainExecutor(c))
+}
+
+/** Phone makers that stop apps on their own need one more step. */
+fun makerTip(): Int? { val maker = Build.MANUFACTURER.lowercase(java.util.Locale.ROOT); return when { maker in setOf("xiaomi", "redmi", "poco") -> R.string.tip_xiaomi; maker in setOf("oppo", "realme", "oneplus") -> R.string.tip_oppo; maker in setOf("vivo", "iqoo") -> R.string.tip_vivo; maker == "samsung" -> R.string.tip_samsung; else -> null } }
+
+@SuppressLint("BatteryLife")
+@Composable
+fun CheckScreen(vm: AppViewModel) {
+    val p by vm.prefs.collectAsStateWithLifecycle(); val c = LocalContext.current; val ask = rememberNotifyAsk()
+    val notify = resumed(true) { Reminders.canNotify(c) }
+    val battery = resumed(true) { c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName) }
+    var unused by remember { mutableStateOf<Boolean?>(null) }
+    resumed(0) { unusedOff(c) { unused = it }; 0 }
+    val details = Intent(Phone.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.packageName))
+    LaunchedEffect(Unit) { if (!p.seenCheck) vm.settings { it.copy(seenCheck = true) } }
+    Page(stringResource(R.string.check_reminders), vm::back) {
+        CheckRow(notify, stringResource(R.string.check_notify), stringResource(if (notify) R.string.check_notify_ok else R.string.check_notify_bad), stringResource(R.string.open_settings)) {
+            ask { if (!Reminders.canNotify(c)) c.tryStart(if (Build.VERSION.SDK_INT >= 26) Intent(Phone.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Phone.EXTRA_APP_PACKAGE, c.packageName) else details) }
+        }
+        unused?.let { ok -> CheckRow(ok, stringResource(R.string.check_unused), stringResource(if (ok) R.string.check_unused_ok else R.string.check_unused_bad), stringResource(R.string.open_settings)) { c.tryStart(IntentCompat.createManageUnusedAppRestrictionsIntent(c, c.packageName)) } }
+        CheckRow(battery, stringResource(R.string.check_battery), stringResource(if (battery) R.string.check_battery_ok else R.string.check_battery_bad), stringResource(R.string.open_settings)) { if (!c.tryStart(Intent(Phone.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))) c.tryStart(details) }
+        Panel { Info(stringResource(R.string.next_reminder), if (p.nextAlarm == 0L) stringResource(R.string.none_planned) else whenText(p.nextAlarm, c)); Info(stringResource(R.string.last_check), if (p.lastCheck == 0L) stringResource(R.string.never) else whenText(p.lastCheck, c)) }
+        SoftButton(stringResource(R.string.send_test), Modifier.fillMaxWidth(), R.drawable.ic_bell) { vm.app.reminders.sendTest(); vm.message = R.string.test_sent }
+        val tip = makerTip()
+        if (tip != null) Panel(colour = Ink.yellowSoft) { Text(stringResource(R.string.tip_title), style = MaterialTheme.typography.titleMedium); Text(stringResource(tip)); SoftButton(stringResource(R.string.open_settings), Modifier.padding(top = 8.dp)) { c.tryStart(details) } }
+        Head(stringResource(R.string.extra_safe)); Text(stringResource(R.string.extra_safe_detail), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun CheckRow(ok: Boolean, title: String, detail: String, action: String, onFix: () -> Unit) = Panel(colour = if (ok) Ink.greenSoft else Ink.yellowSoft) {
+    Row { Ic(if (ok) R.drawable.ic_check else R.drawable.ic_warning, if (ok) Ink.green else Ink.text, 28.dp); Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) { Text(title, style = MaterialTheme.typography.titleMedium); Text(detail); if (!ok) SoftButton(action, onClick = onFix) } }
+}
+
+@Composable
+private fun PasswordDialog(onClose: () -> Unit, onOk: (String) -> Unit) {
+    var a by remember { mutableStateOf("") }; var b by remember { mutableStateOf("") }; var show by remember { mutableStateOf(false) }
+    AlertDialog(onClose, confirmButton = { TextButton({ onClose(); onOk(a) }, enabled = a.length >= 8 && a == b) { Text(stringResource(R.string.next)) } }, dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
+        title = { Text(stringResource(R.string.choose_password), style = MaterialTheme.typography.titleLarge) }, text = { Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.password_warning)); Field(a, { a = it }, stringResource(R.string.password_new), password = !show, errorText = if (a.isNotEmpty() && a.length < 8) stringResource(R.string.err_password_short) else null); Field(b, { b = it }, stringResource(R.string.password_again), password = !show, errorText = if (b.isNotEmpty() && a != b) stringResource(R.string.err_password_differ) else null); Toggle(stringResource(R.string.show_password), show) { show = it }
+        } })
+}
+
+@Composable
+fun BackupScreen(vm: AppViewModel) {
+    val p by vm.prefs.collectAsStateWithLifecycle(); val c = LocalContext.current; val say = rememberSay()
+    var ask by rememberSaveable { mutableStateOf("") }
+    // Kept in memory only. If Android closes the app meanwhile, the person is asked again.
+    var pw by remember { mutableStateOf<String?>(null) }
+    var plain by remember { mutableStateOf(false) }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { u -> val x = pw; pw = null; if (u != null) { if (x != null) vm.saveBackup(u, x) else vm.message = R.string.error_backup } }
+    val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { u -> val x = pw; pw = null; if (u != null) { if (x != null) vm.setAuto(u, x) else vm.message = R.string.error_backup } }
+    val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { it?.let(vm::export) }
+    fun <T> androidx.activity.result.ActivityResultLauncher<T>.go(x: T) = try { launch(x) } catch (e: ActivityNotFoundException) { vm.message = R.string.error_no_app }
+    if (ask.isNotEmpty()) { val what = ask; PasswordDialog({ ask = "" }) { x -> when (what) { "save" -> { pw = x; save.go(vm.app.backups.fileName()) }; "auto" -> { pw = x; folder.go(null) }; else -> vm.shareBackup(x) { i -> c.tryStart(Intent.createChooser(i, null)) } } } }
+    if (plain) Confirm(stringResource(R.string.export), stringResource(R.string.export_warning), stringResource(R.string.next), { plain = false }) { csv.go("vehicle-docs-export.zip") }
+    Page(stringResource(R.string.backup), vm::back) {
+        Panel(colour = if (p.lastBackup == 0L || p.changedSinceBackup || p.photosMissing) Ink.yellowSoft else Ink.greenSoft) { Text(stringResource(R.string.last_backup, ago(p.lastBackup, say)), style = MaterialTheme.typography.titleLarge); if (p.changedSinceBackup && p.lastBackup > 0) Text(stringResource(R.string.changed_since)) }
+        if (p.photosMissing) Text(stringResource(R.string.backup_missing), color = Ink.red)
+        Text(stringResource(R.string.backup_detail), style = MaterialTheme.typography.bodyLarge)
+        MainButton(stringResource(R.string.save_cloud), icon = R.drawable.ic_cloud) { ask = "save" }
+        SoftButton(stringResource(R.string.send_phone), Modifier.fillMaxWidth(), R.drawable.ic_share) { ask = "share" }
+        SoftButton(stringResource(R.string.restore), Modifier.fillMaxWidth(), R.drawable.ic_clock) { vm.restore = RestoreState.Idle; vm.open(Go.RESTORE) }
+        Head(stringResource(R.string.auto_backup)); Quiet(stringResource(R.string.auto_detail))
+        if (p.autoError) Text(stringResource(R.string.auto_failed_detail), color = Ink.red)
+        if (p.autoFolder == null) SoftButton(stringResource(R.string.choose_folder), Modifier.fillMaxWidth(), R.drawable.ic_wallet) { ask = "auto" } else { Text(stringResource(R.string.auto_on)); SoftButton(stringResource(R.string.turn_off), Modifier.fillMaxWidth()) { vm.setAuto(null, null) } }
+        Head(stringResource(R.string.export)); Quiet(stringResource(R.string.export_detail)); SoftButton(stringResource(R.string.export), Modifier.fillMaxWidth(), R.drawable.ic_share) { plain = true }
+    }
+}
+
+@Composable
+fun RestoreScreen(vm: AppViewModel) {
+    val say = rememberSay(); val data by vm.data.collectAsStateWithLifecycle(); val ask = rememberNotifyAsk()
+    var uri by rememberSaveable { mutableStateOf<String?>(null) }; var pw by remember { mutableStateOf("") }; var sure by remember { mutableStateOf(false) }; var show by remember { mutableStateOf(false) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) { uri = it.toString(); vm.restore = RestoreState.Idle } }
+    if (sure) Confirm(stringResource(R.string.replace_title), stringResource(R.string.replace_detail), stringResource(R.string.replace), { sure = false }) { vm.applyBackup(true) }
+    val s = vm.restore
+    Page(stringResource(R.string.restore), vm::back) {
+        when (s) {
+            is RestoreState.Working -> Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(); Spacer(Modifier.width(16.dp)); Text(stringResource(R.string.please_wait)) }
+            is RestoreState.Ready -> {
+                val x = s.preview; val empty = data.vehicles.isEmpty() && data.drivers.isEmpty()
+                Panel { Text(stringResource(R.string.inside_backup), style = MaterialTheme.typography.titleLarge)
+                    if (x.made > 0) Info(stringResource(R.string.made_on), say.date(Instant.ofEpochMilli(x.made).atZone(ZoneId.systemDefault()).toLocalDate()))
+                    Info(stringResource(R.string.vehicles), say.number(x.vehicles)); Info(stringResource(R.string.drivers), say.number(x.drivers)); Info(stringResource(R.string.tab_papers), say.number(x.papers)); Info(stringResource(R.string.photos), say.number(x.photos)); Info(stringResource(R.string.fuel_entries), say.number(x.fuel)) }
+                if (x.missing > 0) Panel(colour = Ink.yellowSoft) { Text(pluralStringResource(R.plurals.photos_missing, x.missing, x.missing), style = MaterialTheme.typography.titleMedium) }
+                if (empty) MainButton(stringResource(R.string.restore_now)) { vm.applyBackup(true) }
+                else { MainButton(stringResource(R.string.merge)) { vm.applyBackup(false) }; Quiet(stringResource(R.string.merge_detail)); SoftButton(stringResource(R.string.replace), Modifier.fillMaxWidth(), colour = Ink.red) { sure = true } }
+            }
+            is RestoreState.Done -> { Panel(colour = Ink.greenSoft) { Text(stringResource(R.string.restored), style = MaterialTheme.typography.titleLarge); Text(stringResource(R.string.restored_detail)) }; MainButton(stringResource(R.string.done)) { ask { vm.restore = RestoreState.Idle; vm.opened(); vm.tab(Go.HOME) } } }
+            else -> {
+                Text(stringResource(R.string.restore_detail), style = MaterialTheme.typography.bodyLarge)
+                SoftButton(stringResource(if (uri == null) R.string.choose_backup else R.string.choose_other), Modifier.fillMaxWidth(), R.drawable.ic_cloud) { try { pick.launch(arrayOf("*/*")) } catch (e: ActivityNotFoundException) { vm.message = R.string.error_no_app } }
+                if (uri != null) { Text(stringResource(R.string.file_chosen)); Field(pw, { pw = it }, stringResource(R.string.password), password = !show); Toggle(stringResource(R.string.show_password), show) { show = it }; MainButton(stringResource(R.string.open_backup), enabled = pw.isNotEmpty()) { vm.openBackup(Uri.parse(uri), pw) } }
+                if (s is RestoreState.Failed) Panel(colour = Ink.redSoft) { Text(stringResource(s.message), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.nothing_changed)) }
+            }
+        }
+    }
+}
+
+@Composable
+fun RulesScreen(vm: AppViewModel) {
+    val p by vm.prefs.collectAsStateWithLifecycle(); val say = rememberSay(); var code by rememberSaveable { mutableStateOf(p.country) }
+    Page(stringResource(R.string.country_rules), vm::back) {
+        Text(stringResource(R.string.rules_intro), style = MaterialTheme.typography.bodyLarge); CountryPick(vm, code, null, say) { a, _ -> code = a }
+        val k = vm.app.countries[code]
+        k?.papers?.forEach { t ->
+            Head(t.names.inLanguage(say.lang))
+            t.rules.forEach { r -> Panel {
+                Text((listOfNotNull(r.regions?.joinToString { regionNames[it] ?: it }, r.vehicles?.map { x -> typeNames.entries.first { it.key.key == x }.value }?.map { stringResource(it) }?.joinToString() ?: if (t.owner == "vehicle") stringResource(R.string.all_vehicles) else null, r.uses?.map { x -> useNames.entries.first { it.key.key == x }.value }?.map { stringResource(it) }?.joinToString(), r.registeredFrom?.let { "≥ " + say.date(it) }, r.registeredBefore?.let { "< " + say.date(it) })).joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+                r.firstMonths?.let { Info(stringResource(R.string.first_period), pluralStringResource(R.plurals.months_n, it, it)) }
+                r.later.forEach { l -> Info(l.untilAgeYears?.let { pluralStringResource(R.plurals.later_until, it, it) } ?: stringResource(R.string.later_period), pluralStringResource(R.plurals.months_n, l.months, l.months)) }
+            }; RuleNote(k, r, say) }
+        }
+    }
+}
+
+@Composable
+fun AboutScreen(vm: AppViewModel) = Page(stringResource(R.string.about), vm::back) {
+    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge); Quiet(BuildConfig.VERSION_NAME)
+    listOf(R.string.about_private, R.string.about_not_gov, R.string.about_photo, R.string.about_licence, R.string.about_fonts).forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyLarge) }
+}

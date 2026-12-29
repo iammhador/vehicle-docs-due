@@ -1,0 +1,307 @@
+{
+  "code": "BD",
+  "names": {
+    "en": "Bangladesh",
+    "bn": "বাংলাদেশ"
+  },
+  "currency": "BDT",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-30",
+  "status": "ready",
+  "papers": [
+    {
+      "id": "fitness",
+      "names": {
+        "en": "Fitness certificate",
+        "bn": "ফিটনেস সনদ",
+        "hi": "फिटनेस प्रमाणपत्र",
+        "ar": "شهادة صلاحية المركبة"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "microbus"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "clock": "manufacture",
+          "firstMonths": 60,
+          "later": [
+            {
+              "months": 24
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "gradeLater": "A",
+          "source": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-brta/2024/12/718757222bbc4b90aedcba625dd041d3.pdf",
+          "note": {
+            "en": "First 5 years from manufacture year, then every 2 years.",
+            "bn": "প্রথমে তৈরির বছর থেকে ৫ বছর, এরপর প্রতি ২ বছর।"
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "microbus"
+            ]
+          },
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-brta/2024/12/718757222bbc4b90aedcba625dd041d3.pdf",
+          "note": {
+            "en": "Hired-out vehicles: every year. Check the date on your certificate.",
+            "bn": "ভাড়ায় চালিত গাড়ি: প্রতি বছর। সনদের তারিখ মিলিয়ে নিন।"
+          },
+          "clock": "manufacture",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "gradeLater": "A"
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped"
+            ]
+          },
+          "optional": true,
+          "status": "in_force",
+          "grade": "C",
+          "source": "https://brta.gov.bd/pages/office-citizen-charters/6922d8a2933eb65569df9729",
+          "note": {
+            "en": "BRTA pages do not say clearly if motorcycles need fitness.",
+            "bn": "মোটরসাইকেলের ফিটনেস লাগে কি না, বিআরটিএ-র পাতায় স্পষ্ট বলা নেই।"
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "cng",
+              "autorickshaw",
+              "cargo3w",
+              "taxi",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome"
+            ]
+          },
+          "clock": "manufacture",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "gradeLater": "A",
+          "source": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-brta/2024/12/718757222bbc4b90aedcba625dd041d3.pdf",
+          "note": {
+            "en": "Yearly. Check the date on your certificate.",
+            "bn": "প্রতি বছর। আপনার সনদের তারিখ মিলিয়ে নিন।"
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "trailer",
+              "tractor",
+              "construction",
+              "erickshaw",
+              "other"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper.",
+            "bn": "কাগজে লেখা তারিখটি দিন।"
+          }
+        }
+      ]
+    },
+    {
+      "id": "taxtoken",
+      "names": {
+        "en": "Tax token",
+        "bn": "ট্যাক্স টোকেন",
+        "hi": "टैक्स टोकन",
+        "ar": "ضريبة المركبة"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 24,
+          "later": [
+            {
+              "months": 24
+            }
+          ],
+          "maxRenewals": 4,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://brta.gov.bd/pages/office-citizen-charters/6922d8a2933eb65569df9729",
+          "note": {
+            "en": "Paid at registration, then 4 instalments, one every 2 years.",
+            "bn": "রেজিস্ট্রেশনের সময় দিতে হয়, এরপর ২ বছর পরপর ৪টি কিস্তি।"
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "microbus",
+              "cng",
+              "autorickshaw",
+              "cargo3w",
+              "taxi",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "trailer"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "gradeLater": "B",
+          "source": "https://brta.gov.bd/pages/office-citizen-charters/6922d8a2933eb65569df9729",
+          "note": {
+            "en": "Yearly. Check the date on your token.",
+            "bn": "প্রতি বছর। আপনার টোকেনের তারিখ মিলিয়ে নিন।"
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "tractor",
+              "construction",
+              "erickshaw",
+              "other"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper.",
+            "bn": "কাগজে লেখা তারিখটি দিন।"
+          }
+        }
+      ]
+    },
+    {
+      "id": "routepermit",
+      "names": {
+        "en": "Route permit",
+        "bn": "রুট পারমিট",
+        "hi": "रूट परमिट",
+        "ar": "تصريح المسار"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "bus",
+              "truck",
+              "tanker",
+              "pickup",
+              "van",
+              "microbus"
+            ],
+            "uses": [
+              "commercial",
+              "public"
+            ]
+          },
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://brta.gov.bd/pages/office-citizen-charters/6922d8a2933eb65569df9729",
+          "note": {
+            "en": "1 or 3 years, depending on the fee paid",
+            "bn": "দেওয়া ফি অনুযায়ী ১ বা ৩ বছর"
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "optional": true,
+          "status": "optional",
+          "grade": "B",
+          "source": "https://bmirror.net/?p=39198",
+          "note": {
+            "en": "Not required by law at present.",
+            "bn": "বর্তমানে আইনত বাধ্যতামূলক নয়।"
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper.",
+            "bn": "আপনার লাইসেন্সে লেখা তারিখটি দিন।"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "code": "SA",
+  "names": {
+    "en": "Saudi Arabia",
+    "ar": "المملكة العربية السعودية"
+  },
+  "currency": "SAR",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "ready",
+  "papers": [
+    {
+      "id": "inspection",
+      "names": {
+        "en": "Periodic inspection (Fahas)",
+        "ar": "الفحص الدوري"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 36,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://mvpi.com.sa/en/faqs",
+          "note": {
+            "en": "3 years after first licence, then every year."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "taxi"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 24,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://mvpi.com.sa/en/faqs",
+          "note": {
+            "en": "2 years, then every year."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "bus"
+            ],
+            "uses": [
+              "commercial",
+              "public"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 24,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://mvpi.com.sa/en/faqs",
+          "note": {
+            "en": "2 years, then every year."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker",
+              "trailer"
+            ]
+          },
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "clock": "registration",
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://mvpi.com.sa/en/faqs",
+          "note": {
+            "en": "Reports are valid one year. Tractor and trailer both attend."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "registration",
+      "names": {
+        "en": "Vehicle licence (Istimara)",
+        "ar": "رخصة السير (الاستمارة)"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "status": "in_force",
+          "grade": "C",
+          "source": "https://syarah.com/carsguide/renew-car-registration/",
+          "note": {
+            "en": "Often 3 years, but sources differ. Enter the date on your Istimara."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "ar": "التأمين",
+        "bn": "বীমা",
+        "hi": "बीमा"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "ar": "رخصة القيادة",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

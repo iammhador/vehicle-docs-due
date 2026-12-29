@@ -1,0 +1,149 @@
+{
+  "code": "ID",
+  "names": {
+    "en": "Indonesia",
+    "id": "Indonesia"
+  },
+  "currency": "IDR",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-30",
+  "status": "confirm",
+  "papers": [
+    {
+      "id": "kir",
+      "names": {
+        "en": "KIR periodic test",
+        "id": "Uji berkala (KIR)"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "bus",
+              "truck",
+              "tanker",
+              "pickup",
+              "trailer",
+              "van"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 6
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://jdih.surabaya.go.id/uploads/peraturan/perwali_1688.pdf",
+          "note": {
+            "en": "First test 1 year after the first STNK, then every 6 months."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv",
+              "taxi",
+              "microbus"
+            ],
+            "uses": [
+              "commercial",
+              "public"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 6
+            }
+          ],
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://jdih.surabaya.go.id/uploads/peraturan/perwali_1688.pdf",
+          "note": {
+            "en": "First test 1 year after the first STNK, then every 6 months."
+          }
+        }
+      ]
+    },
+    {
+      "id": "taxtoken",
+      "names": {
+        "en": "Vehicle tax",
+        "id": "Pajak kendaraan",
+        "bn": "গাড়ির কর",
+        "hi": "वाहन कर",
+        "ar": "ضريبة المركبة"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "registration",
+      "names": {
+        "en": "STNK and number plate",
+        "id": "STNK dan TNKB"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "id": "Asuransi",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "id": "Surat Izin Mengemudi (SIM)",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,217 @@
+package io.github.iammhador.vehicledocsdue.ui
+
+import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import android.os.SystemClock
+import androidx.compose.runtime.*
+import androidx.lifecycle.*
+import io.github.iammhador.vehicledocsdue.App
+import io.github.iammhador.vehicledocsdue.R
+import io.github.iammhador.vehicledocsdue.backup.*
+import io.github.iammhador.vehicledocsdue.data.*
+import io.github.iammhador.vehicledocsdue.domain.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import java.time.LocalDate
+
+/** Places in the app. Kept as text so Android can restore them after it closes the app. */
+object Go {
+    const val HOME = "home"; const val WALLET = "wallet"; const val FUEL = "fuel"; const val MORE = "more"
+    const val CHECK = "check"; const val BACKUP = "backup"; const val RESTORE = "restore"; const val ABOUT = "about"; const val RULES = "rules"
+    val TABS = listOf(HOME, WALLET, FUEL, MORE)
+    fun paper(id: String) = "paper/$id"
+    fun editPaper(id: String) = "edit/$id"
+    fun newPaper(owner: String, template: String? = null) = "new/$owner/${template ?: ""}"
+    fun renew(id: String) = "renew/$id"
+    fun photo(id: String) = "photo/$id"
+    fun vehicle(id: String?) = "vehicle/${id ?: ""}"
+    fun driver(id: String?) = "driver/${id ?: ""}"
+    fun fill(vehicle: String) = "fill/$vehicle"
+    fun service(vehicle: String, id: String?) = "service/$vehicle/${id ?: ""}"
+}
+
+sealed interface RestoreState {
+    data object Idle : RestoreState
+    data object Working : RestoreState
+    data class Ready(val preview: BackupPreview) : RestoreState
+    data class Failed(val message: Int) : RestoreState
+    data object Done : RestoreState
+}
+
+class AppViewModel(application: Application, private val saved: SavedStateHandle) : AndroidViewModel(application) {
+    val app = application as App
+    private val dao = app.db.dao()
+    val prefs = app.settings.flow
+
+    private val a = combine(dao.vehicles(), dao.drivers(), dao.papers(), dao.history()) { v, d, p, h -> Snapshot(v, d, p, h) }
+    private val b = combine(dao.attachments(), dao.services(), dao.serviceLog(), dao.fuel()) { x, s, l, f -> Snapshot(attachments = x, services = s, serviceLog = l, fuel = f) }
+    val data: StateFlow<Snapshot> = combine(a, b) { p, q ->
+        p.copy(attachments = q.attachments, services = q.services, serviceLog = q.serviceLog, fuel = q.fuel, loaded = true)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, Snapshot())
+
+    var today by mutableStateOf(LocalDate.now()); private set
+    var locked by mutableStateOf(prefs.value.appLock)
+    private var leftAt = 0L
+    var message by mutableStateOf<Int?>(null)
+    var busy by mutableStateOf(false); private set
+    var restore by mutableStateOf<RestoreState>(RestoreState.Idle)
+
+    // ---- Moving around ----
+    val stack = mutableStateListOf<String>().apply { addAll(saved.get<ArrayList<String>>("stack") ?: arrayListOf(Go.HOME)) }
+    var vehicleId by mutableStateOf(saved.get<String>("vehicle")); private set
+    private fun keep() { saved["stack"] = ArrayList(stack) }
+    fun open(place: String) { if (stack.last() != place) { stack.add(place); keep() } }
+    fun back() {
+        if (stack.last() == Go.RESTORE) {
+            if (restore is RestoreState.Working) return // leaving now would remove files that are still being used
+            restore = RestoreState.Idle; viewModelScope.launch(Dispatchers.IO) { app.backups.discard() }
+        }
+        if (stack.size > 1) { stack.removeAt(stack.lastIndex); keep() }
+    }
+    /** From a notification or the widget. */
+    fun openFrom(place: String?) { if (place != null && FROM.matches(place)) { tab(Go.HOME); if (place in Go.TABS) tab(place) else open(place)
+        // So that going back shows the vehicle this is about.
+        val (kind, id) = place.split("/") + ""
+        viewModelScope.launch {
+            val v = if (kind == "service") id else dao.papersNow().firstOrNull { it.id == id }?.ownerId
+            if (dao.vehiclesNow().any { it.id == v }) selectVehicle(v)
+        }
+    } }
+    fun tab(place: String) { stack.clear(); stack.add(Go.HOME); if (place != Go.HOME) stack.add(place); keep() }
+    fun selectVehicle(id: String?) { vehicleId = id; saved["vehicle"] = id }
+
+    fun opened() {
+        today = LocalDate.now()
+        if (prefs.value.appLock && leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > 30_000) locked = true
+        leftAt = 0
+        viewModelScope.launch(Dispatchers.Default) {
+            app.reminders.check()
+            // With no rows at all, something may be wrong with the data: leave the photos alone.
+            try { val ids = dao.attachmentIds().toSet(); if (ids.isNotEmpty() && !prefs.value.dataDamaged) app.vault.sweep(ids) } catch (e: Exception) { }
+        }
+    }
+    fun wentAway() { leftAt = SystemClock.elapsedRealtime() }
+
+    private var saving = false
+    /** For deletes and similar, where a repeat does no harm but a lost tap would. */
+    private fun always(then: () -> Unit = {}, work: suspend () -> Unit) { viewModelScope.launch { save(then, work) } }
+    private fun change(then: () -> Unit = {}, work: suspend () -> Unit) {
+        // A second quick tap must not save the same thing twice.
+        if (saving) return
+        saving = true
+        viewModelScope.launch { save(then, work); delay(350); saving = false }
+    }
+    private suspend fun save(then: () -> Unit, work: suspend () -> Unit) {
+        try {
+            withContext(Dispatchers.Default + NonCancellable) { work(); app.reminders.check(); app.backups.changed() }
+            then()
+        } catch (e: Exception) { if (e is CancellationException) throw e; message = R.string.error_save }
+    }
+
+    // ---- Vehicles and drivers ----
+    fun saveVehicle(v: Vehicle, papers: List<Paper> = emptyList(), then: () -> Unit = {}) = change(then) {
+        dao.save(v.copy(updatedAt = System.currentTimeMillis())); dao.savePapers(papers); app.reminders.markSeen(papers)
+        withContext(Dispatchers.Main) { selectVehicle(v.id) }
+    }
+    fun deleteVehicle(id: String, then: () -> Unit) = always(then) { val f = filesOf(id); dao.deleteVehicle(id); f.forEach(app.vault::delete) }
+    fun saveDriver(d: Driver, then: () -> Unit) = change(then) { dao.save(d.copy(updatedAt = System.currentTimeMillis())) }
+    fun deleteDriver(id: String, then: () -> Unit) = always(then) { val f = filesOf(id); dao.deleteDriver(id); f.forEach(app.vault::delete) }
+    private suspend fun filesOf(owner: String): List<String> { val p = dao.paperIdsOf(owner).toSet(); return dao.attachmentsNow().filter { it.paperId in p }.map { it.id } }
+
+    // ---- Papers ----
+    fun savePaper(p: Paper, then: () -> Unit = {}) = change(then) {
+        val old = dao.papersNow().firstOrNull { it.id == p.id }
+        dao.save(p.copy(updatedAt = System.currentTimeMillis()))
+        if (old?.expiry != p.expiry) app.reminders.markSeen(listOf(p))
+    }
+    fun deletePaper(id: String, then: () -> Unit) = always(then) {
+        val f = dao.attachmentsNow().filter { it.paperId == id }.map { it.id }; dao.deletePaper(id); f.forEach(app.vault::delete)
+    }
+    fun renew(p: Paper, start: LocalDate?, expiry: LocalDate?, cost: Long?, then: () -> Unit) = change(then) {
+        val now = System.currentTimeMillis()
+        val next = p.copy(start = start, expiry = expiry, cost = cost, finished = expiry == null, renewals = p.renewals + 1, updatedAt = now)
+        dao.renew(PaperHistory(paperId = p.id, start = p.start, expiry = p.expiry, cost = p.cost, renewedOn = LocalDate.now()), next)
+        app.reminders.markSeen(listOf(next))
+    }
+    fun addFile(paperId: String, uri: Uri, temp: java.io.File? = null) = viewModelScope.launch {
+        busy = true
+        try {
+            withContext(Dispatchers.IO + NonCancellable) {
+                val (mime, bytes) = app.vault.import(uri)
+                val a = Attachment(paperId = paperId, mime = mime, label = "")
+                app.vault.put(a.id, bytes); dao.save(a); app.backups.changed()
+            }
+        } catch (e: FileTooLargeException) { message = R.string.error_too_large }
+        catch (e: OutOfMemoryError) { message = R.string.error_too_large }
+        catch (e: Exception) { if (e is CancellationException) throw e; message = R.string.error_photo }
+        finally { temp?.delete(); busy = false }
+    }
+    fun deleteFile(id: String) = always { dao.deleteAttachment(id); app.vault.delete(id) }
+
+    // ---- Fuel and servicing ----
+    private suspend fun withOdometer(vehicleId: String, metres: Long?, date: LocalDate): Vehicle? {
+        val v = dao.vehiclesNow().firstOrNull { it.id == vehicleId } ?: return null
+        val newer = metres != null && (v.odometer == null || (metres > v.odometer && (v.odometerDate == null || date >= v.odometerDate)))
+        return if (newer) v.copy(odometer = metres, odometerDate = date, updatedAt = System.currentTimeMillis()) else null
+    }
+    fun saveFuel(f: FuelEntry, then: () -> Unit) = change(then) { dao.fill(f, withOdometer(f.vehicleId, f.odometer, f.date)) }
+    fun deleteFuel(id: String) = always {
+        val f = dao.fuelNow().firstOrNull { it.id == id }; dao.deleteFuel(id)
+        // A mistyped reading must not stay on the vehicle after its entry is gone.
+        val v = dao.vehiclesNow().firstOrNull { it.id == f?.vehicleId }
+        if (f?.odometer != null && v != null && v.odometer == f.odometer && v.odometerDate == f.date) {
+            val rest = dao.fuelNow().filter { it.vehicleId == v.id && it.odometer != null }.map { it.odometer!! to it.date } +
+                dao.servicesNow().filter { it.vehicleId == v.id && it.lastOdometer != null }.map { it.lastOdometer!! to it.lastDate }
+            val top = rest.maxByOrNull { it.first }
+            dao.save(v.copy(odometer = top?.first, odometerDate = top?.second, updatedAt = System.currentTimeMillis()))
+        }
+    }
+    fun saveService(s: ServiceJob, then: () -> Unit) = change(then) { dao.save(s.copy(updatedAt = System.currentTimeMillis())) }
+    fun deleteService(id: String, then: () -> Unit) = always(then) { dao.deleteService(id) }
+    fun serviceDone(s: ServiceJob, date: LocalDate, metres: Long?, cost: Long?, then: () -> Unit) = always(then) {
+        val now = System.currentTimeMillis()
+        dao.serviceDone(ServiceLog(serviceId = s.id, date = date, odometer = metres, cost = cost),
+            s.copy(lastDate = date, lastOdometer = metres ?: s.lastOdometer, updatedAt = now), withOdometer(s.vehicleId, metres, date))
+    }
+
+    // ---- Settings ----
+    fun settings(change: (Prefs) -> Prefs) { app.settings.update(change); viewModelScope.launch(Dispatchers.Default) { app.reminders.check() } }
+
+    // ---- Backup ----
+    private fun backupWork(work: () -> Int?) = viewModelScope.launch {
+        busy = true
+        try { withContext(Dispatchers.IO + NonCancellable) { work() }?.let { message = it } }
+        catch (e: Exception) { if (e is CancellationException) throw e; message = if (full(e)) R.string.error_storage else R.string.error_backup }
+        catch (e: OutOfMemoryError) { message = R.string.error_backup }
+        finally { busy = false }
+    }
+    private fun full(e: Exception) = e.message?.contains("ENOSPC") == true || e.cause?.message?.contains("ENOSPC") == true
+    fun saveBackup(uri: Uri, pw: String) = backupWork { result(app.backups.saveTo(uri, pw.toCharArray())) }
+    private fun result(missing: Int) = if (missing > 0) R.string.backup_missing else R.string.backup_saved
+    fun shareBackup(pw: String, start: (Intent) -> Unit) = viewModelScope.launch {
+        busy = true
+        try { val (i, missing) = withContext(Dispatchers.IO) { app.backups.shareIntent(pw.toCharArray()) }; if (missing > 0) message = R.string.backup_missing; start(i) }
+        catch (e: Exception) { if (e is CancellationException) throw e; message = R.string.error_backup } finally { busy = false }
+    }
+    fun setAuto(folder: Uri?, pw: String?) = backupWork { app.backups.setAuto(folder, pw?.toCharArray())?.let(::result) }
+    fun export(uri: Uri) = backupWork { if (app.backups.exportPlain(uri) > 0) R.string.export_missing else R.string.export_done }
+    fun openBackup(uri: Uri, pw: String) = viewModelScope.launch {
+        restore = RestoreState.Working
+        restore = try { RestoreState.Ready(withContext(Dispatchers.IO) { app.backups.open(uri, pw.toCharArray()) }) }
+        catch (e: WrongPasswordException) { RestoreState.Failed(R.string.error_password) }
+        catch (e: DamagedBackupException) { RestoreState.Failed(R.string.error_damaged) }
+        catch (e: NewerBackupException) { RestoreState.Failed(R.string.error_newer) }
+        catch (e: Exception) { if (e is CancellationException) throw e; RestoreState.Failed(if (full(e)) R.string.error_storage else R.string.error_open) }
+        catch (e: OutOfMemoryError) { RestoreState.Failed(R.string.error_open) }
+    }
+    fun applyBackup(replace: Boolean) = viewModelScope.launch {
+        restore = RestoreState.Working
+        restore = try {
+            withContext(Dispatchers.IO + NonCancellable) { app.backups.apply(replace); app.reminders.check() }
+            selectVehicle(null); RestoreState.Done
+        } catch (e: Exception) { if (e is CancellationException) throw e; RestoreState.Failed(R.string.error_open) }
+    }
+
+    private companion object { val FROM = "[0-9a-fA-F-]{36}".let { Regex("home|wallet|paper/$it|service/$it/$it") } }
+}

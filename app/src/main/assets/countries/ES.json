@@ -1,0 +1,261 @@
+{
+  "code": "ES",
+  "names": {
+    "en": "Spain",
+    "es": "España"
+  },
+  "currency": "EUR",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "ready",
+  "papers": [
+    {
+      "id": "itv",
+      "names": {
+        "en": "ITV inspection",
+        "es": "ITV"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "moped"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 36,
+          "later": [
+            {
+              "months": 24
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.boe.es/buscar/act.php?id=BOE-A-2017-12841",
+          "note": {
+            "en": "3 years, then every 2 years."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "autorickshaw",
+              "cargo3w"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 48,
+          "later": [
+            {
+              "months": 24
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.boe.es/buscar/act.php?id=BOE-A-2017-12841",
+          "note": {
+            "en": "4 years, then every 2 years."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 48,
+          "later": [
+            {
+              "untilAgeYears": 10,
+              "months": 24
+            },
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.boe.es/buscar/act.php?id=BOE-A-2017-12841",
+          "note": {
+            "en": "4 years, then every 2; yearly after 10 years."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "taxi",
+              "ambulance"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "untilAgeYears": 5,
+              "months": 12
+            },
+            {
+              "months": 6
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.boe.es/buscar/act.php?id=BOE-A-2017-12841",
+          "note": {
+            "en": "Yearly, every 6 months after 5 years."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "bus",
+              "schoolbus"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 12,
+          "later": [
+            {
+              "untilAgeYears": 5,
+              "months": 12
+            },
+            {
+              "months": 6
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.boe.es/buscar/act.php?id=BOE-A-2017-12841",
+          "note": {
+            "en": "Yearly, every 6 months after 5 years."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "van",
+              "pickup"
+            ]
+          },
+          "clock": "registration",
+          "firstMonths": 24,
+          "later": [
+            {
+              "untilAgeYears": 6,
+              "months": 24
+            },
+            {
+              "untilAgeYears": 10,
+              "months": 12
+            },
+            {
+              "months": 6
+            }
+          ],
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.boe.es/buscar/act.php?id=BOE-A-2017-12841",
+          "note": {
+            "en": "Goods up to 3.5 t."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "truck",
+              "tanker",
+              "trailer",
+              "tractor",
+              "construction"
+            ]
+          },
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.boe.es/buscar/act.php?id=BOE-A-2017-12841",
+          "note": {
+            "en": "Depends on weight, type or speed. Enter the date on your ITV paper."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "es": "Seguro",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "es": "Permiso de conducir",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}

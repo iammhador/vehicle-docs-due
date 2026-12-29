@@ -1,0 +1,145 @@
+{
+  "code": "KE",
+  "names": {
+    "en": "Kenya",
+    "sw": "Kenya"
+  },
+  "currency": "KES",
+  "distance": "km",
+  "volume": "l",
+  "checked": "2026-12-29",
+  "status": "none",
+  "papers": [
+    {
+      "id": "inspection",
+      "names": {
+        "en": "Vehicle inspection",
+        "sw": "Ukaguzi wa gari",
+        "bn": "গাড়ির পরীক্ষা",
+        "hi": "वाहन जाँच",
+        "ar": "فحص المركبة"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "car",
+              "suv"
+            ],
+            "uses": [
+              "private"
+            ]
+          },
+          "optional": true,
+          "status": "suspended",
+          "grade": "B",
+          "source": "https://the-star.co.ke/news/2026-07-01-court-suspends-mandatory-private-vehicle-inspections",
+          "note": {
+            "en": "Court suspended private vehicle inspection on 1 July 2026. Check the latest news."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "motorcycle",
+              "scooter",
+              "moped",
+              "cng",
+              "autorickshaw",
+              "erickshaw",
+              "cargo3w",
+              "car",
+              "suv",
+              "taxi",
+              "microbus",
+              "van",
+              "pickup",
+              "ambulance",
+              "bus",
+              "schoolbus",
+              "truck",
+              "tanker",
+              "motorhome",
+              "tractor",
+              "construction",
+              "other"
+            ]
+          },
+          "status": "in_force",
+          "grade": "B",
+          "source": "https://www.kenyans.co.ke/news/124577-ntsa-releases-tougher-inspection-rules-fees-vehicles-including-private-cars",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "psvlicence",
+      "names": {
+        "en": "PSV licence"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "when": {
+            "vehicles": [
+              "taxi",
+              "bus",
+              "schoolbus",
+              "microbus",
+              "van"
+            ],
+            "uses": [
+              "commercial",
+              "public"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "names": {
+        "en": "Insurance",
+        "sw": "Bima",
+        "bn": "বীমা",
+        "hi": "बीमा",
+        "ar": "التأمين"
+      },
+      "owner": "vehicle",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    },
+    {
+      "id": "licence",
+      "names": {
+        "en": "Driving licence",
+        "sw": "Leseni ya udereva",
+        "bn": "ড্রাইভিং লাইসেন্স",
+        "hi": "ड्राइविंग लाइसेंस",
+        "ar": "رخصة القيادة"
+      },
+      "owner": "driver",
+      "rules": [
+        {
+          "grade": "C",
+          "note": {
+            "en": "Enter the date printed on your paper."
+          }
+        }
+      ]
+    }
+  ]
+}
