@@ -85,10 +85,15 @@ class Vault(private val context: Context) {
         File(context.cacheDir, "shared").listFiles()?.filter { it.lastModified() < old }?.forEach { it.delete() }
     }
 
-    private fun writeSafely(f: File, b: ByteArray) {
+    /** Takes over a file that is already encrypted, from a backup. */
+    fun putSealed(id: String, from: File) = writeSafely(file(id)) { o -> from.inputStream().use { it.copyTo(o) } }
+
+    private fun writeSafely(f: File, b: ByteArray) = writeSafely(f) { it.write(b) }
+    /** The old file stays whole until the new one is complete, also when Android stops the app half way. */
+    private fun writeSafely(f: File, write: (java.io.OutputStream) -> Unit) {
         val t = File(f.parentFile, f.name + ".tmp")
         try {
-            t.outputStream().use { it.write(b); it.fd.sync() }
+            t.outputStream().use { write(it); it.fd.sync() }
             if (!t.renameTo(f)) throw java.io.IOException("rename failed")
         } catch (e: Exception) { t.delete(); throw e } // on a full phone a half-written file must not take more room
     }

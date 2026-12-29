@@ -191,6 +191,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         finally { busy = false }
     }
     private fun full(e: Exception) = generateSequence<Throwable>(e) { it.cause }.take(5).any { it is android.database.sqlite.SQLiteFullException || it.message?.contains("ENOSPC") == true }
+    /** Android closed the app while the file picker was open, so the password is gone. */
+    fun backupLost(uri: Uri) = backupWork { app.backups.removeEmpty(uri); R.string.error_backup }
     fun saveBackup(uri: Uri, pw: String) = backupWork { result(app.backups.saveTo(uri, pw.toCharArray())) }
     private fun result(missing: Int) = if (missing > 0) R.string.backup_missing else R.string.backup_saved
     fun shareBackup(pw: String, start: (Intent) -> Unit) = viewModelScope.launch {

@@ -45,7 +45,8 @@ class Backups(private val app: App) {
         val out = File.createTempFile("new", ".vddbackup", work)
         var missing = 0; var written = 0; var expected = 0
         try {
-            ZipOutputStream(BackupCrypto.encrypting(out.outputStream().buffered(), password)).use { z ->
+            val locked = BackupCrypto.encrypting(out.outputStream().buffered(), password)
+            ZipOutputStream(locked).use { z ->
                 val json = dump(); expected = json.getJSONObject("tables").getJSONArray("papers").length()
                 z.putNextEntry(ZipEntry(DATA)); z.write(json.toString().toByteArray()); z.closeEntry()
                 val rows = json.getJSONObject("tables").getJSONArray("attachments")
@@ -56,7 +57,7 @@ class Backups(private val app: App) {
                     z.putNextEntry(ZipEntry("files/$id")); z.write(bytes); z.closeEntry(); written++
                 }
             }
-            BackupCrypto.decrypting(out.inputStream().buffered(), password).use { s ->
+            BackupCrypto.checking(out.inputStream().buffered(), locked).use { s ->
                 var papers = -1; var photos = 0
                 ZipInputStream(s).let { z ->
                     while (true) {
@@ -74,13 +75,14 @@ class Backups(private val app: App) {
 
     /** Returns how many photos could not be read. */
     fun saveTo(uri: Uri, password: CharArray): Int {
-        val made = make(password); val f = made.file
+        val made = make(password); val f = made.file; var opened = false
         try {
             try {
-                app.contentResolver.openOutputStream(uri, "wt")!!.use { o -> f.inputStream().use { if (it.copyTo(o) != f.length()) throw IOException("short copy") } }
+                app.contentResolver.openOutputStream(uri, "wt")!!.also { opened = true }.use { o -> f.inputStream().use { if (it.copyTo(o) != f.length()) throw IOException("short copy") } }
             } catch (e: Exception) {
                 // Do not leave a half-written file that looks like a good backup.
-                try { DocumentsContract.deleteDocument(app.contentResolver, uri) } catch (x: Exception) { }
+                // If it was never opened, it may be an older, good backup: leave it.
+                if (opened) remove(uri) else removeEmpty(uri)
                 throw e
             }
             saved(made.missing); return made.missing
@@ -142,9 +144,8 @@ class Backups(private val app: App) {
         if ((File(restoreDir, "files").list()?.size ?: 0) != unpacked) throw IOException("files are gone")
         // Photos first: an unused photo does no harm, a missing one does.
         File(restoreDir, "files").listFiles()?.forEach { f ->
-            val to = app.vault.file(f.name)
             // After a lost key the old file is still there, but nobody can open it.
-            if (replace || app.vault.get(f.name) == null) f.copyTo(to, overwrite = true)
+            if (replace || app.vault.get(f.name) == null) app.vault.putSealed(f.name, f)
         }
         app.db.runInTransaction {
             val db = app.db.openHelper.writableDatabase
@@ -198,18 +199,25 @@ class Backups(private val app: App) {
     }
 
     /** Open files for people who want to leave the app: one CSV per table, plus the photos. Not encrypted. */
-    fun exportPlain(uri: Uri): Int = try { writePlain(uri) } catch (e: Exception) {
+    fun exportPlain(uri: Uri): Int {
+        var opened = false
         // Half an export looks like a whole one, and it is not encrypted.
-        try { DocumentsContract.deleteDocument(app.contentResolver, uri) } catch (x: Exception) { }
-        throw e
+        return try { writePlain(uri) { opened = true } } catch (e: Exception) { if (opened) remove(uri) else removeEmpty(uri); throw e }
     }
 
-    private fun writePlain(uri: Uri): Int {
+    private fun remove(uri: Uri) { try { DocumentsContract.deleteDocument(app.contentResolver, uri) } catch (e: Exception) { } }
+    /** The file picker makes an empty file first. Anything with contents was there before and stays. */
+    fun removeEmpty(uri: Uri) {
+        val size = try { app.contentResolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_SIZE), null, null, null)?.use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null } } catch (e: Exception) { null }
+        if (size == 0L) remove(uri)
+    }
+
+    private fun writePlain(uri: Uri, opened: () -> Unit): Int {
         var missing = 0
         val d = dump().getJSONObject("tables")
         val metres = setOf("odometer", "lastOdometer", "everyMetres")
         val dates = setOf("registered", "odometerDate", "start", "expiry", "renewedOn", "lastDate", "date")
-        ZipOutputStream(app.contentResolver.openOutputStream(uri, "wt")!!.buffered()).use { z ->
+        ZipOutputStream(app.contentResolver.openOutputStream(uri, "wt")!!.also { opened() }.buffered()).use { z ->
             for (t in AppDatabase.BACKUP_TABLES) {
                 val rows = d.getJSONArray(t)
                 val columns = app.db.query("PRAGMA table_info(`$t`)", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(1)) } }
@@ -275,9 +283,10 @@ class Backups(private val app: App) {
                 while (c.moveToNext()) c.getString(1)?.takeIf { it.startsWith(mark) && it.removePrefix(mark).startsWith(PART) == part }?.let { mine += it to c.getString(0) }
             }
             // Copies with missing photos are counted apart, so they never push out a complete one.
-            val old = toDelete(mine.map { it.first }, java.time.LocalDate.now()).toSet() - name // never the one just made, also after a wrong clock
+            val old = toDelete(mine.map { it.first }, java.time.LocalDate.now()).toSet()
+            val fresh = DocumentsContract.getDocumentId(doc) // never remove the one just made, also after a wrong clock
             // A folder that refuses a delete does not make the new backup a bad one.
-            mine.filter { it.first in old }.forEach { try { DocumentsContract.deleteDocument(r, DocumentsContract.buildDocumentUriUsingTree(tree, it.second)) } catch (e: Exception) { } }
+            mine.filter { it.first in old && it.second != fresh }.forEach { try { DocumentsContract.deleteDocument(r, DocumentsContract.buildDocumentUriUsingTree(tree, it.second)) } catch (e: Exception) { } }
             saved(made.missing); return made.missing
         } finally { f.delete() }
     }

@@ -142,7 +142,7 @@ fun BackupScreen(vm: AppViewModel) {
     // Kept in memory only. If Android closes the app meanwhile, the person is asked again.
     var pw by remember { mutableStateOf<String?>(null) }
     var plain by remember { mutableStateOf(false) }; var auto by rememberSaveable { mutableStateOf(false) }
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { u -> val x = pw; pw = null; if (u != null) { if (x != null) vm.saveBackup(u, x) else vm.message = R.string.error_backup } }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { u -> val x = pw; pw = null; if (u != null) { if (x != null) vm.saveBackup(u, x) else vm.backupLost(u) } }
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { u -> val x = pw; pw = null; if (u != null) { if (x != null) vm.setAuto(u, x) else vm.message = R.string.error_backup } }
     val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { it?.let(vm::export) }
     fun <T> androidx.activity.result.ActivityResultLauncher<T>.go(x: T) = try { launch(x) } catch (e: ActivityNotFoundException) { vm.message = R.string.error_no_app }

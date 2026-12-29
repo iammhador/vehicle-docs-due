@@ -42,6 +42,15 @@ class BackupCryptoTest {
             try { open(b.copyOf(cut)); fail("cut at $cut passed") } catch (e: DamagedBackupException) { }
         }
     }
+    /** The check after writing reuses the key. It must still see any damage, also in the salt and the rounds. */
+    @Test fun theQuickCheckNoticesEveryChange() {
+        val data = Random(3).nextBytes(500); val o = ByteArrayOutputStream(); val w = BackupCrypto.encrypting(o, pw.toCharArray(), 1000); w.use { it.write(data) }
+        val b = o.toByteArray(); assertArrayEquals(data, BackupCrypto.checking(b.inputStream(), w).use { it.readBytes() })
+        for (i in b.indices) {
+            val bad = b.copyOf().also { it[i] = (it[i].toInt() xor 1).toByte() }
+            try { BackupCrypto.checking(bad.inputStream(), w).use { it.readBytes() }; fail("change at $i passed") } catch (e: Exception) { }
+        }
+    }
     @Test fun changedByteIsNoticed() {
         val b = lock(Random(2).nextBytes(100_000)); b[b.size - 30] = (b[b.size - 30] + 1).toByte()
         try { open(b); fail() } catch (e: DamagedBackupException) { }

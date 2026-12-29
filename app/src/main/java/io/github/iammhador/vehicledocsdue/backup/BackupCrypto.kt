@@ -44,7 +44,12 @@ object BackupCrypto {
         return Encryptor(DataOutputStream(out), key(password, salt, rounds), prefix, header)
     }
 
-    fun decrypting(input: InputStream, password: CharArray): InputStream {
+    /** Reads back what [written] made, without the slow step from password to key. The header is still authenticated. */
+    fun checking(input: InputStream, written: OutputStream): InputStream = open(input) { _, _ -> (written as Encryptor).key }
+
+    fun decrypting(input: InputStream, password: CharArray): InputStream = open(input) { salt, rounds -> key(password, salt, rounds) }
+
+    private fun open(input: InputStream, key: (ByteArray, Int) -> SecretKeySpec): InputStream {
         val d = DataInputStream(input)
         val header = ByteArray(4 + 1 + 4 + 16 + 7)
         try { d.readFully(header) } catch (e: EOFException) { throw DamagedBackupException("short header") }
@@ -54,7 +59,7 @@ object BackupCrypto {
         if (rounds !in 1..MAX_ROUNDS) throw DamagedBackupException("rounds")
         val salt = header.copyOfRange(9, 25)
         val prefix = header.copyOfRange(25, 32)
-        val dec = Decryptor(d, key(password, salt, rounds), prefix, header)
+        val dec = Decryptor(d, key(salt, rounds), prefix, header)
         dec.checkPassword()
         return dec
     }
