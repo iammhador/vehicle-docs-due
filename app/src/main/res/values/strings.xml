@@ -78,11 +78,13 @@
     <string name="delete">Delete</string>
     <string name="delete_driver">Delete driver</string>
     <string name="delete_driver_detail">This also deletes the driver\'s papers and photos. It cannot be undone.</string>
+    <string name="delete_entry">Delete this entry</string>
     <string name="delete_file">Delete this file</string>
     <string name="delete_file_detail">It will be removed from the app. This cannot be undone.</string>
     <string name="delete_paper">Delete this paper</string>
     <string name="delete_paper_detail">This also deletes its photos and history. It cannot be undone.</string>
     <string name="delete_service">Delete this service</string>
+    <string name="delete_service_detail">This also deletes its history. It cannot be undone.</string>
     <string name="delete_vehicle">Delete vehicle</string>
     <string name="delete_vehicle_detail">This also deletes its papers, photos, servicing and fuel. It cannot be undone.</string>
     <string name="distance">Distance</string>
@@ -163,7 +165,7 @@
     <string name="made_on">Made on</string>
     <string name="mark_renewed">Mark as renewed</string>
     <string name="merge">Add to what is here</string>
-    <string name="merge_detail">Nothing is deleted. If something is in both places, the newer one is kept. Things you deleted after the backup come back.</string>
+    <string name="merge_detail">Nothing is deleted. If something is in both places, the newer one is kept. Things you deleted after the backup come back. To undo this, you would have to delete the added things one by one.</string>
     <string name="months">Months</string>
     <string name="more_details">More details</string>
     <string name="more_types">More types</string>
@@ -338,6 +340,7 @@
     <string name="unit_kg">kg</string>
     <string name="unit_km">km</string>
     <string name="unit_kwh">kWh</string>
+    <string name="undo">Undo</string>
     <string name="unit_l">L</string>
     <string name="unit_l_long">Litres</string>
     <string name="unit_m3">m³</string>

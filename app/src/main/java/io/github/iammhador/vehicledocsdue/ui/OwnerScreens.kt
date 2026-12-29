@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
@@ -38,6 +39,9 @@ fun usualUse(type: String) = if (type in setOf("taxi", "bus", "schoolbus", "truc
 fun usualFuel(type: String) = when (type) {
     "cng", "autorickshaw" -> "cng"; "bus", "schoolbus", "truck", "tanker", "tractor", "construction" -> "diesel"; "ebike", "erickshaw" -> "electric"; else -> "petrol"
 }
+
+/** "Bus" or "Bus 2": given by [freeName], not typed by a person. */
+fun isAutoName(name: String, typeName: String) = name == typeName || (name.startsWith("$typeName ") && name.drop(typeName.length + 1).toIntOrNull() != null)
 
 /** Two vehicles never get the same automatic name. Not the plate: reminders show the name, also on a locked phone. */
 fun freeName(typed: String, typeName: String, others: List<Vehicle>): String {
@@ -183,7 +187,7 @@ fun VehicleScreen(vm: AppViewModel, id: String?) {
     var year by rememberSaveable { mutableStateOf(old?.manufactureYear?.toString().orEmpty()) }; var colour by rememberSaveable { mutableIntStateOf(old?.colour ?: data.vehicles.size) }
     val shownOdo = old?.odometer?.let { say.plain(Units.fromMetres(it, prefs.distance), 0) }.orEmpty(); val odoField = rememberSaveable { mutableStateOf(shownOdo) }; var odo by odoField; Follow(shownOdo, odoField)
     var pick by rememberSaveable { mutableStateOf("") }; var remove by remember { mutableStateOf(false) }
-    if (remove) Confirm(stringResource(R.string.delete_vehicle), stringResource(R.string.delete_vehicle_detail), stringResource(R.string.delete), { remove = false }) { vm.deleteVehicle(id!!) { vm.pick(Go.HOME) } }
+    if (remove) Confirm(stringResource(R.string.delete_vehicle), stringResource(R.string.delete_vehicle_detail), stringResource(R.string.delete), { remove = false }, what = old?.label + data.papersOf(id!!).size.let { if (it > 0) " · " + pluralStringResource(R.plurals.papers_count, it, it) else "" }) { vm.deleteVehicle(id!!) { vm.pick(Go.HOME) } }
     val y = if (year.isBlank()) null else Units.parse(year)?.toInt()
     val yearBad = year.isNotBlank() && (y == null || y !in 1900..vm.today.year + 1)
     // The field shows whole numbers. If it was not touched, the exact reading and its date stay.
@@ -196,7 +200,13 @@ fun VehicleScreen(vm: AppViewModel, id: String?) {
                 odometer = metres, odometerDate = if (metres != old?.odometer) vm.today else old?.odometerDate)) { vm.back() }
         }
     }, form = listOf(type, use, fuel, nick, plate, code, region, reg, year, colour, odo)) {
-        val pickType: (VehicleType) -> Unit = { if (old == null) { use = usualUse(it.key); fuel = usualFuel(it.key) }; type = it.key; pick = "" }
+        val pickType: (VehicleType) -> Unit = {
+            // What was filled in only because of the old type changes with it. What the person chose stays.
+            if (old == null || use == usualUse(type)) use = usualUse(it.key)
+            if (old == null || fuel == usualFuel(type)) fuel = usualFuel(it.key)
+            if (old != null && it.key != type && isAutoName(nick, typeName)) nick = ""
+            type = it.key; pick = ""
+        }
         when (pick) {
             "type" -> AlertDialog({ pick = "" }, confirmButton = {}, dismissButton = { TextButton({ pick = "" }) { Text(stringResource(R.string.cancel)) } }, text = { Column(Modifier.verticalScroll(rememberScrollState())) { TypeGrid(VehicleType.of(type), pickType) } })
             "use" -> PickDialog(stringResource(R.string.used_for), VehicleUse.entries.map { it.key to stringResource(useNames.getValue(it)) }, false, { pick = "" }) { use = it }
@@ -229,7 +239,7 @@ fun DriverScreen(vm: AppViewModel, id: String?) {
     val fresh = rememberSaveable { newId() }
     var name by rememberSaveable { mutableStateOf(old?.name.orEmpty()) }; var notes by rememberSaveable { mutableStateOf(old?.notes.orEmpty()) }
     var code by rememberSaveable { mutableStateOf(old?.country ?: prefs.country) }; var remove by remember { mutableStateOf(false) }
-    if (remove) Confirm(stringResource(R.string.delete_driver), stringResource(R.string.delete_driver_detail), stringResource(R.string.delete), { remove = false }) { vm.deleteDriver(id!!) {} }
+    if (remove) Confirm(stringResource(R.string.delete_driver), stringResource(R.string.delete_driver_detail), stringResource(R.string.delete), { remove = false }, what = old?.name + data.papersOf(id!!).size.let { if (it > 0) " · " + pluralStringResource(R.plurals.papers_count, it, it) else "" }) { vm.deleteDriver(id!!) {} }
     val changed = old == null || name.trim() != old.name || notes.trim() != old.notes || code != old.country
     Page(old?.name ?: stringResource(R.string.add_driver), vm::back, bottom = { if (changed) MainButton(stringResource(R.string.save), enabled = name.isNotBlank()) { vm.saveDriver((old ?: Driver(id = fresh, name = name, country = code)).copy(name = name.trim(), notes = notes.trim(), country = code)) { vm.back(); if (old == null) vm.open(Go.driver(fresh)) } } }, form = listOf(name, notes, code)) {
         if (old != null) {

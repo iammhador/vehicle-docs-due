@@ -57,6 +57,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     private var leftAt = 0L
     var message by mutableStateOf<Int?>(null)
     var busy by mutableStateOf(false); private set
+    /** Takes back what [message] is about, while the message is on the screen. */
+    var undo by mutableStateOf<(() -> Unit)?>(null)
+    /** The paper as it was before the last renewal, and its new line in the history. */
+    var beforeRenewal by mutableStateOf<Pair<Paper, String>?>(null); private set
     var restore by mutableStateOf<RestoreState>(RestoreState.Idle)
 
     /** After a renewal: the page of this paper opens the photo choice at once. */
@@ -91,9 +95,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (stack.size > 1) { stack.removeAt(stack.lastIndex); keep() }
     }
     /** From a notification or the widget. */
-    /** After a renewal: someone who works through the list of papers goes straight back to it. */
-    fun renewed(id: String) { back(); if (stack.last() == Go.paper(id) && stack.getOrNull(stack.size - 2) == Go.WALLET) back() }
     fun openFrom(place: String?) { if (place != null && prefs.value.onboarded && FROM.matches(place)) {
+        if (place == Go.WALLET) showAll++
         // A form may be half filled in: put the new page on top, so that going back returns to the form.
         if (stack.any(::isForm)) open(place) else { tab(Go.HOME); if (place in Go.TABS) tab(place) else open(place) }
         // So that going back shows the vehicle this is about.
@@ -103,6 +106,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             if (dao.vehiclesNow().any { it.id == v }) selectVehicle(v)
         }
     } }
+    /** After a renewal: someone who works through the list of papers goes straight back to it. */
+    fun renewed(id: String) { back(); if (stack.last() == Go.paper(id) && stack.getOrNull(stack.size - 2) == Go.WALLET) back() }
+    /** Raised when Papers must show everything: an old filter or search must not hide what a reminder is about. */
+    var showAll by mutableIntStateOf(0); private set
+    fun allPapers() { showAll++; pick(Go.WALLET) }
     fun tab(place: String) { secrets.clear(); stack.clear(); stack.add(Go.HOME); if (place != Go.HOME) stack.add(place); keep() }
     fun selectVehicle(id: String?) { vehicleId = id; saved["vehicle"] = id }
 
@@ -163,9 +171,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun renew(p: Paper, start: LocalDate?, expiry: LocalDate?, cost: Long?, then: () -> Unit) = change(then) {
         val now = System.currentTimeMillis()
         val next = p.copy(start = start, expiry = expiry, cost = cost, finished = expiry == null, renewals = p.renewals + 1, updatedAt = now)
-        dao.renew(PaperHistory(paperId = p.id, start = p.start, expiry = p.expiry, cost = p.cost, renewedOn = LocalDate.now()), next)
-        app.reminders.markSeen(listOf(next))
+        val line = PaperHistory(paperId = p.id, start = p.start, expiry = p.expiry, cost = p.cost, renewedOn = LocalDate.now())
+        dao.renew(line, next)
+        app.reminders.markSeen(listOf(next)); beforeRenewal = p to line.id
     }
+    fun undoRenewal(then: () -> Unit) { val (p, line) = beforeRenewal ?: return
+        change(then) { dao.undoRenew(line, p.copy(updatedAt = System.currentTimeMillis())); beforeRenewal = null } }
     fun addFile(paperId: String, uri: Uri, temp: java.io.File? = null) = viewModelScope.launch {
         busy = true
         try {
@@ -221,9 +232,19 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
     fun serviceDone(s: ServiceJob, date: LocalDate, metres: Long?, cost: Long?, then: () -> Unit) = always(then) {
         val now = System.currentTimeMillis()
-        val far = metres ?: dao.vehiclesNow().firstOrNull { it.id == s.vehicleId }?.odometer // left empty: count on from the last known reading
-        quietly(s.id) { dao.serviceDone(ServiceLog(serviceId = s.id, date = date, odometer = metres, cost = cost),
-            s.copy(lastDate = date, lastOdometer = far ?: s.lastOdometer, updatedAt = now), withOdometer(s.vehicleId, metres, date)) }
+        val was = dao.vehiclesNow().firstOrNull { it.id == s.vehicleId }
+        val far = metres ?: was?.odometer // left empty: count on from the last known reading
+        val line = ServiceLog(serviceId = s.id, date = date, odometer = metres, cost = cost); val v = withOdometer(s.vehicleId, metres, date)
+        quietly(s.id) { dao.serviceDone(line, s.copy(lastDate = date, lastOdometer = far ?: s.lastOdometer, updatedAt = now), v) }
+        withContext(Dispatchers.Main) {
+            undo = { always {
+                val t = System.currentTimeMillis()
+                // The vehicle only goes back if nothing else has changed it since.
+                val same = v != null && dao.vehiclesNow().firstOrNull { it.id == v.id }?.updatedAt == v.updatedAt
+                dao.undoService(line.id, s.copy(updatedAt = t), if (same) was?.copy(updatedAt = t) else null)
+            } }
+            message = R.string.service_done
+        }
     }
 
     // ---- Settings ----

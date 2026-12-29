@@ -76,11 +76,13 @@
     <string name="delete">हटाएं</string>
     <string name="delete_driver">ड्राइवर हटाएं</string>
     <string name="delete_driver_detail">इससे ड्राइवर के कागज़ और फ़ोटो भी हट जाएंगे। इन्हें वापस नहीं लाया जा सकता।</string>
+    <string name="delete_entry">यह एंट्री हटाएं</string>
     <string name="delete_file">यह फ़ाइल हटाएं</string>
     <string name="delete_file_detail">यह ऐप से हट जाएगी। इसे वापस नहीं लाया जा सकता।</string>
     <string name="delete_paper">यह कागज़ हटाएं</string>
     <string name="delete_paper_detail">इससे इसकी फ़ोटो और पुराना रिकॉर्ड भी हट जाएगा। इसे वापस नहीं लाया जा सकता।</string>
     <string name="delete_service">यह सर्विस हटाएं</string>
+    <string name="delete_service_detail">इससे इसका पुराना रिकॉर्ड भी हट जाएगा। इसे वापस नहीं लाया जा सकता।</string>
     <string name="delete_vehicle">गाड़ी हटाएं</string>
     <string name="delete_vehicle_detail">इससे गाड़ी के कागज़, फ़ोटो, सर्विस और ईंधन का रिकॉर्ड भी हट जाएगा। इसे वापस नहीं लाया जा सकता।</string>
     <string name="distance">दूरी</string>
@@ -161,7 +163,7 @@
     <string name="made_on">बनाने की तारीख</string>
     <string name="mark_renewed">रिन्यू हो गया</string>
     <string name="merge">मौजूदा जानकारी में जोड़ें</string>
-    <string name="merge_detail">कुछ भी नहीं हटेगा। कोई चीज़ दोनों जगह हो, तो नई वाली रहेगी। बैकअप के बाद हटाई गई चीज़ें वापस आ जाएंगी।</string>
+    <string name="merge_detail">कुछ भी नहीं हटेगा। कोई चीज़ दोनों जगह हो, तो नई वाली रहेगी। बैकअप के बाद हटाई गई चीज़ें वापस आ जाएंगी। इसे वापस करने के लिए जोड़ी गई चीज़ें एक-एक करके हटानी होंगी।</string>
     <string name="months">महीने</string>
     <string name="more_details">और जानकारी</string>
     <string name="more_types">और गाड़ियां</string>
@@ -336,6 +338,7 @@
     <string name="unit_kg">किलो</string>
     <string name="unit_km">किमी</string>
     <string name="unit_kwh">kWh</string>
+    <string name="undo">वापस लें</string>
     <string name="unit_l">लीटर</string>
     <string name="unit_l_long">लीटर</string>
     <string name="unit_m3">m³</string>

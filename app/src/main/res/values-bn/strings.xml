@@ -76,11 +76,13 @@
     <string name="delete">মুছুন</string>
     <string name="delete_driver">ড্রাইভার মুছুন</string>
     <string name="delete_driver_detail">ড্রাইভারের কাগজ ও ছবিও মুছে যাবে। এটি আর ফেরানো যাবে না।</string>
+    <string name="delete_entry">এই হিসাবটি মুছুন</string>
     <string name="delete_file">এই ফাইলটি মুছুন</string>
     <string name="delete_file_detail">ফাইলটি অ্যাপ থেকে মুছে যাবে। এটি আর ফেরানো যাবে না।</string>
     <string name="delete_paper">এই কাগজটি মুছুন</string>
     <string name="delete_paper_detail">এর ছবি ও আগের হিসাবও মুছে যাবে। এটি আর ফেরানো যাবে না।</string>
     <string name="delete_service">এই সার্ভিসটি মুছুন</string>
+    <string name="delete_service_detail">এর আগের হিসাবও মুছে যাবে। এটি আর ফেরানো যাবে না।</string>
     <string name="delete_vehicle">গাড়ি মুছুন</string>
     <string name="delete_vehicle_detail">এর কাগজ, ছবি, সার্ভিস ও জ্বালানির হিসাবও মুছে যাবে। এটি আর ফেরানো যাবে না।</string>
     <string name="distance">দূরত্ব</string>
@@ -161,7 +163,7 @@
     <string name="made_on">তৈরির তারিখ</string>
     <string name="mark_renewed">নবায়ন হয়েছে</string>
     <string name="merge">এখানকার সাথে যোগ করুন</string>
-    <string name="merge_detail">কিছুই মুছবে না। একই জিনিস দুই জায়গায় থাকলে নতুনটি থাকবে। ব্যাকআপের পরে যা মুছেছেন, তা ফিরে আসবে।</string>
+    <string name="merge_detail">কিছুই মুছবে না। একই জিনিস দুই জায়গায় থাকলে নতুনটি থাকবে। ব্যাকআপের পরে যা মুছেছেন, তা ফিরে আসবে। ফেরাতে চাইলে যোগ হওয়া জিনিসগুলো একটি একটি করে মুছতে হবে।</string>
     <string name="months">মাস</string>
     <string name="more_details">আরও তথ্য</string>
     <string name="more_types">আরও ধরন</string>
@@ -336,6 +338,7 @@
     <string name="unit_kg">কেজি</string>
     <string name="unit_km">কিমি</string>
     <string name="unit_kwh">kWh</string>
+    <string name="undo">ফিরিয়ে নিন</string>
     <string name="unit_l">লিটার</string>
     <string name="unit_l_long">লিটার</string>
     <string name="unit_m3">ঘনমিটার</string>

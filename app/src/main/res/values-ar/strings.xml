@@ -76,11 +76,13 @@
     <string name="delete">احذف</string>
     <string name="delete_driver">احذف السائق</string>
     <string name="delete_driver_detail">سيحذف هذا أيضًا وثائق السائق وصوره. لا يمكن التراجع عن ذلك.</string>
+    <string name="delete_entry">احذف هذا الإدخال</string>
     <string name="delete_file">احذف هذا الملف</string>
     <string name="delete_file_detail">سيُحذف الملف من التطبيق. لا يمكن التراجع عن ذلك.</string>
     <string name="delete_paper">احذف هذه الوثيقة</string>
     <string name="delete_paper_detail">سيحذف هذا أيضًا صورها وسجلها السابق. لا يمكن التراجع عن ذلك.</string>
     <string name="delete_service">احذف هذه الصيانة</string>
+    <string name="delete_service_detail">سيحذف هذا أيضًا سجلها السابق. لا يمكن التراجع عن ذلك.</string>
     <string name="delete_vehicle">احذف المركبة</string>
     <string name="delete_vehicle_detail">سيحذف هذا أيضًا وثائقها وصورها وسجل الصيانة والوقود. لا يمكن التراجع عن ذلك.</string>
     <string name="distance">المسافة</string>
@@ -161,7 +163,7 @@
     <string name="made_on">تاريخ الإنشاء</string>
     <string name="mark_renewed">تم التجديد</string>
     <string name="merge">أضف إلى الموجود هنا</string>
-    <string name="merge_detail">لن يُحذف شيء. إذا وُجد الشيء نفسه في المكانين، فسيبقى الأحدث. سيعود ما حذفته بعد النسخ الاحتياطي.</string>
+    <string name="merge_detail">لن يُحذف شيء. إذا وُجد الشيء نفسه في المكانين، فسيبقى الأحدث. سيعود ما حذفته بعد النسخ الاحتياطي. للتراجع، ستحتاج إلى حذف ما أُضيف واحدًا تلو الآخر.</string>
     <string name="months">الأشهر</string>
     <string name="more_details">تفاصيل أكثر</string>
     <string name="more_types">أنواع أخرى</string>
@@ -336,6 +338,7 @@
     <string name="unit_kg">كغ</string>
     <string name="unit_km">كم</string>
     <string name="unit_kwh">kWh</string>
+    <string name="undo">تراجع</string>
     <string name="unit_l">لتر</string>
     <string name="unit_l_long">لتر</string>
     <string name="unit_m3">م³</string>

@@ -291,9 +291,9 @@ fun DateRow(label: String, date: LocalDate?, say: Say, onClear: (() -> Unit)? = 
 }
 
 @Composable
-fun Confirm(title: String, text: String, yes: String, onClose: () -> Unit, danger: Boolean = true, onYes: () -> Unit) = AlertDialog(onClose,
+fun Confirm(title: String, text: String, yes: String, onClose: () -> Unit, danger: Boolean = true, what: String? = null, onYes: () -> Unit) = AlertDialog(onClose,
     confirmButton = { TextButton({ onClose(); onYes() }) { Text(yes, color = if (danger) Ink.alarm else Ink.orange) } }, dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
-    title = { Text(title, style = MaterialTheme.typography.headlineSmall) }, text = { Text(text) })
+    title = { Text(title, style = MaterialTheme.typography.headlineSmall) }, text = { Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { if (what != null) Text(what, color = Ink.text, style = MaterialTheme.typography.titleMedium); Text(text) } })
 
 /** A long list to pick from, with a search box. */
 @Composable

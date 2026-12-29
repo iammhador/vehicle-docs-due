@@ -34,7 +34,7 @@ fun UsageScreen(vm: AppViewModel) {
     val addText = stringResource(if (part == 1) R.string.add_service else if (v?.fuel == "electric") R.string.add_charge else R.string.add_fuel)
     val add = { if (v != null) vm.open(if (part == 0) Go.fill(v.id) else Go.service(v.id, null)) }
     val due = remember(data, vm.today) { data.dueServices(vm.today).groupBy { it.second.id }.mapValues { (_, l) -> if (l.any { (s, x) -> s.dueState(x, vm.today).overdue }) PaperStatus.EXPIRED else PaperStatus.SOON } }
-    var reading by rememberSaveable { mutableStateOf(false) }
+    var reading by rememberSaveable { mutableStateOf<String?>(null) } // the vehicle the open dialog is about
     val empty = v == null || (if (part == 0) rows.isEmpty() else jobs.isEmpty())
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
       Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(bottom = 24.dp), Arrangement.spacedBy(12.dp)) {
@@ -48,8 +48,8 @@ fun UsageScreen(vm: AppViewModel) {
             else {
                 Group(*jobs.map<ServiceJob, @Composable () -> Unit> { j -> { ServiceRow(j, v, prefs, say, vm.today) { vm.open(Go.service(v.id, j.id)) } } }.toTypedArray(), inset = 68.dp)
                 // A service by distance is only right with a fresh reading, so this must be quick.
-                Group({ SettingRow(stringResource(R.string.update_odometer), v.odometer?.let { m -> say.number(Units.fromMetres(m, prefs.distance), 0) + " " + distanceUnit(prefs.distance) + v.odometerDate?.let { " · " + say.date(it) }.orEmpty() }) { reading = true } })
-                if (reading) OdometerDialog(vm, v, prefs, say) { reading = false }
+                Group({ SettingRow(stringResource(R.string.update_odometer), v.odometer?.let { m -> say.number(Units.fromMetres(m, prefs.distance), 0) + " " + distanceUnit(prefs.distance) + v.odometerDate?.let { " · " + say.date(it) }.orEmpty() }) { reading = v.id } })
+                if (reading == v.id) OdometerDialog(vm, v, prefs, say) { reading = null }
             }
         }
       }
@@ -73,7 +73,7 @@ private fun FuelPart(vm: AppViewModel, rows: List<FuelEntry>, prefs: Prefs, say:
     var opened by remember { mutableStateOf<FuelEntry?>(null) }
     fun words(f: FuelEntry, unit: String, far: String) = say.number(Units.fromMilli(f.milli, f.unit), 2) + " " + unit + (f.odometer?.let { " · " + say.number(Units.fromMetres(it, prefs.distance), 0) + " " + far } ?: "")
     val far = distanceUnit(prefs.distance)
-    opened?.let { f -> Confirm(say.money(f.cost, prefs.currency), say.date(f.date) + "\n" + words(f, stringResource(unitNames[f.unit] ?: R.string.unit_l), far), stringResource(R.string.delete), { opened = null }) { vm.deleteFuel(f.id) } }
+    opened?.let { f -> Confirm(stringResource(R.string.delete_entry), stringResource(R.string.cannot_undo), stringResource(R.string.delete), { opened = null }, what = say.money(f.cost, prefs.currency) + "\n" + say.date(f.date) + "\n" + words(f, stringResource(unitNames[f.unit] ?: R.string.unit_l), far)) { vm.deleteFuel(f.id) } }
     var limit by rememberSaveable { mutableIntStateOf(20) }
     Group(*rows.take(limit).map<FuelEntry, @Composable () -> Unit> { f -> { GroupRow(say.money(f.cost, prefs.currency), words(f, stringResource(unitNames[f.unit] ?: R.string.unit_l), far), onClick = { opened = f }, minHeight = 64.dp) { Text(say.date(f.date), color = Ink.quiet, style = MaterialTheme.typography.bodySmall) } } }.toTypedArray())
     if (rows.size > limit) WordButton(stringResource(R.string.show_more)) { limit += 50 }
@@ -159,7 +159,7 @@ fun ServiceScreen(vm: AppViewModel, vehicleId: String, id: String?) {
     var odo by rememberSaveable { mutableStateOf(dist(old?.lastOdometer ?: v.odometer)) }
     val start = rememberSaveable { listOf(name, months, far, date, odo).toString() }
     var remove by remember { mutableStateOf(false) }; var doing by rememberSaveable { mutableStateOf(false) }
-    if (remove) Confirm(stringResource(R.string.delete_service), stringResource(R.string.cannot_undo), stringResource(R.string.delete), { remove = false }) { vm.deleteService(id!!) {} }
+    if (remove) Confirm(stringResource(R.string.delete_service), stringResource(R.string.delete_service_detail), stringResource(R.string.delete), { remove = false }, what = old?.name.orEmpty() + " · " + v.label) { vm.deleteService(id!!) {} }
     if (doing && old != null) DoneDialog(vm, old, v, prefs, say) { doing = false }
     val m = Units.parse(months)?.toInt()?.takeIf { it in 1..240 }; val f = metres(far, old?.everyMetres)?.takeIf { it > 0 }; val o = metres(odo, old?.lastOdometer ?: v.odometer)
     val bad = (months.isNotBlank() && m == null) || (far.isNotBlank() && f == null) || (odo.isNotBlank() && o == null) ||
@@ -210,7 +210,12 @@ private fun DoneDialog(vm: AppViewModel, s: ServiceJob, v: Vehicle, prefs: Prefs
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
                 Quiet(s.name + " · " + v.label)
                 DateRow(stringResource(R.string.date), LocalDate.ofEpochDay(date), say) { date = it.toEpochDay() }
-                Field(odo, { odo = it }, stringResource(R.string.odometer), number = true, suffix = distanceUnit(prefs.distance)); Field(cost, { cost = it }, stringResource(R.string.cost_optional), number = true, suffix = prefs.currency)
+                Field(odo, { odo = it }, stringResource(R.string.odometer), number = true, suffix = distanceUnit(prefs.distance))
+                val far = o?.let { Units.toMetres(it, prefs.distance) }
+                if (odo != shownOdo && far != null && v.odometer != null) {
+                    if (far < v.odometer && date >= (v.odometerDate?.toEpochDay() ?: 0)) Warn(stringResource(R.string.odometer_lower, shownOdo)) else if (far - v.odometer > 5_000_000) Warn(stringResource(R.string.odometer_jump, shownOdo))
+                }
+                Field(cost, { cost = it }, stringResource(R.string.cost_optional), number = true, suffix = prefs.currency)
             }
         })
 }

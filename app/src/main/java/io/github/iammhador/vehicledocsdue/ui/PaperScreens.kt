@@ -77,7 +77,7 @@ fun WalletScreen(vm: AppViewModel) {
     var owner by rememberSaveable { mutableStateOf<String?>(null) }
     val owners = data.vehicles.map { it.id to it.nickname } + data.drivers.map { it.id to it.name }
     if (owner != null && owners.none { it.first == owner }) owner = null
-    var find by rememberSaveable { mutableStateOf("") }; val q = find.trim(); var asking by rememberSaveable { mutableStateOf(false) }
+    var find by rememberSaveable { mutableStateOf("") }; val q = if (owners.size > 10) find.trim() else ""; var asking by rememberSaveable { mutableStateOf(false) }
     val vehicles = remember(data) { data.vehicles.associateBy { it.id } }; val drivers = remember(data) { data.drivers.associateBy { it.id } }
     fun fits(text: String) = q.isEmpty() || text.contains(q, true)
     val papers = data.papers.filter { p -> (owner == null || p.ownerId == owner) && (q.isEmpty() || vehicles[p.ownerId].let { v -> val d = drivers[p.ownerId]; fits(p.title(vm.app.countries[v?.country ?: d?.country], say.lang)) || fits(v?.label ?: d?.name.orEmpty()) || fits(v?.plate.orEmpty()) }) }
@@ -86,16 +86,18 @@ fun WalletScreen(vm: AppViewModel) {
     val target = owner ?: vm.vehicleId ?: owners.firstOrNull()?.first
     val add = { if (target == null) vm.open(Go.vehicle(null)) else if (owner == null && owners.size > 1) asking = true else vm.open(Go.newPaper(target)) }
     if (asking) PickDialog(stringResource(R.string.whose_paper), data.vehicles.map { it.id to it.label } + data.drivers.map { it.id to it.name }, owners.size > 10, { asking = false }) { vm.open(Go.newPaper(it)) }
+    val list = rememberLazyListState(); var shownAll by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(vm.showAll) { if (shownAll != vm.showAll) { shownAll = vm.showAll; owner = null; find = ""; list.scrollToItem(0) } }
     val states = papers.map { if (it.finished) PaperStatus.VALID else statusOf(it.expiry, today) }
     // A reminder about services opens this page too, so they must be on it.
-    val jobs = remember(data, today) { data.dueServices(today) }.filter { (s, v) -> (owner == null || v.id == owner) && (fits(s.name) || fits(v.label)) }
+    val jobs = remember(data, today, prefs.offsets) { data.dueServices(today, prefs.offsets.maxOrNull() ?: 0) }.filter { (s, v) -> (owner == null || v.id == owner) && (fits(s.name) || fits(v.label)) }
     var allJobs by rememberSaveable { mutableStateOf(false) }
     // The first cards come out of the wallet, once per visit to this page.
     var out by remember { mutableStateOf(!moving) }
     LaunchedEffect(Unit) { delay(500); out = true }
     val width = Modifier.widthIn(max = 640.dp).fillMaxWidth()
     // Only the cards on the screen are built, so a fleet with a hundred papers opens quickly too.
-    LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)), contentPadding = PaddingValues(bottom = 36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    LazyColumn(Modifier.fillMaxSize().imePadding().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)), list, contentPadding = PaddingValues(bottom = 36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         item("top") {
             Column(width.zIndex(1f)) {
                 TabTitle(stringResource(R.string.tab_papers), if (papers.isEmpty()) null else stringResource(R.string.add), Modifier.padding(start = 16.dp, end = 8.dp), add)
@@ -106,7 +108,7 @@ fun WalletScreen(vm: AppViewModel) {
                 if (owners.size > 10) Field(find, { find = it }, stringResource(R.string.search), Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp))
                 Column(Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp)) {
                     WalletBand(papers.size, states.count { it == PaperStatus.EXPIRED }, states.count { it == PaperStatus.SOON })
-                    if (papers.isEmpty() && q.isNotEmpty()) Quiet(stringResource(R.string.nothing_found), Modifier.padding(top = 16.dp))
+                    if (papers.isEmpty() && q.isNotEmpty()) { if (jobs.isEmpty()) Quiet(stringResource(R.string.nothing_found), Modifier.padding(top = 16.dp)) }
                     else if (papers.isEmpty()) EmptyState(R.drawable.ic_file, stringResource(R.string.wallet_empty), null) { MainButton(stringResource(if (target == null) R.string.add_vehicle else R.string.add_paper), icon = R.drawable.ic_plus, onClick = add) }
                 }
             }
@@ -182,7 +184,7 @@ fun PaperScreen(vm: AppViewModel, id: String) {
     val files = data.attachments.filter { it.paperId == id }
     val calendarTitle = stringResource(R.string.calendar_title, title)
     var remove by remember { mutableStateOf(false) }
-    if (remove) Confirm(stringResource(R.string.delete_paper), stringResource(R.string.delete_paper_detail), stringResource(R.string.delete), { remove = false }) { vm.deletePaper(id) {} } // this screen closes itself once the paper is gone
+    if (remove) Confirm(stringResource(R.string.delete_paper), stringResource(R.string.delete_paper_detail), stringResource(R.string.delete), { remove = false }, what = title + " · " + (v?.label ?: d?.name.orEmpty())) { vm.deletePaper(id) {} } // this screen closes itself once the paper is gone
 
     Page(title, vm::back, bottom = { if (!p.finished) MainButton(stringResource(if (p.expiry == null) R.string.add_date else R.string.renewed_it), icon = if (p.expiry == null) R.drawable.ic_calendar else R.drawable.ic_check) { vm.open(if (p.expiry == null) Go.editPaper(id) else Go.renew(id)) } }) {
         Column {
@@ -476,7 +478,7 @@ fun RenewScreen(vm: AppViewModel, id: String) {
     val country = vm.app.countries[v?.country ?: d?.country]; val say = rememberSay()
     val title = p.title(country, say.lang)
     var done by rememberSaveable { mutableStateOf(false) }
-    if (done) return Renewed(title, p, v, v?.label ?: d?.name.orEmpty(), prefs, say, p.finished || (p.expiry != null && p.expiry >= vm.today), data.papersOf(p.ownerId).size, { vm.askPhoto = p.id; vm.back(); vm.open(Go.paper(p.id)) }) { vm.renewed(p.id) }
+    if (done) return Renewed(title, p, v, v?.label ?: d?.name.orEmpty(), prefs, say, p.finished || (p.expiry != null && p.expiry >= vm.today), data.papersOf(p.ownerId).size, if (vm.beforeRenewal?.first?.id == p.id) ({ vm.undoRenewal { vm.back() } }) else null, { vm.askPhoto = p.id; vm.back(); vm.open(Go.paper(p.id)) }) { vm.renewed(p.id) }
     val from = remember { p.expiry ?: vm.today }; 
     val rule = if (v != null && country != null && p.templateId != null) CountryRules.ruleFor(country, p.templateId, v.facts()) else null
     val next = if (rule != null && v != null) CountryRules.nextDue(rule, v.facts(), from)?.takeIf { it >= vm.today } else null
@@ -514,7 +516,7 @@ fun RenewScreen(vm: AppViewModel, id: String) {
 
 /** The stamp lands, then the card moves to the wallet, over a road under a clear sky. */
 @Composable
-private fun Renewed(title: String, p: Paper, v: Vehicle?, whose: String, prefs: Prefs, say: Say, good: Boolean, count: Int, onPhoto: () -> Unit, onDone: () -> Unit) {
+private fun Renewed(title: String, p: Paper, v: Vehicle?, whose: String, prefs: Prefs, say: Say, good: Boolean, count: Int, onUndo: (() -> Unit)?, onPhoto: () -> Unit, onDone: () -> Unit) {
     DarkBars(!good)
     val moving = rememberMoving(prefs.simpleScene); val touch = LocalHapticFeedback.current
     val stamp = remember { Animatable(if (moving) 0f else 1f) }; val away = remember { Animatable(if (moving) 0f else 1f) }
@@ -524,7 +526,7 @@ private fun Renewed(title: String, p: Paper, v: Vehicle?, whose: String, prefs: 
         if (moving) { delay(400); away.animateTo(1f, tween(300, easing = FastOutSlowInEasing)) }
     }
     Box(Modifier.fillMaxSize()) {
-        LittleWorld(if (good) PaperStatus.VALID else PaperStatus.EXPIRED, VehicleType.of(v?.type ?: "car").art, BodyColours[(v?.colour ?: 0).mod(BodyColours.size)], moving, Modifier.fillMaxSize().padding(bottom = 130.dp))
+        LittleWorld(if (good) PaperStatus.VALID else PaperStatus.EXPIRED, VehicleType.of(v?.type ?: "car").art, BodyColours[(v?.colour ?: 0).mod(BodyColours.size)], moving, Modifier.fillMaxSize().padding(bottom = if (onUndo != null) 186.dp else 130.dp))
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.weight(1f).statusBarsPadding().verticalScroll(rememberScrollState()).widthIn(max = 480.dp).padding(24.dp, 40.dp, 24.dp, 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier.graphicsLayer { translationY = away.value * 24.dp.toPx() }.fillMaxWidth().shadow(4.dp, R12).clip(R12).background(Ink.card).border(1.dp, Ink.line, R12).padding(24.dp)) {
@@ -538,6 +540,7 @@ private fun Renewed(title: String, p: Paper, v: Vehicle?, whose: String, prefs: 
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp, 24.dp)).background(Ink.paper).navigationBarsPadding().padding(16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
                 SoftButton(stringResource(R.string.add_new_photo), Modifier.widthIn(max = 640.dp).fillMaxWidth(), R.drawable.ic_camera, onClick = onPhoto)
                 MainButton(stringResource(R.string.done), Modifier.widthIn(max = 640.dp), onClick = onDone)
+                if (onUndo != null) WordButton(stringResource(R.string.undo), onClick = onUndo)
             }
         }
     }

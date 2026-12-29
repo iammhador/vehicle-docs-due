@@ -115,6 +115,8 @@ interface AppDao {
     @Query("DELETE FROM reminder_log WHERE slot > :today") suspend fun forgetFuture(today: LocalDate)
     @Upsert suspend fun saveLog(l: List<ReminderLog>)
 
+    @Query("DELETE FROM history WHERE id = :id") suspend fun deleteHistory(id: String)
+    @Query("DELETE FROM service_log WHERE id = :id") suspend fun deleteLog(id: String)
     @Query("DELETE FROM history WHERE paperId = :id") suspend fun deleteHistoryOf(id: String)
     @Query("DELETE FROM attachments WHERE paperId = :id") suspend fun deleteAttachmentsOf(id: String)
     @Query("DELETE FROM attachments WHERE id = :id") suspend fun deleteAttachment(id: String)
@@ -137,6 +139,8 @@ interface AppDao {
     }
     @Transaction suspend fun deleteDriver(id: String) { paperIdsOf(id).forEach { deletePaper(it) }; deleteDriverRow(id) }
     @Transaction suspend fun renew(old: PaperHistory, p: Paper) { save(old); save(p) }
+    @Transaction suspend fun undoRenew(history: String, p: Paper) { deleteHistory(history); save(p) }
+    @Transaction suspend fun undoService(log: String, s: ServiceJob, v: Vehicle?) { deleteLog(log); save(s); if (v != null) save(v) }
     @Transaction suspend fun fill(f: FuelEntry, v: Vehicle?) { save(f); if (v != null) save(v) }
     @Transaction suspend fun serviceDone(l: ServiceLog, s: ServiceJob, v: Vehicle?) { save(l); save(s); if (v != null) save(v) }
 }

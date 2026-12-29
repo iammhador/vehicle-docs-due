@@ -25,7 +25,11 @@ fun AppRoot(vm: AppViewModel, unlock: () -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
     val prefs by vm.prefs.collectAsStateWithLifecycle()
     val bars = remember { SnackbarHostState() }
-    vm.message?.let { m -> val t = stringResource(m); LaunchedEffect(m, t) { bars.showSnackbar(t); vm.message = null } }
+    vm.message?.let { m -> val t = stringResource(m); val undo = vm.undo; val back = stringResource(R.string.undo)
+        LaunchedEffect(m, t) {
+            val did = if (undo == null) bars.showSnackbar(t) else bars.showSnackbar(t, back, duration = SnackbarDuration.Long)
+            vm.message = null; vm.undo = null; if (did == SnackbarResult.ActionPerformed) undo?.invoke()
+        } }
     // Above the lock screen, so a half-filled form survives locking.
     val keep = rememberSaveableStateHolder()
     val seen = remember { mutableSetOf<String>() }
@@ -49,11 +53,14 @@ fun AppRoot(vm: AppViewModel, unlock: () -> Unit) {
                         else (slideInVertically(tween(220)) { it / 30 } + fadeIn(tween(220))) togetherWith fadeOut(tween(120))
                     }, label = "place") { p -> keep.SaveableStateProvider(p) { CompositionLocalProvider(LocalPlace provides p) { Place(vm, p) } } }
                     // Below the content, not over it, so nothing can hide under it.
-                    if (place in Go.TABS) BottomBar(vm, place)
+                    // While someone types, the room belongs to the field and the keyboard.
+                    val ime = WindowInsets.ime; val density = androidx.compose.ui.platform.LocalDensity.current
+                    val typing by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+                    if (place in Go.TABS && !typing) BottomBar(vm, place)
                 }
             }
         }
-        SnackbarHost(bars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 76.dp).widthIn(max = 640.dp)) { Snackbar(it, shape = R12, containerColor = Ink.text, contentColor = Ink.onText) }
+        SnackbarHost(bars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 76.dp).widthIn(max = 640.dp)) { Snackbar(it, shape = R12, containerColor = Ink.text, contentColor = Ink.onText, actionColor = Ink.onText) }
         if (vm.busy) Box(Modifier.fillMaxSize().background(Ink.scrim).clickable(enabled = true, onClick = {}), Alignment.Center) {
             Panel(Modifier.padding(40.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp); Spacer(Modifier.width(16.dp)); Text(stringResource(R.string.please_wait)) } }
         }

@@ -70,7 +70,7 @@ fun HomeScreen(vm: AppViewModel) {
     val vehicle = data.vehicles.firstOrNull { it.id == vm.vehicleId } ?: data.firstVehicle(today)
     // Stay on this vehicle, also when another one becomes more urgent.
     LaunchedEffect(vehicle?.id) { if (vm.vehicleId == null && vehicle != null) vm.selectVehicle(vehicle.id) }
-    val country = vm.app.countries[vehicle?.country]
+    val country = vm.app.countries[vehicle?.country]; val marks = remember(data, today) { data.attention(today) }
     val papers = vehicle?.let { data.papersOf(it.id) }.orEmpty()
     val undated = papers.filter { !it.finished && it.expiry == null }.let { all -> all.filter { !it.optional }.ifEmpty { if (papers.all { it.finished || it.expiry == null }) all else emptyList() } }
     val status = if (papers.isNotEmpty() && papers.all { it.finished }) PaperStatus.VALID else papers.status(today)
@@ -123,9 +123,9 @@ fun HomeScreen(vm: AppViewModel) {
                 // People who trust the automatic backup may never open the Backup page.
                 if (prefs.autoError) add { NoteRow(PaperStatus.EXPIRED, R.drawable.ic_cloud, stringResource(R.string.auto_failed), stringResource(R.string.auto_failed_detail)) { vm.open(Go.BACKUP) } }
                 // The sign speaks of one vehicle. "All papers valid" must not hide that another one is late.
-                val others = data.needing(today).filter { it.id != vehicle?.id }
-                if (others.isNotEmpty()) add { val s = if (others.any { data.status(it.id, today) == PaperStatus.EXPIRED }) PaperStatus.EXPIRED else PaperStatus.SOON
-                    NoteRow(s, s.icon(), pluralStringResource(R.plurals.others_need, others.size, others.size), others.take(3).joinToString(", ") { it.nickname } + if (others.size > 3) "…" else "") { vm.pick(Go.WALLET) } }
+                val others = data.vehicles.filter { it.id != vehicle?.id && marks.getValue(it.id) >= PaperStatus.SOON }.sortedByDescending { marks.getValue(it.id) }
+                if (others.isNotEmpty()) add { val s = marks.getValue(others[0].id)
+                    NoteRow(s, s.icon(), pluralStringResource(R.plurals.others_need, others.size, others.size), others.take(3).joinToString(", ") { it.nickname } + if (others.size > 3) "…" else "") { vm.allPapers() } }
                 // The road sign is about the vehicle. A driver's own papers must not wait at the bottom of the page.
                 data.drivers.map { it to data.status(it.id, today) }.filter { it.second == PaperStatus.EXPIRED || it.second == PaperStatus.SOON }.sortedByDescending { it.second == PaperStatus.EXPIRED }.forEach { (d, s) ->
                     val worst = data.papersOf(d.id).mostUrgent(today)
@@ -144,7 +144,7 @@ fun HomeScreen(vm: AppViewModel) {
             }
             if (vehicle == null) Box(side) { EmptyState(R.drawable.ic_car, stringResource(R.string.add_vehicle), stringResource(R.string.need_vehicle)) { MainButton(stringResource(R.string.add_vehicle), icon = R.drawable.ic_plus) { vm.open(Go.vehicle(null)) } } }
             else {
-                Box(Modifier.semantics { contentDescription = worldLabel }) { VehicleChips(data.vehicles, vehicle.id, { data.status(it.id, today) }, { vm.open(Go.vehicle(null)) }) { vm.selectVehicle(it) } }
+                Box(Modifier.semantics { contentDescription = worldLabel }) { VehicleChips(data.vehicles, vehicle.id, { marks.getValue(it.id) }, { vm.open(Go.vehicle(null)) }) { vm.selectVehicle(it) } }
                 Row(side.fillMaxWidth().heightIn(min = 48.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Box(Modifier.weight(1f, false)) { if (vehicle.plate.isNotBlank()) Plate(vehicle.plate) else Quiet(stringResource(typeNames.getValue(VehicleType.of(vehicle.type)))) }
                     WordButton(stringResource(R.string.edit), icon = R.drawable.ic_edit) { vm.open(Go.vehicle(vehicle.id)) }
