@@ -87,8 +87,10 @@ class Vault(private val context: Context) {
 
     private fun writeSafely(f: File, b: ByteArray) {
         val t = File(f.parentFile, f.name + ".tmp")
-        t.outputStream().use { it.write(b); it.fd.sync() }
-        if (!t.renameTo(f)) { t.delete(); throw java.io.IOException("rename failed") }
+        try {
+            t.outputStream().use { it.write(b); it.fd.sync() }
+            if (!t.renameTo(f)) throw java.io.IOException("rename failed")
+        } catch (e: Exception) { t.delete(); throw e } // on a full phone a half-written file must not take more room
     }
 
     /** Reads a picked file. Photos are turned upright and made smaller; PDFs are kept as they are. */

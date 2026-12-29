@@ -203,7 +203,8 @@ private fun Modifier.selectableToggle(on: Boolean, change: (Boolean) -> Unit) =
 @Composable
 fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, number: Boolean = false, suffix: String? = null,
           error: Boolean = false, lines: Int = 1, password: Boolean = false, errorText: String? = null) =
-    OutlinedTextField(value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, isError = error || errorText != null, supportingText = errorText?.let { { Row(verticalAlignment = Alignment.CenterVertically) { Ic(R.drawable.ic_warning, Ink.alarm, 16.dp); Spacer(Modifier.width(4.dp)); Text(it, style = MaterialTheme.typography.bodySmall) } } }, singleLine = lines == 1, minLines = lines,
+    // With large text the label takes two lines and rises above the box.
+    OutlinedTextField(value, onChange, modifier.fillMaxWidth().padding(top = if (roomy()) 0.dp else 12.dp), label = { Text(label) }, isError = error || errorText != null, supportingText = errorText?.let { { Row(verticalAlignment = Alignment.CenterVertically) { Ic(R.drawable.ic_warning, Ink.alarm, 16.dp); Spacer(Modifier.width(4.dp)); Text(it, style = MaterialTheme.typography.bodySmall) } } }, singleLine = lines == 1, minLines = lines,
         suffix = suffix?.let { { Text(it) } }, shape = R12, textStyle = MaterialTheme.typography.bodyLarge,
         visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(capitalization = if (password) KeyboardCapitalization.None else KeyboardCapitalization.Sentences,

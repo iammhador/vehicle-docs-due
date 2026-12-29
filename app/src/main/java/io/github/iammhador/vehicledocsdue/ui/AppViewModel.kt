@@ -106,7 +106,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         try {
             withContext(Dispatchers.Default + NonCancellable) { work(); app.reminders.check(); app.backups.changed() }
             then()
-        } catch (e: Exception) { if (e is CancellationException) throw e; message = R.string.error_save }
+        } catch (e: Exception) { if (e is CancellationException) throw e; message = if (full(e)) R.string.error_storage else R.string.error_save }
     }
 
     // ---- Vehicles and drivers ----
@@ -144,7 +144,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             }
         } catch (e: FileTooLargeException) { message = R.string.error_too_large }
         catch (e: OutOfMemoryError) { message = R.string.error_too_large }
-        catch (e: Exception) { if (e is CancellationException) throw e; message = R.string.error_photo }
+        catch (e: Exception) { if (e is CancellationException) throw e; message = if (full(e)) R.string.error_storage else R.string.error_photo }
         finally { temp?.delete(); busy = false }
     }
     fun deleteFile(id: String) = always { dao.deleteAttachment(id); app.vault.delete(id) }
@@ -186,13 +186,13 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         catch (e: OutOfMemoryError) { message = R.string.error_backup }
         finally { busy = false }
     }
-    private fun full(e: Exception) = e.message?.contains("ENOSPC") == true || e.cause?.message?.contains("ENOSPC") == true
+    private fun full(e: Exception) = generateSequence<Throwable>(e) { it.cause }.take(5).any { it is android.database.sqlite.SQLiteFullException || it.message?.contains("ENOSPC") == true }
     fun saveBackup(uri: Uri, pw: String) = backupWork { result(app.backups.saveTo(uri, pw.toCharArray())) }
     private fun result(missing: Int) = if (missing > 0) R.string.backup_missing else R.string.backup_saved
     fun shareBackup(pw: String, start: (Intent) -> Unit) = viewModelScope.launch {
         busy = true
         try { val (i, missing) = withContext(Dispatchers.IO) { app.backups.shareIntent(pw.toCharArray()) }; if (missing > 0) message = R.string.backup_missing; start(i) }
-        catch (e: Exception) { if (e is CancellationException) throw e; message = R.string.error_backup } finally { busy = false }
+        catch (e: Exception) { if (e is CancellationException) throw e; message = if (full(e)) R.string.error_storage else R.string.error_backup } finally { busy = false }
     }
     fun setAuto(folder: Uri?, pw: String?) = backupWork { app.backups.setAuto(folder, pw?.toCharArray())?.let(::result) }
     fun export(uri: Uri) = backupWork { if (app.backups.exportPlain(uri) > 0) R.string.export_missing else R.string.export_done }
@@ -210,7 +210,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         restore = try {
             withContext(Dispatchers.IO + NonCancellable) { app.backups.apply(replace); app.reminders.check() }
             selectVehicle(null); RestoreState.Done
-        } catch (e: Exception) { if (e is CancellationException) throw e; RestoreState.Failed(R.string.error_open) }
+        } catch (e: Exception) { if (e is CancellationException) throw e; RestoreState.Failed(if (full(e)) R.string.error_storage else R.string.error_open) }
     }
 
     private companion object { val FROM = "[0-9a-fA-F-]{36}".let { Regex("home|wallet|paper/$it|service/$it/$it") } }
