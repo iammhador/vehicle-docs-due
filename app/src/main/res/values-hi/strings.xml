@@ -41,6 +41,7 @@
     <string name="channel_text">कागज़ खत्म होने या सर्विस का समय आने से पहले याद दिलाना</string>
     <string name="check_battery">बैटरी की बचत</string>
     <string name="check_battery_bad">बैटरी बचाने के लिए फ़ोन रिमाइंडर में देरी कर सकता है। आम तौर पर रिमाइंडर आ ही जाते हैं। देर से आएं, तो इस ऐप को बिना रोक-टोक चलने दें।</string>
+    <string name="check_battery_stop">यह फ़ोन ऐप को बैकग्राउंड में रोक देता है, इसलिए रिमाइंडर शायद न आएं। ऐप की सेटिंग में बैटरी खोलें और \"Unrestricted\" चुनें।</string>
     <string name="check_battery_ok">आपका फ़ोन इस ऐप को बैकग्राउंड में चलने देता है।</string>
     <string name="check_notify">नोटिफ़िकेशन</string>
     <string name="check_notify_bad">ये बंद हैं, इसलिए कोई रिमाइंडर नहीं आएगा।</string>

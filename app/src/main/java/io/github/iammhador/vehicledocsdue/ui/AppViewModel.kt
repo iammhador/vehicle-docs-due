@@ -136,7 +136,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         dao.save(v.copy(updatedAt = System.currentTimeMillis())); dao.savePapers(papers); app.reminders.markSeen(papers)
         withContext(Dispatchers.Main) { selectVehicle(v.id) }
     }
-    fun deleteVehicle(id: String, then: () -> Unit) = always({ forget(listOf(id)); then() }) { val f = filesOf(id); dao.deleteVehicle(id); f.forEach(app.vault::delete) }
+    fun deleteVehicle(id: String, then: () -> Unit) { val gone = mutableListOf(id); always({ forget(gone); then() }) { gone += dao.paperIdsOf(id); val f = filesOf(id); dao.deleteVehicle(id); f.forEach(app.vault::delete) } }
     fun saveDriver(d: Driver, then: () -> Unit) = change(then) {
         dao.save(d.copy(updatedAt = System.currentTimeMillis()))
         withTimeoutOrNull(3_000) { data.first { s -> s.drivers.any { it.id == d.id } } } // the driver's page opens next and needs it

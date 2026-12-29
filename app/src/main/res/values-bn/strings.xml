@@ -41,6 +41,7 @@
     <string name="channel_text">কাগজের মেয়াদ শেষ বা সার্ভিসের সময় হওয়ার আগে মনে করানো</string>
     <string name="check_battery">ব্যাটারি সেভিং</string>
     <string name="check_battery_bad">ব্যাটারি বাঁচাতে ফোন রিমাইন্ডার দেরি করাতে পারে। সাধারণত রিমাইন্ডার ঠিকই আসে। দেরিতে এলে অ্যাপটিকে কোনো সীমা ছাড়া চলতে দিন।</string>
+    <string name="check_battery_stop">ফোন এই অ্যাপটিকে ব্যাকগ্রাউন্ডে থামিয়ে দিচ্ছে, তাই রিমাইন্ডার নাও আসতে পারে। অ্যাপের সেটিংসে ব্যাটারি খুলে \"Unrestricted\" বেছে নিন।</string>
     <string name="check_battery_ok">আপনার ফোন অ্যাপটিকে ব্যাকগ্রাউন্ডে চলতে দেয়।</string>
     <string name="check_notify">নোটিফিকেশন</string>
     <string name="check_notify_bad">এটি বন্ধ, তাই কোনো রিমাইন্ডার পাবেন না।</string>

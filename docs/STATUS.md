@@ -6,7 +6,7 @@ Test version 0.1.0. The source code is public. There is no release.
 On virtual phones only. No real phone yet.
 
 - Logic tests on the computer: dates, reminders, country rules, fuel maths and backup encryption.
-- 21 tests on Android 7 and Android 16: backup and restore (replace, merge, wrong password, cut file, partial backup, lost files), photo encryption, a lost key, a damaged database, reminders, deleting and plain export.
+- 22 tests on Android 7 and Android 16: backup and restore (replace, merge, wrong password, cut file, partial backup, lost files), photo encryption, a lost key, a damaged database, reminders, deleting and plain export.
 - By hand on Android 16: a reminder arrives by itself and comes back after a restart, notifications refused and allowed again, camera, app lock. After the new design, the main screens were looked at again in light and dark, in four languages, at 200% text, on a small phone, at tablet size and sideways. The main screens were also looked at on Android 7.
 - The home screen widget: it shows the most urgent paper, and a tap opens it.
 - An automatic backup whose folder was deleted: after four tries, about 11 minutes, the app shows a warning.
@@ -22,6 +22,9 @@ On virtual phones only. No real phone yet.
 - The widget on Android 7 with large text, and a tap on it.
 - Three notes on Home at once, in all four languages, and their order for a screen reader.
 - Rule notes in Hindi (India) and Arabic (Egypt, Kuwait, Qatar, Saudi Arabia, United Arab Emirates). A test checks that a translation keeps the same numbers. A native speaker has not checked the words yet.
+- Battery use set to "Restricted": Home and the check page say that reminders may not arrive.
+- A reminder tapped while the file picker is open: the same app comes to the front, and Back returns to the page before.
+- The small release build (2.9 MB, signed with a test key only): first setup, backup, wipe and restore.
 - A phone with no free space: a photo is refused with a clear message, and the app goes on working.
 - A backup saved with the file picker and restored after the app was wiped, also with a wrong password first.
 - Automatic backup into a folder on the phone: the first copy, and a second one by itself some minutes after a change.
@@ -34,6 +37,7 @@ On virtual phones only. No real phone yet.
 ## Known limits
 - Dates and names are not encrypted a second time. Photos and backups are.
 - Google Drive may not offer a folder for automatic backup. Use "Save to cloud or phone".
+- Money is kept with two decimals, so the third one is rounded in Kuwait.
 - Old photos stay with a renewed paper. Each photo shows the day it was added.
 
 ## Needs a person before a release

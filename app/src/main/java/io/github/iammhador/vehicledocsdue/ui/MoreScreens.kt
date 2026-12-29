@@ -43,7 +43,7 @@ private fun whenText(at: Long, c: Context) = android.text.format.DateUtils.forma
 fun MoreScreen(vm: AppViewModel) {
     val p by vm.prefs.collectAsStateWithLifecycle(); val say = rememberSay(); val c = LocalContext.current
     var pick by remember { mutableStateOf("") }
-    val notify = resumed(true) { Reminders.canNotify(c) }
+    val heldBack = resumed(false) { Reminders.isHeldBack(c) }; val notify = resumed(true) { Reminders.canNotify(c) }
     when (pick) {
         "language" -> PickDialog(stringResource(R.string.language), languages, false, { pick = "" }) { setLanguage(it, p.country) }
         "volume" -> PickDialog(stringResource(R.string.units), listOf("l", "gal_us", "gal_uk").map { it to stringResource(volumeName(it)) }, false, { pick = "" }) { x -> vm.settings { it.copy(volume = x) } }
@@ -55,7 +55,7 @@ fun MoreScreen(vm: AppViewModel) {
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
       Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(8.dp)) {
         TabTitle(stringResource(R.string.tab_more))
-        Group({ StateRow(R.drawable.ic_bell, stringResource(R.string.check_reminders), stringResource(if (notify) R.string.check_reminders_detail else R.string.check_notify_bad), if (notify) null else PaperStatus.EXPIRED) { vm.open(Go.CHECK) } },
+        Group({ StateRow(R.drawable.ic_bell, stringResource(R.string.check_reminders), stringResource(if (!notify) R.string.check_notify_bad else if (heldBack) R.string.notify_off else R.string.check_reminders_detail), if (notify && !heldBack) null else PaperStatus.EXPIRED) { vm.open(Go.CHECK) } },
             { StateRow(R.drawable.ic_cloud, stringResource(R.string.backup), if (p.autoError) stringResource(R.string.auto_failed) else stringResource(R.string.last_backup, ago(p.lastBackup, say)), if (p.autoError) PaperStatus.EXPIRED else null) { vm.open(Go.BACKUP) } }, inset = 56.dp)
         Head(stringResource(R.string.reminders))
         Group({ SettingRow(stringResource(R.string.reminder_days), (p.offsets.filter { it > 0 }.map { say.number(it) } + if (0 in p.offsets) listOf(stringResource(R.string.same_day)) else emptyList()).joinToString(if (say.lang == "ar") "، " else ", ")) { pick = "days" } },
@@ -99,6 +99,7 @@ fun CheckScreen(vm: AppViewModel) {
     val p by vm.prefs.collectAsStateWithLifecycle(); val c = LocalContext.current; val ask = rememberNotifyAsk()
     val notify = resumed(true) { Reminders.canNotify(c) }
     val battery = resumed(true) { c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName) }
+    val heldBack = resumed(false) { Reminders.isHeldBack(c) }
     var unused by remember { mutableStateOf<Boolean?>(null) }
     resumed(0) { unusedOff(c) { unused = it }; 0 }
     val details = Intent(Phone.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.packageName))
@@ -108,8 +109,9 @@ fun CheckScreen(vm: AppViewModel) {
         val checks = listOfNotNull(
             Check(notify, R.string.check_notify, R.string.check_notify_ok, R.string.check_notify_bad, PaperStatus.EXPIRED) { ask { if (!Reminders.canNotify(c)) c.tryStart(if (Build.VERSION.SDK_INT >= 26) Intent(Phone.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Phone.EXTRA_APP_PACKAGE, c.packageName) else details) } },
             unused?.let { ok -> Check(ok, R.string.check_unused, R.string.check_unused_ok, R.string.check_unused_bad, PaperStatus.SOON) { c.tryStart(IntentCompat.createManageUnusedAppRestrictionsIntent(c, c.packageName)) } },
-            Check(battery, R.string.check_battery, R.string.check_battery_ok, R.string.check_battery_bad, PaperStatus.SOON) { if (!c.tryStart(Intent(Phone.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))) c.tryStart(details) },
-        ).sortedBy { it.ok }
+            if (heldBack) Check(false, R.string.check_battery, R.string.check_battery_ok, R.string.check_battery_stop, PaperStatus.EXPIRED) { c.tryStart(details) }
+            else Check(battery, R.string.check_battery, R.string.check_battery_ok, R.string.check_battery_bad, PaperStatus.SOON) { if (!c.tryStart(Intent(Phone.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))) c.tryStart(details) },
+        ).sortedBy { if (it.ok) 2 else if (it.s == PaperStatus.EXPIRED) 0 else 1 }
         Group(*checks.map<Check, @Composable () -> Unit> { k -> {
             Row(Modifier.fillMaxWidth().background(if (k.ok) Ink.card else k.s.soft()).heightIn(min = 56.dp).padding(16.dp, 12.dp)) {
                 Box(Modifier.padding(top = 2.dp)) { StatusMark(if (k.ok) PaperStatus.VALID else k.s) }; Spacer(Modifier.width(12.dp))

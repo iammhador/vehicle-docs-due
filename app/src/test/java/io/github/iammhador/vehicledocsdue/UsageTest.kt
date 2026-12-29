@@ -73,6 +73,7 @@ class UsageTest {
         for ((t, x) in listOf("150.000" to 150000.0, "1.250.000" to 1250000.0, "1,250" to 1250.0, "1.250,50" to 1250.5, "1,234.5" to 1234.5, "12.50" to 12.5, "12,5" to 12.5, "0.125" to 0.125, "১৫০.০০০" to 150000.0, "1250" to 1250.0))
             assertEquals(t, x, Units.parseMoney(t)!!, 0.0)
         assertEquals("Kuwait", 12.5, Units.parseMoney("12.500", true)!!, 0.0); assertEquals(1250000.0, Units.parseMoney("1.250.000", true)!!, 0.0)
+        for (t in listOf("1,250.500", "1.250,500")) assertEquals(t, 1250.5, Units.parseMoney(t, true)!!, 0.0)
         assertNull(Units.parseMoney("abc")); assertNull(Units.parseMoney(""))
     }
 }

@@ -84,6 +84,7 @@ fun HomeScreen(vm: AppViewModel) {
     val worldLabel = stringResource(R.string.swipe_vehicle)
 
     val context = LocalContext.current; val canNotify = resumed(true) { Reminders.canNotify(context) }
+    val heldBack = resumed(false) { Reminders.isHeldBack(context) }
     var mayPause by remember { mutableStateOf(false) }; resumed(0) { unusedOff(context) { mayPause = it == false }; 0 }
     val world: @Composable (Modifier, Dp) -> Unit = { m, room ->
         Box(m.fillMaxWidth().pointerInput(rtl) {
@@ -116,6 +117,7 @@ fun HomeScreen(vm: AppViewModel) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(top = 12.dp, bottom = 24.dp), Arrangement.spacedBy(12.dp)) {
             val warnings = buildList<@Composable () -> Unit> {
                 if (!canNotify && data.papers.any { it.expiry != null }) add { NoteRow(PaperStatus.EXPIRED, R.drawable.ic_bell, stringResource(R.string.notify_off), stringResource(R.string.notify_off_detail)) { vm.open(Go.CHECK) } }
+                else if (heldBack && data.papers.any { it.expiry != null }) add { NoteRow(PaperStatus.EXPIRED, R.drawable.ic_bell, stringResource(R.string.notify_off), stringResource(R.string.check_battery_stop)) { vm.open(Go.CHECK) } }
                 // People who trust the automatic backup may never open the Backup page.
                 if (prefs.autoError) add { NoteRow(PaperStatus.EXPIRED, R.drawable.ic_cloud, stringResource(R.string.auto_failed), stringResource(R.string.auto_failed_detail)) { vm.open(Go.BACKUP) } }
                 // The road sign is about the vehicle. A driver's own papers must not wait at the bottom of the page.
@@ -123,7 +125,8 @@ fun HomeScreen(vm: AppViewModel) {
                     val worst = data.papersOf(d.id).mostUrgent(today)
                     add { NoteRow(s, s.icon(), d.name, worst?.expiry?.let { worst.title(vm.app.countries[d.country], say.lang) + " · " + daysText(daysLeft(it, today)) }) { vm.open(Go.driver(d.id)) } }
                 }
-                if ((makerTip() != null || mayPause) && !prefs.seenCheck && data.papers.any { it.expiry != null }) add { NoteRow(PaperStatus.SOON, R.drawable.ic_bell, stringResource(R.string.tip_title), null) { vm.open(Go.CHECK) } }
+                // Android pauses apps nobody opens for months: that is how most people use this one. So this stays until it is fixed.
+                if ((mayPause || (makerTip() != null && !prefs.seenCheck)) && data.papers.any { it.expiry != null }) add { NoteRow(PaperStatus.SOON, R.drawable.ic_bell, stringResource(R.string.tip_title), null) { vm.open(Go.CHECK) } }
             }
             if (prefs.dataDamaged || warnings.isNotEmpty()) Column(side, Arrangement.spacedBy(8.dp)) {
                 if (prefs.dataDamaged) Panel(colour = Ink.redSoft) {

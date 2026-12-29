@@ -154,6 +154,14 @@ class DeviceTest {
         app.settings.update { it.copy(minuteOfDay = 540) }
     }
 
+    @Test fun damagedDataIsToldOnceFromTheBackground() = runBlocking {
+        val m = app.getSystemService(NotificationManager::class.java); app.settings.update { it.copy(dataDamaged = true) }
+        try {
+            app.reminders.check(); Thread.sleep(600); assertEquals(app.getString(R.string.data_damaged), m.activeNotifications.single().notification.extras.getCharSequence("android.title").toString())
+            m.cancelAll(); Thread.sleep(300); app.reminders.check(); Thread.sleep(600); assertEquals(0, m.activeNotifications.size)
+        } finally { app.settings.update { it.copy(dataDamaged = false) } }
+    }
+
     @Test fun aWrongClockIsForgotten() = runBlocking {
         val (_, p, _) = fill(0); val key = io.github.iammhador.vehicledocsdue.reminders.Reminders.paperItem(p).key
         dao.saveLog(listOf(ReminderLog(key, LocalDate.now().plusDays(5), 0))); app.reminders.check()

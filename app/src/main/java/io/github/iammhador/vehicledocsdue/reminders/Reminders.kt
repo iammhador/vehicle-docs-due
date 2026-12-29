@@ -78,6 +78,9 @@ class Reminders(private val app: App) {
         app.db.dao().saveLog(serviceItems(id).filter { it.key !in before }.mapNotNull { i -> ReminderPlanner.currentSlot(i.due, s.offsets, today)?.let { ReminderLog(i.key, it, System.currentTimeMillis()) } })
     }
 
+    /** Shown, but the phone was too full to write it down. Kept in memory, so it does not ring again every few hours. */
+    private var unwritten = mapOf<String, LocalDate>()
+
     /** Recalculate everything, announce what is due, set the next alarm. Safe to call at any time: it never throws. */
     suspend fun check() = lock.withLock { safely { checkNow() } }
 
@@ -96,7 +99,13 @@ class Reminders(private val app: App) {
         val all = entries(context.resources.configuration.locales[0].language)
         val items = all.map { it.item }
         app.db.dao().forgetFuture(now.toLocalDate()) // noted while the phone's clock was wrong
-        val log = app.db.dao().logNow().associate { it.key to it.slot }
+        val log = app.db.dao().logNow().associate { it.key to it.slot }.let { l -> l + unwritten.filter { (k, v) -> l[k].let { it == null || it < v } } }
+        // The background check may be the first to meet damaged data. Someone who seldom opens the app must hear of it.
+        if (app.settings.now.dataDamaged && DAMAGED !in log && canNotify(app)) {
+            val more = context.getString(R.string.data_damaged_detail)
+            post(context, ID_DAMAGED, context.getString(R.string.data_damaged), more, NotificationCompat.BigTextStyle().bigText(more), "home")
+            app.db.dao().saveLog(listOf(ReminderLog(DAMAGED, now.toLocalDate(), System.currentTimeMillis())))
+        }
         val due = ReminderPlanner.dueNow(items, s.offsets, log, now, s.time)
         // The alarm comes first, so it is set even if showing or noting something fails.
         val next = ReminderPlanner.nextFire(items, s.offsets, now, s.time)?.toEpochMilli() ?: 0L
@@ -106,15 +115,18 @@ class Reminders(private val app: App) {
         app.settings.update { it.copy(lastCheck = System.currentTimeMillis(), nextAlarm = next) }
         // When notifications are off, nothing is marked as shown, so it is caught up once they are on.
         val today = now.toLocalDate()
-        fun tell(list: List<Entry>, quiet: Boolean) = show(context, list.sortedBy { it.item.due }.map { ReminderLine(line(context, it, today), it.item.due) }, list.singleOrNull()?.place ?: "wallet", list.map { it.item.key }, quiet)
+        val fresh = due.map { it.item.key }.toSet()
+        // The new ones come first: only a few lines fit.
+        fun tell(list: List<Entry>, quiet: Boolean) = show(context, list.sortedWith(compareBy({ it.item.key !in fresh }, { it.item.due })).map { ReminderLine(line(context, it, today), it.item.due) }, list.singleOrNull()?.place ?: "wallet", list.map { it.item.key }, quiet)
         // What a notification still in the list is about. A renewed paper has a new key, so it drops out.
         val listed = if (SystemClock.elapsedRealtime() - tappedAt < 5_000) null else app.getSystemService(NotificationManager::class.java).activeNotifications.firstOrNull { it.id == ID_DUE }?.notification?.extras?.getStringArray(KEYS)?.toSet()
         if (due.isNotEmpty() && canNotify(app)) {
-            val keys = due.map { it.item.key }.toSet() + listed.orEmpty()
+            val keys = fresh + listed.orEmpty()
             // One notification replaces the last one, so it always lists everything that needs attention.
             val shown = all.filter { it.item.key in keys || daysLeft(it.item.due, today) <= SOON_DAYS }
             tell(shown, false)
-            app.db.dao().saveLog(due.map { ReminderLog(it.item.key, it.slot, System.currentTimeMillis()) })
+            try { app.db.dao().saveLog(due.map { ReminderLog(it.item.key, it.slot, System.currentTimeMillis()) }); unwritten = emptyMap() }
+            catch (e: android.database.sqlite.SQLiteException) { unwritten = unwritten + due.associate { it.item.key to it.slot }; throw e }
         } else if (listed != null) {
             // Nothing new, but the days changed or something was done: no sound, only the right words.
             val left = all.filter { it.item.key in listed }
@@ -151,7 +163,7 @@ class Reminders(private val app: App) {
     private fun post(c: Context, id: Int, title: String, text: String, style: NotificationCompat.Style?, place: String? = null, keys: List<String> = emptyList(), quiet: Boolean = false) {
         if (!canNotify(app)) return
         channel(c)
-        val open = PendingIntent.getActivity(app, id + 10, Intent(app, MainActivity::class.java).putExtra(PLACE, place).apply { if (id == ID_DUE) putExtra(TAPPED, true) }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        val open = PendingIntent.getActivity(app, id + 20, Intent(app, MainActivity::class.java).putExtra(PLACE, place).apply { if (id == ID_DUE) putExtra(TAPPED, true) }.addFlags(OPEN),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val hidden = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(c.getString(R.string.app_name)).setContentText(c.getString(R.string.notify_private)).build()
@@ -173,6 +185,13 @@ class Reminders(private val app: App) {
         private const val KEYS = "keys"
         private const val ID_DUE = 1
         private const val ID_TEST = 2
+        private const val ID_DAMAGED = 3
+        private const val DAMAGED = "damaged"
+        /** Always the one app that is already open, also when the camera or the file picker is on top of it. */
+        const val OPEN = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+
+        /** Android 9 and newer: the person or the phone set battery use to "Restricted". Then alarms wait until the app is opened. */
+        fun isHeldBack(c: Context) = Build.VERSION.SDK_INT >= 28 && c.getSystemService(ActivityManager::class.java).isBackgroundRestricted
 
         fun paperItem(p: Paper) = Remindable("paper:${p.id}:${p.expiry!!.toEpochDay()}", p.expiry)
 

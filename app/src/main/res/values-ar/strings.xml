@@ -41,6 +41,7 @@
     <string name="channel_text">تذكير قبل انتهاء وثيقة أو حلول موعد صيانة</string>
     <string name="check_battery">توفير البطارية</string>
     <string name="check_battery_bad">قد يؤخر هاتفك التذكيرات لتوفير البطارية. تصل التذكيرات عادةً رغم ذلك. إذا تأخرت، فاسمح للتطبيق بالعمل بلا قيود.</string>
+    <string name="check_battery_stop">يوقف هذا الهاتف التطبيق في الخلفية، لذلك قد لا تصل التذكيرات. افتح البطارية في إعدادات التطبيق واختر \"Unrestricted\".</string>
     <string name="check_battery_ok">يسمح هاتفك لهذا التطبيق بالعمل في الخلفية.</string>
     <string name="check_notify">الإشعارات</string>
     <string name="check_notify_bad">الإشعارات متوقفة، فلن يصلك أي تذكير.</string>

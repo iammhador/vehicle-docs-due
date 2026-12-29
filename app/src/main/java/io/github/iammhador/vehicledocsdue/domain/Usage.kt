@@ -27,7 +27,8 @@ object Units {
      * except where money itself has three decimals, as in Kuwait.
      */
     fun parseMoney(text: String, threeDecimals: Boolean = false): Double? {
-        val t = text.trim(); val groups = Regex("\\p{Nd}{1,3}([.,]\\p{Nd}{3})+").matches(t) && Character.digit(t[0], 10) != 0
+        // Two different marks, as in 1,250.500: the last one is the decimal mark, and parse() knows that.
+        val t = text.trim(); val groups = Regex("\\p{Nd}{1,3}([.,])\\p{Nd}{3}(\\1\\p{Nd}{3})*").matches(t) && Character.digit(t[0], 10) != 0
         return if (groups && (!threeDecimals || t.count { it == '.' || it == ',' } > 1)) parse(t.filter { it != '.' && it != ',' }) else parse(t)
     }
 

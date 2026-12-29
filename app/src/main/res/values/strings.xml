@@ -43,6 +43,7 @@
     <string name="channel_text">Reminders before a paper expires or a service is due</string>
     <string name="check_battery">Battery saving</string>
     <string name="check_battery_bad">Your phone may delay reminders to save battery. Reminders usually still arrive. If they come late, allow this app to run without limits.</string>
+    <string name="check_battery_stop">This phone stops the app in the background, so reminders may not arrive. In the app settings, open Battery and choose \"Unrestricted\".</string>
     <string name="check_battery_ok">Your phone lets this app work in the background.</string>
     <string name="check_notify">Notifications</string>
     <string name="check_notify_bad">They are off, so no reminder can reach you.</string>
