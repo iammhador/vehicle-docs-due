@@ -91,13 +91,14 @@ fun unusedOff(c: Context, got: (Boolean?) -> Unit) {
 }
 
 /** Phone makers that stop apps on their own need one more step. */
-fun makerTip(): Int? { val maker = Build.MANUFACTURER.lowercase(java.util.Locale.ROOT); return when { maker in setOf("xiaomi", "redmi", "poco") -> R.string.tip_xiaomi; maker in setOf("oppo", "realme", "oneplus") -> R.string.tip_oppo; maker in setOf("vivo", "iqoo") -> R.string.tip_vivo; maker == "samsung" -> R.string.tip_samsung; else -> null } }
+fun makerTip(): Int? { val maker = Build.MANUFACTURER.lowercase(java.util.Locale.ROOT); return when { maker in setOf("xiaomi", "redmi", "poco") -> R.string.tip_xiaomi; maker in setOf("oppo", "realme", "oneplus") -> R.string.tip_oppo; maker in setOf("vivo", "iqoo") -> R.string.tip_vivo; maker == "samsung" -> R.string.tip_samsung; maker in setOf("tecno", "infinix", "itel", "huawei", "honor") -> R.string.tip_other; else -> null } }
 
 @SuppressLint("BatteryLife")
 @Composable
 fun CheckScreen(vm: AppViewModel) {
     val p by vm.prefs.collectAsStateWithLifecycle(); val c = LocalContext.current; val ask = rememberNotifyAsk()
     val notify = resumed(true) { Reminders.canNotify(c) }
+    val silent = resumed(false) { Reminders.isSilent(c) }
     val battery = resumed(true) { c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName) }
     val heldBack = resumed(false) { Reminders.isHeldBack(c) }
     var unused by remember { mutableStateOf<Boolean?>(null) }
@@ -107,11 +108,15 @@ fun CheckScreen(vm: AppViewModel) {
     Page(stringResource(R.string.check_reminders), vm::back) {
         class Check(val ok: Boolean, val title: Int, val good: Int, val bad: Int, val s: PaperStatus, val fix: () -> Unit)
         val checks = listOfNotNull(
-            Check(notify, R.string.check_notify, R.string.check_notify_ok, R.string.check_notify_bad, PaperStatus.EXPIRED) { ask { if (!Reminders.canNotify(c)) c.tryStart(if (Build.VERSION.SDK_INT >= 26) Intent(Phone.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Phone.EXTRA_APP_PACKAGE, c.packageName) else details) } },
+            Check(notify && !silent, R.string.check_notify, R.string.check_notify_ok, if (notify) R.string.check_notify_silent else R.string.check_notify_bad, if (notify) PaperStatus.SOON else PaperStatus.EXPIRED) { ask { if (!Reminders.canNotify(c) || Reminders.isSilent(c)) c.tryStart(if (Build.VERSION.SDK_INT >= 26) Intent(Phone.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Phone.EXTRA_APP_PACKAGE, c.packageName) else details) } },
             unused?.let { ok -> Check(ok, R.string.check_unused, R.string.check_unused_ok, R.string.check_unused_bad, PaperStatus.SOON) { c.tryStart(IntentCompat.createManageUnusedAppRestrictionsIntent(c, c.packageName)) } },
             if (heldBack) Check(false, R.string.check_battery, R.string.check_battery_ok, R.string.check_battery_stop, PaperStatus.EXPIRED) { c.tryStart(details) }
             else Check(battery, R.string.check_battery, R.string.check_battery_ok, R.string.check_battery_bad, PaperStatus.SOON) { if (!c.tryStart(Intent(Phone.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))) c.tryStart(details) },
         ).sortedBy { if (it.ok) 2 else if (it.s == PaperStatus.EXPIRED) 0 else 1 }
+        if (p.cameLate) Panel(colour = Ink.yellowSoft) {
+            Text(stringResource(R.string.came_late), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.came_late_detail))
+            WordButton(stringResource(R.string.ok), Modifier.offset(x = (-8).dp), colour = PaperStatus.SOON.softText()) { vm.settings { it.copy(cameLate = false) } }
+        }
         Group(*checks.map<Check, @Composable () -> Unit> { k -> {
             Row(Modifier.fillMaxWidth().background(if (k.ok) Ink.card else k.s.soft()).heightIn(min = 56.dp).padding(16.dp, 12.dp)) {
                 Box(Modifier.padding(top = 2.dp)) { StatusMark(if (k.ok) PaperStatus.VALID else k.s) }; Spacer(Modifier.width(12.dp))

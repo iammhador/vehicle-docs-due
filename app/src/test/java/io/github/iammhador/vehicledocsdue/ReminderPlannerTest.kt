@@ -112,4 +112,19 @@ class ReminderPlannerTest {
         assertEquals(PaperStatus.EXPIRED, worstStatus(listOf(DatedPaper(d("2026-01-01"), false), DatedPaper(d("2028-01-01"), false)), t))
         assertEquals(PaperStatus.NONE, worstStatus(emptyList(), t))
     }
+
+    @Test fun aPhoneThatStopsTheAppIsNoticed() {
+        val h = 3_600_000L; val now = 1_000_000 * h
+        assertTrue("three weeks without a check", ReminderPlanner.cameLate(now - 500 * h, now - 900 * h, now))
+        assertFalse("an hour late is normal", ReminderPlanner.cameLate(now - h, now - 900 * h, now))
+        assertFalse("the phone was off and has just started", ReminderPlanner.cameLate(now - 500 * h, now - h, now))
+        assertTrue("on for two days, and still no check", ReminderPlanner.cameLate(now - 500 * h, now - 48 * h, now))
+        assertFalse("nothing planned", ReminderPlanner.cameLate(0, now - 900 * h, now)); assertFalse(ReminderPlanner.cameLate(now + h, now - 900 * h, now))
+    }
+
+    @Test fun anAnnouncedStepIsNotPromisedAgain() {
+        val i = Remindable("x", LocalDate.of(2027, 3, 12)); val noon = at("2027-03-05T12:00"); val evening = LocalTime.of(18, 0)
+        assertEquals(at("2027-03-05T18:00").toInstant(), ReminderPlanner.nextFire(listOf(i), offsets, noon, evening))
+        assertEquals(at("2027-03-09T18:00").toInstant(), ReminderPlanner.nextFire(listOf(i), listOf(7, 3), noon, evening, mapOf("x" to LocalDate.of(2027, 3, 5))))
+    }
 }

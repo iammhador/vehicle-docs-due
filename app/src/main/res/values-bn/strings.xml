@@ -35,6 +35,8 @@
     <string name="backup_saved">ব্যাকআপ সেভ হয়েছে</string>
     <string name="calendar_title">%1$s: মেয়াদ শেষ</string>
     <string name="cancel">বাতিল</string>
+    <string name="came_late">একটি রিমাইন্ডার দেরিতে এসেছে</string>
+    <string name="came_late_detail">ফোন হয়তো অ্যাপটিকে থামিয়ে দিচ্ছে। এখানে সেটিংস দেখে নিন।</string>
     <string name="cannot_undo">এটি আর ফেরানো যাবে না।</string>
     <string name="changed_since">শেষ ব্যাকআপের পর কিছু বদলেছে।</string>
     <string name="channel_name">কাগজ ও সার্ভিসের সময়</string>
@@ -46,6 +48,7 @@
     <string name="check_notify">নোটিফিকেশন</string>
     <string name="check_notify_bad">এটি বন্ধ, তাই কোনো রিমাইন্ডার পাবেন না।</string>
     <string name="check_notify_ok">চালু আছে।</string>
+    <string name="check_notify_silent">চালু আছে, তবে শব্দ ছাড়া। রিমাইন্ডার চোখ এড়িয়ে যেতে পারে।</string>
     <string name="check_reminders">রিমাইন্ডার ঠিক আছে কি না দেখুন</string>
     <string name="check_reminders_detail">রিমাইন্ডার আপনার কাছে আসবে কি না দেখুন</string>
     <string name="check_unused">অব্যবহৃত অ্যাপ থামানো</string>
@@ -288,7 +291,7 @@
     <string name="status_soon">সময় কাছে</string>
     <string name="status_valid">মেয়াদ আছে</string>
     <string name="suggested_date">সম্ভাব্য তারিখ: %1$s</string>
-    <string name="suggested_for">%1$s এর জন্য পরামর্শ</string>
+    <string name="suggested_for">পরামর্শ: %1$s</string>
     <string name="suspended">এখন কার্যকর নেই</string>
     <string name="swipe_vehicle">গাড়ি বাছুন</string>
     <string name="tab_costs">জ্বালানি</string>
@@ -303,6 +306,7 @@
     <string name="tip_detail">যাতে রিমাইন্ডার আসা বন্ধ না হয়।</string>
     <string name="tip_title">এই ফোনে আরেকটি কাজ বাকি</string>
     <string name="tip_vivo">এই অ্যাপের জন্য \"Autostart\" (অটোস্টার্ট) ও ব্যাকগ্রাউন্ডে বেশি ব্যাটারি খরচের অনুমতি দিন। মডেলভেদে নাম আলাদা হতে পারে।</string>
+    <string name="tip_other">ফোনের সেটিংসে এই অ্যাপের জন্য \"Auto-start\" ও ব্যাকগ্রাউন্ডে চলার অনুমতি দিন। মডেলভেদে নাম আলাদা হতে পারে।</string>
     <string name="tip_xiaomi">এই অ্যাপের \"Autostart\" (অটোস্টার্ট) চালু করুন, আর ব্যাটারি সেভার \"No restrictions\" করে দিন। মডেলভেদে নাম আলাদা হতে পারে।</string>
     <string name="today">আজ</string>
     <string name="total_cost">মোট খরচ</string>

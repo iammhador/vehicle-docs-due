@@ -108,6 +108,20 @@ class DeviceTest {
         app.settings.update { it.copy(minuteOfDay = 540) }
     }
 
+    /** A restart empties the notification list. What nobody has seen comes back, what was swiped away does not. */
+    @Test fun anUnseenReminderComesBackAfterARestart() = runBlocking {
+        app.settings.update { it.copy(minuteOfDay = 0) }
+        fill(0); val m = app.getSystemService(NotificationManager::class.java)
+        app.reminders.check(); until("not shown") { m.activeNotifications.isNotEmpty() }
+        m.cancelAll(); until("still there") { m.activeNotifications.isEmpty() } // as a restart does it: without a word to the app
+        app.reminders.check(); kotlinx.coroutines.delay(400); assertEquals("only after a restart", 0, m.activeNotifications.size)
+        app.reminders.check(restarted = true); until("not back") { m.activeNotifications.isNotEmpty() }
+        m.activeNotifications.single().notification.deleteIntent.send(); until("not noted") { app.settings.now.listed.isEmpty() }
+        m.cancelAll(); until("still there") { m.activeNotifications.isEmpty() }
+        app.reminders.check(restarted = true); kotlinx.coroutines.delay(400); assertEquals("was swiped away", 0, m.activeNotifications.size)
+        app.settings.update { it.copy(minuteOfDay = 540) }
+    }
+
     @Test fun unreadablePhotoIsReportedNotHidden() {
         val (_, _, files) = fill(2); app.vault.file(files[0].first).writeBytes(ByteArray(50))
         val m = app.backups.make(pw.toCharArray()); assertEquals(1, m.missing); m.file.delete()

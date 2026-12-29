@@ -37,6 +37,8 @@
     <string name="backup_saved">Backup saved</string>
     <string name="calendar_title">%1$s: due</string>
     <string name="cancel">Cancel</string>
+    <string name="came_late">A reminder came late</string>
+    <string name="came_late_detail">This phone may be stopping the app. Check the settings here.</string>
     <string name="cannot_undo">This cannot be undone.</string>
     <string name="changed_since">Something changed after the last backup.</string>
     <string name="channel_name">Papers and servicing due</string>
@@ -48,6 +50,7 @@
     <string name="check_notify">Notifications</string>
     <string name="check_notify_bad">They are off, so no reminder can reach you.</string>
     <string name="check_notify_ok">They are on.</string>
+    <string name="check_notify_silent">They are on, but silent. You may not notice a reminder.</string>
     <string name="check_reminders">Check my reminders</string>
     <string name="check_reminders_detail">See if reminders can reach you</string>
     <string name="check_unused">Pausing unused apps</string>
@@ -305,6 +308,7 @@
     <string name="tip_detail">So that reminders keep coming.</string>
     <string name="tip_title">One more step on this phone</string>
     <string name="tip_vivo">Allow \"Autostart\" and high background power use for this app. Names differ between models.</string>
+    <string name="tip_other">Allow \"Auto-start\" and background activity for this app in the phone\'s settings. Names differ between models.</string>
     <string name="tip_xiaomi">Turn on \"Autostart\" for this app and set its battery saver to \"No restrictions\". Names differ between models.</string>
     <string name="today">today</string>
     <string name="total_cost">Total cost</string>

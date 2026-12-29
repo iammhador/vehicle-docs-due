@@ -18,6 +18,10 @@ data class Prefs(
     val lastCheck: Long = 0, val nextAlarm: Long = 0, val photosMissing: Boolean = false,
     /** The database was damaged. Until the person decides, nothing old is cleaned up. */
     val dataDamaged: Boolean = false, val seenCheck: Boolean = false,
+    /** A reminder came more than a day late, because the phone had stopped the app. Stays until the person has seen it. */
+    val cameLate: Boolean = false,
+    /** What the reminder in the notification list is about. A restart empties that list, so it can be shown again. */
+    val listed: List<String> = emptyList(),
 ) {
     val time: LocalTime get() = LocalTime.of(minuteOfDay / 60, minuteOfDay % 60)
 }
@@ -42,6 +46,7 @@ class Settings(context: Context) {
             p.getString("autoFolder", null), p.getBoolean("autoError", false),
             p.getLong("lastCheck", 0), p.getLong("nextAlarm", 0), p.getBoolean("photosMissing", false),
             p.getBoolean("dataDamaged", false), p.getBoolean("seenCheck", false),
+            p.getBoolean("cameLate", false), p.getString("listed", null)?.split("\n")?.filter { it.isNotEmpty() }.orEmpty(),
         )
     }
 
@@ -54,7 +59,8 @@ class Settings(context: Context) {
             .putLong("lastBackup", n.lastBackup).putBoolean("changedSinceBackup", n.changedSinceBackup)
             .putString("autoFolder", n.autoFolder).putBoolean("autoError", n.autoError)
             .putLong("lastCheck", n.lastCheck).putLong("nextAlarm", n.nextAlarm).putBoolean("photosMissing", n.photosMissing)
-            .putBoolean("dataDamaged", n.dataDamaged).putBoolean("seenCheck", n.seenCheck).apply()
+            .putBoolean("dataDamaged", n.dataDamaged).putBoolean("seenCheck", n.seenCheck)
+            .putBoolean("cameLate", n.cameLate).putString("listed", n.listed.joinToString("\n")).apply()
         state.value = n
     }
 

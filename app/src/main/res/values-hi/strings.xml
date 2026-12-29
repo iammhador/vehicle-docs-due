@@ -35,6 +35,8 @@
     <string name="backup_saved">बैकअप सेव हो गया</string>
     <string name="calendar_title">%1$s: आखिरी तारीख</string>
     <string name="cancel">रद्द करें</string>
+    <string name="came_late">एक रिमाइंडर देर से आया</string>
+    <string name="came_late_detail">हो सकता है फ़ोन इस ऐप को रोक रहा हो। यहां सेटिंग जांच लें।</string>
     <string name="cannot_undo">इसे वापस नहीं लाया जा सकता।</string>
     <string name="changed_since">पिछले बैकअप के बाद कुछ बदला है।</string>
     <string name="channel_name">कागज़ और सर्विस की तारीख</string>
@@ -46,6 +48,7 @@
     <string name="check_notify">नोटिफ़िकेशन</string>
     <string name="check_notify_bad">ये बंद हैं, इसलिए कोई रिमाइंडर नहीं आएगा।</string>
     <string name="check_notify_ok">ये चालू हैं।</string>
+    <string name="check_notify_silent">ये चालू हैं, लेकिन बिना आवाज़ के। हो सकता है रिमाइंडर पर ध्यान न जाए।</string>
     <string name="check_reminders">मेरे रिमाइंडर जांचें</string>
     <string name="check_reminders_detail">देखें कि रिमाइंडर आप तक पहुंचेंगे या नहीं</string>
     <string name="check_unused">इस्तेमाल न होने वाले ऐप रोकना</string>
@@ -303,6 +306,7 @@
     <string name="tip_detail">ताकि रिमाइंडर आते रहें।</string>
     <string name="tip_title">इस फ़ोन पर एक काम और</string>
     <string name="tip_vivo">इस ऐप के लिए \"Autostart\" (ऑटोस्टार्ट) और बैकग्राउंड में ज़्यादा बैटरी इस्तेमाल की अनुमति दें। अलग-अलग मॉडल में नाम अलग हो सकते हैं।</string>
+    <string name="tip_other">फ़ोन की सेटिंग में इस ऐप के लिए \"Auto-start\" और बैकग्राउंड में चलने की अनुमति दें। अलग-अलग मॉडल में नाम अलग हो सकते हैं।</string>
     <string name="tip_xiaomi">इस ऐप के लिए \"Autostart\" (ऑटोस्टार्ट) चालू करें और बैटरी सेवर को \"No restrictions\" पर रखें। अलग-अलग मॉडल में नाम अलग हो सकते हैं।</string>
     <string name="today">आज</string>
     <string name="total_cost">कुल खर्च</string>

@@ -120,6 +120,7 @@ fun HomeScreen(vm: AppViewModel) {
             val warnings = buildList<@Composable () -> Unit> {
                 if (!canNotify && data.papers.any { it.expiry != null }) add { NoteRow(PaperStatus.EXPIRED, R.drawable.ic_bell, stringResource(R.string.notify_off), stringResource(R.string.notify_off_detail)) { vm.open(Go.CHECK) } }
                 else if (heldBack && data.papers.any { it.expiry != null }) add { NoteRow(PaperStatus.EXPIRED, R.drawable.ic_bell, stringResource(R.string.notify_off), stringResource(R.string.check_battery_stop)) { vm.open(Go.CHECK) } }
+                if (prefs.cameLate) add { NoteRow(PaperStatus.SOON, R.drawable.ic_bell, stringResource(R.string.came_late), stringResource(R.string.came_late_detail)) { vm.open(Go.CHECK) } }
                 // People who trust the automatic backup may never open the Backup page.
                 if (prefs.autoError) add { NoteRow(PaperStatus.EXPIRED, R.drawable.ic_cloud, stringResource(R.string.auto_failed), stringResource(R.string.auto_failed_detail)) { vm.open(Go.BACKUP) } }
                 // The sign speaks of one vehicle. "All papers valid" must not hide that another one is late.

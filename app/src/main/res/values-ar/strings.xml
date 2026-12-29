@@ -35,6 +35,8 @@
     <string name="backup_saved">تم حفظ النسخة الاحتياطية</string>
     <string name="calendar_title">%1$s: موعد الانتهاء</string>
     <string name="cancel">إلغاء</string>
+    <string name="came_late">وصل أحد التذكيرات متأخرًا</string>
+    <string name="came_late_detail">ربما يوقف هذا الهاتف التطبيق. تحقق من الإعدادات هنا.</string>
     <string name="cannot_undo">لا يمكن التراجع عن هذا.</string>
     <string name="changed_since">تغيّر شيء بعد آخر نسخة احتياطية.</string>
     <string name="channel_name">مواعيد الوثائق والصيانة</string>
@@ -46,6 +48,7 @@
     <string name="check_notify">الإشعارات</string>
     <string name="check_notify_bad">الإشعارات متوقفة، فلن يصلك أي تذكير.</string>
     <string name="check_notify_ok">الإشعارات تعمل.</string>
+    <string name="check_notify_silent">إنها مفعّلة لكن صامتة. قد لا تنتبه إلى التذكير.</string>
     <string name="check_reminders">افحص التذكيرات</string>
     <string name="check_reminders_detail">تأكد من أن التذكيرات تصلك</string>
     <string name="check_unused">إيقاف التطبيقات غير المستخدمة</string>
@@ -288,7 +291,7 @@
     <string name="status_soon">اقترب الموعد</string>
     <string name="status_valid">سارية</string>
     <string name="suggested_date">التاريخ المقترح: %1$s</string>
-    <string name="suggested_for">مقترح لـ %1$s</string>
+    <string name="suggested_for">مقترح: %1$s</string>
     <string name="suspended">غير مطبّق حاليًا</string>
     <string name="swipe_vehicle">اختر مركبة</string>
     <string name="tab_costs">الوقود</string>
@@ -303,6 +306,7 @@
     <string name="tip_detail">حتى تستمر التذكيرات في الوصول.</string>
     <string name="tip_title">خطوة أخرى على هذا الهاتف</string>
     <string name="tip_vivo">اسمح لهذا التطبيق بخيار \"Autostart\" (التشغيل التلقائي) وباستهلاك عالٍ للبطارية في الخلفية. تختلف الأسماء من طراز إلى آخر.</string>
+    <string name="tip_other">اسمح لهذا التطبيق بميزة \"Auto-start\" وبالعمل في الخلفية من إعدادات الهاتف. تختلف الأسماء بين الطُرز.</string>
     <string name="tip_xiaomi">فعّل \"Autostart\" (التشغيل التلقائي) لهذا التطبيق، واضبط توفير البطارية له على \"No restrictions\". تختلف الأسماء من طراز إلى آخر.</string>
     <string name="today">اليوم</string>
     <string name="total_cost">التكلفة الإجمالية</string>

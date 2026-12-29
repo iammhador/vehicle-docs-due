@@ -53,11 +53,18 @@ object ReminderPlanner {
     /** Before today's chosen time, only slots up to yesterday count. */
     fun countedDay(now: ZonedDateTime, time: LocalTime): LocalDate = if (now.toLocalTime() >= time) now.toLocalDate() else now.toLocalDate().minusDays(1)
 
-    /** The one alarm to set. */
-    fun nextFire(items: List<Remindable>, offsets: List<Int>, now: ZonedDateTime, time: LocalTime): Instant? {
+    private const val DAY = 86_400_000L
+    /**
+     * True when the phone was on for more than a day after a planned reminder, and the app was not allowed to run.
+     * [booted]: when the phone was last switched on. A phone that was simply off is not to blame.
+     */
+    fun cameLate(planned: Long, booted: Long, now: Long) = planned > 0 && now - maxOf(planned, booted) > DAY
+
+    /** The one alarm to set. A slot that was already announced, before the time of day was changed, is left out. */
+    fun nextFire(items: List<Remindable>, offsets: List<Int>, now: ZonedDateTime, time: LocalTime, lastShown: Map<String, LocalDate> = emptyMap()): Instant? {
         val zone: ZoneId = now.zone
         val from = countedDay(now, time)
-        return items.minOfOrNull { nextSlot(it.due, offsets, from) }?.let {
+        return items.minOfOrNull { nextSlot(it.due, offsets, maxOf(from, lastShown[it.key]?.takeIf { d -> d <= now.toLocalDate() } ?: from)) }?.let {
             val at = ZonedDateTime.of(it, time, zone)
             // When summer time ends, one hour comes twice. In the second one, the first is already over.
             (if (at.isAfter(now)) at else at.withLaterOffsetAtOverlap()).toInstant()

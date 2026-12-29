@@ -34,7 +34,9 @@ class Reminders(private val app: App) {
     private val lock = Mutex()
     @Volatile private var tappedAt = -60_000L
     /** Android takes a tapped notification away a moment later. Until then the check must not put it back. */
-    fun tapped() { tappedAt = SystemClock.elapsedRealtime() }
+    fun tapped() { tappedAt = SystemClock.elapsedRealtime(); gone() }
+    /** Tapped or swiped away: the person has seen it. */
+    fun gone() { if (app.settings.now.listed.isNotEmpty()) app.settings.update { it.copy(listed = emptyList()) } }
 
     private class Entry(val item: Remindable, val name: String, val owner: String, val place: String, val late: Boolean = false)
 
@@ -88,7 +90,7 @@ class Reminders(private val app: App) {
     }
 
     /** Recalculate everything, announce what is due, set the next alarm. Safe to call at any time: it never throws. */
-    suspend fun check() = lock.withLock { app.vault.sweepShared(); safely { checkNow() } }
+    suspend fun check(restarted: Boolean = false, clockMoved: Boolean = false) = lock.withLock { app.vault.sweepShared(); safely { checkNow(restarted, clockMoved) } }
 
     /** A full phone must not crash the app or make a finished save look failed. Try again in some hours. */
     private suspend fun safely(work: suspend () -> Unit) = try { work() } catch (e: Exception) {
@@ -98,7 +100,7 @@ class Reminders(private val app: App) {
         app.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, minOf(now + 4 * 3_600_000L, planned), alarmIntent(app, REMIND, 1))
     }
 
-    private suspend fun checkNow() {
+    private suspend fun checkNow(restarted: Boolean, clockMoved: Boolean) {
         val context = ContextCompat.getContextForLanguage(app)
         val s = app.settings.now
         val now = ZonedDateTime.now()
@@ -117,18 +119,19 @@ class Reminders(private val app: App) {
         val log = saved + unwritten
         val due = ReminderPlanner.dueNow(items, s.offsets, log, now, s.time)
         // The alarm comes first, so it is set even if showing or noting something fails.
-        val next = ReminderPlanner.nextFire(items, s.offsets, now, s.time)?.toEpochMilli() ?: 0L
+        val next = ReminderPlanner.nextFire(items, s.offsets, now, s.time, log)?.toEpochMilli() ?: 0L
+        val clock = System.currentTimeMillis(); val late = !clockMoved && ReminderPlanner.cameLate(s.nextAlarm, clock - SystemClock.elapsedRealtime(), clock)
         val alarms = app.getSystemService(AlarmManager::class.java)
         val pi = alarmIntent(app, REMIND, 1)
         if (next == 0L) alarms.cancel(pi) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
-        app.settings.update { it.copy(lastCheck = System.currentTimeMillis(), nextAlarm = next) }
+        app.settings.update { it.copy(lastCheck = System.currentTimeMillis(), nextAlarm = next, cameLate = it.cameLate || late) }
         // When notifications are off, nothing is marked as shown, so it is caught up once they are on.
         val fresh = due.map { it.item.key }.toSet()
         val shown = mutableMapOf<String, LocalDate>()
         val slots = log + due.associate { it.item.key to it.slot }
-        fun tell(list: List<Entry>, quiet: Boolean) = show(context, list.map { ReminderLine(line(context, it, today), it.item.due) }, list.singleOrNull()?.place ?: "wallet", list.map { it.item.key }, slots, quiet)
+        fun tell(list: List<Entry>, quiet: Boolean) = show(context, list.map { ReminderLine(line(context, it, today), it.item.due) }, list.singleOrNull()?.place ?: "wallet", list.map { it.item.key }, slots, quiet, restarted && due.isEmpty() && onScreen == null) // Android 15 also says "restarted" after a force stop: a loud one must stay loud
         // What a notification still in the list is about. A renewed paper has a new key, so it drops out.
-        val listed = if (SystemClock.elapsedRealtime() - tappedAt < 5_000) null else onScreen?.getStringArray(KEYS)?.toSet()
+        val listed = if (SystemClock.elapsedRealtime() - tappedAt < 5_000) null else onScreen?.getStringArray(KEYS)?.toSet() ?: s.listed.toSet().takeIf { restarted && it.isNotEmpty() && canNotify(app) }
         if (due.isNotEmpty() && canNotify(app)) {
             val keys = fresh + listed.orEmpty()
             // One notification replaces the last one, so it always lists everything that needs attention.
@@ -138,7 +141,7 @@ class Reminders(private val app: App) {
         } else if (listed != null) {
             // Nothing new, but the days changed or something was done: no sound, only the right words, in the same order.
             val left = listed.mapNotNull { key -> all.firstOrNull { it.item.key == key } }
-            if (left.isEmpty()) NotificationManagerCompat.from(app).cancel(ID_DUE) else tell(left, true)
+            if (left.isEmpty()) { NotificationManagerCompat.from(app).cancel(ID_DUE); gone() } else tell(left, true)
         }
         // The background check may be the first to meet damaged data. Someone who seldom opens the app must hear of it.
         if (!app.settings.now.dataDamaged) NotificationManagerCompat.from(app).cancel(ID_DAMAGED)
@@ -157,14 +160,15 @@ class Reminders(private val app: App) {
         return c.getString(R.string.notify_line, name, daysText(c, daysLeft(e.item.due, today)))
     }
 
-    private fun show(c: Context, lines: List<ReminderLine>, place: String, keys: List<String>, slots: Map<String, LocalDate>, quiet: Boolean) {
+    private fun show(c: Context, lines: List<ReminderLine>, place: String, keys: List<String>, slots: Map<String, LocalDate>, quiet: Boolean, silent: Boolean) {
         val first = lines.first().text
         val title = if (lines.size == 1) first else c.resources.getQuantityString(R.plurals.notify_many, lines.size, lines.size)
         val text = if (lines.size == 1) c.getString(R.string.notify_open) else first
         val style = NotificationCompat.InboxStyle()
         lines.take(6).forEach { style.addLine(it.text) }
         if (lines.size > 6) style.setSummaryText(c.getString(R.string.notify_more, lines.size - 6))
-        post(c, ID_DUE, title, text, if (lines.size > 1) style else null, place, keys, slots, quiet)
+        post(c, ID_DUE, title, text, if (lines.size > 1) style else null, place, keys, slots, quiet, silent)
+        if (app.settings.now.listed != keys) app.settings.update { it.copy(listed = keys) }
     }
 
     fun sendTest() {
@@ -177,7 +181,7 @@ class Reminders(private val app: App) {
         post(c, ID_TEST, c.getString(R.string.notify_test_title), c.getString(R.string.notify_test_text), null)
     }
 
-    private fun post(c: Context, id: Int, title: String, text: String, style: NotificationCompat.Style?, place: String? = null, keys: List<String> = emptyList(), slots: Map<String, LocalDate> = emptyMap(), quiet: Boolean = false) {
+    private fun post(c: Context, id: Int, title: String, text: String, style: NotificationCompat.Style?, place: String? = null, keys: List<String> = emptyList(), slots: Map<String, LocalDate> = emptyMap(), quiet: Boolean = false, silent: Boolean = false) {
         if (!canNotify(app)) return
         channel(c)
         val open = PendingIntent.getActivity(app, id + 20, Intent(app, MainActivity::class.java).putExtra(PLACE, place).apply { if (id == ID_DUE) putExtra(TAPPED, true) }.addFlags(OPEN),
@@ -185,7 +189,8 @@ class Reminders(private val app: App) {
         val hidden = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(c.getString(R.string.app_name)).setContentText(if (id == ID_DUE) c.getString(R.string.notify_private) else title).build()
         val n = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_notify).setColor(0xFFE8500F.toInt())
-            .setContentTitle(title).setContentText(text).setStyle(style).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(quiet)
+            .setContentTitle(title).setContentText(text).setStyle(style).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(quiet).setSilent(silent)
+            .setDeleteIntent(if (id == ID_DUE) alarmIntent(app, GONE, 5) else null)
             .addExtras(Bundle().apply { putStringArray(KEYS, keys.toTypedArray()); putStringArray(SLOTS, keys.mapNotNull { k -> slots[k]?.let { "${it.toEpochDay()} $k" } }.toTypedArray()) })
             .setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(hidden).build()
@@ -196,6 +201,7 @@ class Reminders(private val app: App) {
         const val CHANNEL = "due"
         const val REMIND = "io.github.iammhador.vehicledocsdue.REMIND"
         const val TEST = "io.github.iammhador.vehicledocsdue.TEST"
+        const val GONE = "io.github.iammhador.vehicledocsdue.GONE"
         private const val WIDGET = "io.github.iammhador.vehicledocsdue.WIDGET"
         const val PLACE = "place"
         const val TAPPED = "tapped"
@@ -232,6 +238,9 @@ class Reminders(private val app: App) {
             return Build.VERSION.SDK_INT < 26 || m.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
         }
 
+        /** Reminders were set to "Silent": they come, but nobody hears them. */
+        fun isSilent(c: Context) = Build.VERSION.SDK_INT >= 26 && NotificationManagerCompat.from(c).getNotificationChannel(CHANNEL)?.importance.let { it != null && it != NotificationManager.IMPORTANCE_NONE && it < NotificationManager.IMPORTANCE_DEFAULT }
+
         private fun alarmIntent(c: Context, action: String, code: Int) = PendingIntent.getBroadcast(
             c, code, Intent(c, ReminderReceiver::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
@@ -244,7 +253,8 @@ class Reminders(private val app: App) {
         suspend fun handle(app: App, action: String?) = when (action) {
             TEST -> app.reminders.showTest()
             WIDGET -> NextPaperWidget.refresh(app)
-            else -> app.reminders.check()
+            GONE -> app.reminders.gone()
+            else -> app.reminders.check(restarted = action == Intent.ACTION_BOOT_COMPLETED, clockMoved = action == Intent.ACTION_TIME_CHANGED)
         }
 
         fun startDailyCheck(c: Context) = WorkManager.getInstance(c).enqueueUniquePeriodicWork(
