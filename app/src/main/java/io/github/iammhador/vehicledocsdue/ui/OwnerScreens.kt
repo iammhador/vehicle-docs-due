@@ -39,12 +39,11 @@ fun usualFuel(type: String) = when (type) {
     "cng", "autorickshaw" -> "cng"; "bus", "schoolbus", "truck", "tanker", "tractor", "construction" -> "diesel"; "ebike", "erickshaw" -> "electric"; else -> "petrol"
 }
 
-/** Two vehicles never get the same automatic name. */
-fun freeName(typed: String, plate: String, typeName: String, others: List<Vehicle>): String {
+/** Two vehicles never get the same automatic name. Not the plate: reminders show the name, also on a locked phone. */
+fun freeName(typed: String, typeName: String, others: List<Vehicle>): String {
     if (typed.isNotBlank()) return typed.trim()
     val used = others.map { it.nickname }.toSet()
     if (typeName !in used) return typeName
-    if (plate.isNotBlank() && plate.trim() !in used) return plate.trim()
     return generateSequence(2) { it + 1 }.map { "$typeName $it" }.first { it !in used }
 }
 
@@ -164,7 +163,7 @@ fun Onboarding(vm: AppViewModel) {
                 Sentence(stringResource(R.string.first_sentence), listOf(
                     { Slot(name, true, stringResource(R.string.which_paper)) { open = "paper" } },
                     { Slot(expiry?.let { say.date(LocalDate.ofEpochDay(it)) } ?: stringResource(R.string.slot_date), expiry != null, stringResource(R.string.expiry_date)) { open = "date" } }))
-                if (expiry != null && expiry!! < vm.today.toEpochDay()) Text(stringResource(R.string.date_past), color = Ink.alarm)
+                if (expiry != null && expiry!! < vm.today.toEpochDay()) Warn(stringResource(R.string.date_past))
                 Quiet(stringResource(R.string.first_detail))
             }
         }
@@ -193,7 +192,7 @@ fun VehicleScreen(vm: AppViewModel, id: String?) {
     Page(stringResource(if (old == null) R.string.add_vehicle else R.string.edit_vehicle), vm::back, bottom = {
         MainButton(stringResource(R.string.save), enabled = type.isNotEmpty() && !yearBad && !odoBad) {
             val b = old ?: Vehicle(type = type, use = use, fuel = fuel, nickname = nick, plate = plate, country = code)
-            vm.saveVehicle(b.copy(type = type, use = use, fuel = fuel, nickname = freeName(nick, plate, typeName, data.vehicles.filter { it.id != id }), plate = plate.trim(), country = code, region = region, registered = reg?.let(LocalDate::ofEpochDay), manufactureYear = y, colour = colour,
+            vm.saveVehicle(b.copy(type = type, use = use, fuel = fuel, nickname = freeName(nick, typeName, data.vehicles.filter { it.id != id }), plate = plate.trim(), country = code, region = region, registered = reg?.let(LocalDate::ofEpochDay), manufactureYear = y, colour = colour,
                 odometer = metres, odometerDate = if (metres != old?.odometer) vm.today else old?.odometerDate)) { vm.back() }
         }
     }, form = listOf(type, use, fuel, nick, plate, code, region, reg, year, colour, odo)) {
@@ -205,7 +204,9 @@ fun VehicleScreen(vm: AppViewModel, id: String?) {
         }
         if (old == null) TypeGrid(type.ifEmpty { null }?.let(VehicleType::of), pickType)
         else Group({ GroupRow(typeName, null, { ArtPicture(VehicleType.of(type).art, BodyColours[colour.mod(BodyColours.size)], Modifier.size(56.dp, 40.dp)) }, { pick = "type" }, minHeight = 64.dp) { Text(stringResource(R.string.edit), color = Ink.orange, style = MaterialTheme.typography.labelLarge) } })
-        Field(nick, { nick = it.take(40) }, stringResource(R.string.nickname_optional)); Field(plate, { plate = it.take(30) }, stringResource(R.string.plate_optional))
+        Field(nick, { nick = it.take(40) }, stringResource(R.string.nickname_optional))
+        if (nick.isNotBlank() && data.vehicles.any { it.id != id && it.nickname.equals(nick.trim(), true) }) Warn(stringResource(R.string.name_used))
+        Field(plate, { plate = it.take(30) }, stringResource(R.string.plate_optional))
         Quiet(stringResource(R.string.colour))
         Flow2 { BodyColours.forEachIndexed { i, k -> val on = colour.mod(BodyColours.size) == i; val l = stringResource(R.string.colour_n, i + 1); Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.RadioButton) { colour = i }.semantics { contentDescription = l; selected = on }, Alignment.Center) {
             if (on) Box(Modifier.size(42.dp).border(2.dp, Ink.text, CircleShape)); Box(Modifier.size(32.dp).clip(CircleShape).background(k).border(1.dp, Ink.outline.copy(alpha = 0.4f), CircleShape)) } } }

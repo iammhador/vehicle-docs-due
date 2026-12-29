@@ -163,6 +163,7 @@ class Reminders(private val app: App) {
         val text = if (lines.size == 1) c.getString(R.string.notify_open) else first
         val style = NotificationCompat.InboxStyle()
         lines.take(6).forEach { style.addLine(it.text) }
+        if (lines.size > 6) style.setSummaryText(c.getString(R.string.notify_more, lines.size - 6))
         post(c, ID_DUE, title, text, if (lines.size > 1) style else null, place, keys, slots, quiet)
     }
 

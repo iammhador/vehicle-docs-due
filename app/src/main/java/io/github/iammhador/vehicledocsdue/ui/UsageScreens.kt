@@ -33,17 +33,24 @@ fun UsageScreen(vm: AppViewModel) {
     val rows = data.fuel.filter { it.vehicleId == v?.id }; val jobs = data.services.filter { it.vehicleId == v?.id }
     val addText = stringResource(if (part == 1) R.string.add_service else if (v?.fuel == "electric") R.string.add_charge else R.string.add_fuel)
     val add = { if (v != null) vm.open(if (part == 0) Go.fill(v.id) else Go.service(v.id, null)) }
+    val due = remember(data, vm.today) { data.dueServices(vm.today).groupBy { it.second.id }.mapValues { (_, l) -> if (l.any { (s, x) -> s.dueState(x, vm.today).overdue }) PaperStatus.EXPIRED else PaperStatus.SOON } }
+    var reading by rememberSaveable { mutableStateOf(false) }
     val empty = v == null || (if (part == 0) rows.isEmpty() else jobs.isEmpty())
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
       Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(bottom = 24.dp), Arrangement.spacedBy(12.dp)) {
         TabTitle(stringResource(if (part == 0) R.string.fuel else R.string.servicing), if (empty) null else stringResource(R.string.add), Modifier.padding(start = 16.dp, end = 8.dp), add)
         Segments(listOf(0, 1), part, { stringResource(if (it == 0) R.string.fuel else R.string.servicing) }, Modifier.padding(horizontal = 16.dp)) { part = it }
-        if (data.vehicles.size > 1) VehicleChips(data.vehicles, v?.id, { PaperStatus.NONE }, null) { vm.selectVehicle(it) }
+        if (data.vehicles.size > 1) VehicleChips(data.vehicles, v?.id, { x -> if (part == 0) PaperStatus.NONE else due[x.id] ?: PaperStatus.NONE }, null) { vm.selectVehicle(it) }
         Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp)) {
             if (v == null) EmptyState(R.drawable.ic_car, stringResource(R.string.need_vehicle), null) { MainButton(stringResource(R.string.add_vehicle), icon = R.drawable.ic_plus) { vm.open(Go.vehicle(null)) } }
             else if (empty) EmptyState(if (part == 0) R.drawable.ic_fuel else R.drawable.ic_wrench, addText, stringResource(if (part == 0) R.string.fuel_empty else R.string.service_empty)) { MainButton(addText, icon = R.drawable.ic_plus, onClick = add) }
             else if (part == 0) FuelPart(vm, rows, prefs, say)
-            else Group(*jobs.map<ServiceJob, @Composable () -> Unit> { j -> { ServiceRow(j, v, prefs, say, vm.today) { vm.open(Go.service(v.id, j.id)) } } }.toTypedArray(), inset = 68.dp)
+            else {
+                Group(*jobs.map<ServiceJob, @Composable () -> Unit> { j -> { ServiceRow(j, v, prefs, say, vm.today) { vm.open(Go.service(v.id, j.id)) } } }.toTypedArray(), inset = 68.dp)
+                // A service by distance is only right with a fresh reading, so this must be quick.
+                Group({ SettingRow(stringResource(R.string.update_odometer), v.odometer?.let { m -> say.number(Units.fromMetres(m, prefs.distance), 0) + " " + distanceUnit(prefs.distance) + v.odometerDate?.let { " · " + say.date(it) }.orEmpty() }) { reading = true } })
+                if (reading) OdometerDialog(vm, v, prefs, say) { reading = false }
+            }
         }
       }
     }
@@ -107,7 +114,7 @@ fun FillScreen(vm: AppViewModel, vehicleId: String) {
     val metres = o?.let { Units.toMetres(it, prefs.distance) }
     val jump = metres != null && v.odometer != null && metres - v.odometer > 5_000_000
     val lower = metres != null && v.odometer != null && metres < v.odometer && date >= (v.odometerDate?.toEpochDay() ?: 0)
-    Page(stringResource(if (v.fuel == "electric") R.string.add_charge else R.string.add_fuel), onClose, form = listOf(amount, cost, odo, full, missed, date, unit), bottom = {
+    Page(stringResource(if (v.fuel == "electric") R.string.add_charge else R.string.add_fuel), onClose, about = v.label, form = listOf(amount, cost, odo, full, missed, date, unit), bottom = {
         if (a == null || a <= 0 || c == null) Quiet(stringResource(R.string.fuel_needs))
         MainButton(stringResource(R.string.save), enabled = a != null && a > 0 && c != null && (odo.isBlank() || o != null)) {
             vm.saveFuel(FuelEntry(vehicleId = v.id, date = LocalDate.ofEpochDay(date), odometer = metres, milli = Units.toMilli(a!!, unit), unit = unit, cost = Math.round(c!! * 100), full = full, missed = missed && last != null), onClose)
@@ -117,8 +124,9 @@ fun FillScreen(vm: AppViewModel, vehicleId: String) {
         val label = stringResource(R.string.amount); val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val typed = (a ?: 0.0).toFloat().coerceIn(0f, most)
         val road = remember(most) { SliderState(value = typed, trackRange = 0f..most) }
+        val spokenAmount = say.number(a ?: 0.0, 2) + " " + stringResource(unitNames.getValue(unit))
         SideEffect { if (road.value != typed) road.value = typed }
-        Slider(road, { amount = say.plain(Math.round(it * 2) / 2.0) }, Modifier.semantics { contentDescription = label },
+        Slider(road, { amount = say.plain(Math.round(it * 2) / 2.0) }, Modifier.semantics { contentDescription = label; stateDescription = spokenAmount },
             thumb = { ArtPicture(VehicleType.of(v.type).art, BodyColours[v.colour.mod(BodyColours.size)], Modifier.size(72.dp, 48.dp).offset(y = (-12).dp).graphicsLayer { if (rtl) scaleX = -1f }) },
             track = { Canvas(Modifier.fillMaxWidth().height(32.dp)) {
                 drawRoundRect(Ink.asphalt, size = size, cornerRadius = CornerRadius(8.dp.toPx())); val side = 8.dp.toPx()
@@ -129,8 +137,8 @@ fun FillScreen(vm: AppViewModel, vehicleId: String) {
         Field(amount, { amount = it }, label, number = true, suffix = stringResource(unitNames.getValue(unit)), errorText = if (amount.isNotBlank() && a == null) stringResource(R.string.err_number) else null)
         Field(cost, { cost = it }, stringResource(R.string.total_cost), number = true, suffix = prefs.currency, errorText = if (cost.isNotBlank() && c == null) stringResource(R.string.err_number) else null)
         Field(odo, { odo = it }, stringResource(R.string.odometer_optional), number = true, suffix = distanceUnit(prefs.distance), errorText = if (odo.isNotBlank() && o == null) stringResource(R.string.err_number) else null)
-        if (lower) Text(stringResource(R.string.odometer_lower, say.number(Units.fromMetres(v.odometer!!, prefs.distance), 0)), color = Ink.alarm)
-        if (jump) Text(stringResource(R.string.odometer_jump, say.number(Units.fromMetres(v.odometer!!, prefs.distance), 0)), color = Ink.alarm)
+        if (lower) Warn(stringResource(R.string.odometer_lower, say.number(Units.fromMetres(v.odometer!!, prefs.distance), 0)))
+        if (jump) Warn(stringResource(R.string.odometer_jump, say.number(Units.fromMetres(v.odometer!!, prefs.distance), 0)))
         Toggle(stringResource(if (v.fuel == "electric") R.string.full_charge else R.string.full_tank), full, stringResource(R.string.full_detail)) { full = it }
         if (last != null) Toggle(stringResource(R.string.missed_fill), missed, stringResource(R.string.missed_detail)) { missed = it }
         DateRow(stringResource(R.string.date), LocalDate.ofEpochDay(date), say) { date = it.toEpochDay() }
@@ -156,7 +164,7 @@ fun ServiceScreen(vm: AppViewModel, vehicleId: String, id: String?) {
     val m = Units.parse(months)?.toInt()?.takeIf { it in 1..240 }; val f = metres(far, old?.everyMetres)?.takeIf { it > 0 }; val o = metres(odo, old?.lastOdometer ?: v.odometer)
     val bad = (months.isNotBlank() && m == null) || (far.isNotBlank() && f == null) || (odo.isNotBlank() && o == null) ||
         (f != null && o == null) // a distance can only be counted from a known odometer
-    Page(old?.name ?: stringResource(R.string.add_service), vm::back, form = listOf(name, months, far, date, odo), bottom = {
+    Page(old?.name ?: stringResource(R.string.add_service), vm::back, about = v.label, form = listOf(name, months, far, date, odo), bottom = {
         // Unsaved changes come first, or they would be lost.
         if (old != null) MainButton(stringResource(R.string.service_done), enabled = listOf(name, months, far, date, odo).toString() == start, icon = R.drawable.ic_check) { doing = true }
         val save = { vm.saveService((old ?: ServiceJob(vehicleId = v.id, name = name, everyMonths = m, everyMetres = f, lastDate = vm.today, lastOdometer = o)).copy(name = name.trim(), everyMonths = m, everyMetres = f, lastDate = LocalDate.ofEpochDay(date), lastOdometer = o)) { vm.back() }; Unit }
@@ -164,7 +172,7 @@ fun ServiceScreen(vm: AppViewModel, vehicleId: String, id: String?) {
         if (old == null) MainButton(stringResource(R.string.save), enabled = ok, onClick = save) else if (ok && listOf(name, months, far, date, odo).toString() != start) SoftButton(stringResource(R.string.save_changes), Modifier.fillMaxWidth(), onClick = save)
     }) {
         if (old == null) { val ideas = listOf(R.string.job_oil, R.string.job_tyres, R.string.job_brakes, R.string.job_filter, R.string.job_chain, R.string.job_general).map { stringResource(it) }; Choices(ideas, name, { it }) { name = it } }
-        else Group({ ServiceRow(old, v, prefs, say, vm.today) { if (listOf(name, months, far, date, odo).toString() == start && !old.dueState(v, vm.today).ask) doing = true } })
+        else Group({ ServiceRow(old, v, prefs, say, vm.today, onClick = if (listOf(name, months, far, date, odo).toString() == start && !old.dueState(v, vm.today).ask) ({ doing = true }) else null) })
         Field(name, { name = it.take(60) }, stringResource(R.string.service_name))
         Head(stringResource(R.string.repeat_every)); Quiet(stringResource(R.string.whichever_first))
         Field(months, { months = it }, stringResource(R.string.months), number = true, errorText = if (months.isNotBlank() && m == null) stringResource(R.string.err_number) else null)
@@ -172,11 +180,25 @@ fun ServiceScreen(vm: AppViewModel, vehicleId: String, id: String?) {
         Head(stringResource(R.string.last_done))
         DateRow(stringResource(R.string.date), LocalDate.ofEpochDay(date), say) { date = it.toEpochDay() }
         Field(odo, { odo = it }, stringResource(R.string.odometer), number = true, suffix = distanceUnit(prefs.distance), errorText = if ((odo.isNotBlank() || f != null) && o == null) stringResource(R.string.err_need_odometer) else null)
-        if (o != null && v.odometer != null && o != old?.lastOdometer && o - v.odometer > 5_000_000) Text(stringResource(R.string.odometer_jump, say.number(Units.fromMetres(v.odometer, prefs.distance), 0)), color = Ink.alarm)
+        if (o != null && v.odometer != null && o != old?.lastOdometer && o - v.odometer > 5_000_000) Warn(stringResource(R.string.odometer_jump, say.number(Units.fromMetres(v.odometer, prefs.distance), 0)))
         val log = data.serviceLog.filter { it.serviceId == id }
         if (log.isNotEmpty()) { Head(stringResource(R.string.history)); Group(*log.map<ServiceLog, @Composable () -> Unit> { l -> { GroupRow(say.date(l.date), l.odometer?.let { say.number(Units.fromMetres(it, prefs.distance), 0) + " " + distanceUnit(prefs.distance) }, minHeight = 56.dp, end = l.cost?.let { { Text(say.money(it, prefs.currency), style = MaterialTheme.typography.bodyLarge.tabular()) } }) } }.toTypedArray()) }
         if (old != null) DeleteButton(stringResource(R.string.delete_service).trimEnd('?', '؟')) { remove = true }
     }
+}
+
+@Composable
+private fun OdometerDialog(vm: AppViewModel, v: Vehicle, prefs: Prefs, say: Say, onClose: () -> Unit) {
+    var odo by rememberSaveable { mutableStateOf("") }; val o = Units.parseDistance(odo)?.let { Units.toMetres(it, prefs.distance) }
+    AlertDialog(onClose, confirmButton = { TextButton({ onClose(); vm.saveVehicle(v.copy(odometer = o, odometerDate = vm.today)) }, enabled = o != null) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } }, title = { Text(stringResource(R.string.update_odometer), style = MaterialTheme.typography.headlineSmall) }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
+                Quiet(v.label)
+                Field(odo, { odo = it }, stringResource(R.string.odometer), number = true, suffix = distanceUnit(prefs.distance), errorText = if (odo.isNotBlank() && o == null) stringResource(R.string.err_number) else null)
+                if (o != null && v.odometer != null && o < v.odometer) Warn(stringResource(R.string.odometer_lower, say.number(Units.fromMetres(v.odometer, prefs.distance), 0)))
+                if (o != null && v.odometer != null && o - v.odometer > 5_000_000) Warn(stringResource(R.string.odometer_jump, say.number(Units.fromMetres(v.odometer, prefs.distance), 0)))
+            }
+        })
 }
 
 @Composable
@@ -186,6 +208,7 @@ private fun DoneDialog(vm: AppViewModel, s: ServiceJob, v: Vehicle, prefs: Prefs
     AlertDialog(onClose, confirmButton = { TextButton({ onClose(); vm.serviceDone(s, LocalDate.ofEpochDay(date), if (odo == shownOdo) v.odometer else o?.let { Units.toMetres(it, prefs.distance) }, c?.let { Math.round(it * 100) }) { vm.back() } }, enabled = (odo.isBlank() || o != null) && (cost.isBlank() || c != null)) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } }, title = { Text(stringResource(R.string.service_done), style = MaterialTheme.typography.headlineSmall) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
+                Quiet(s.name + " · " + v.label)
                 DateRow(stringResource(R.string.date), LocalDate.ofEpochDay(date), say) { date = it.toEpochDay() }
                 Field(odo, { odo = it }, stringResource(R.string.odometer), number = true, suffix = distanceUnit(prefs.distance)); Field(cost, { cost = it }, stringResource(R.string.cost_optional), number = true, suffix = prefs.currency)
             }

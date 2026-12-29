@@ -77,13 +77,19 @@ fun WalletScreen(vm: AppViewModel) {
     var owner by rememberSaveable { mutableStateOf<String?>(null) }
     val owners = data.vehicles.map { it.id to it.nickname } + data.drivers.map { it.id to it.name }
     if (owner != null && owners.none { it.first == owner }) owner = null
-    val papers = data.papers.filter { owner == null || it.ownerId == owner }
+    var find by rememberSaveable { mutableStateOf("") }; val q = find.trim(); var asking by rememberSaveable { mutableStateOf(false) }
+    val vehicles = remember(data) { data.vehicles.associateBy { it.id } }; val drivers = remember(data) { data.drivers.associateBy { it.id } }
+    fun fits(text: String) = q.isEmpty() || text.contains(q, true)
+    val papers = data.papers.filter { p -> (owner == null || p.ownerId == owner) && (q.isEmpty() || vehicles[p.ownerId].let { v -> val d = drivers[p.ownerId]; fits(p.title(vm.app.countries[v?.country ?: d?.country], say.lang)) || fits(v?.label ?: d?.name.orEmpty()) || fits(v?.plate.orEmpty()) }) }
 
     val today = vm.today
     val target = owner ?: vm.vehicleId ?: owners.firstOrNull()?.first
-    val add = { if (target != null) vm.open(Go.newPaper(target)) else vm.open(Go.vehicle(null)) }
+    val add = { if (target == null) vm.open(Go.vehicle(null)) else if (owner == null && owners.size > 1) asking = true else vm.open(Go.newPaper(target)) }
+    if (asking) PickDialog(stringResource(R.string.whose_paper), data.vehicles.map { it.id to it.label } + data.drivers.map { it.id to it.name }, owners.size > 10, { asking = false }) { vm.open(Go.newPaper(it)) }
     val states = papers.map { if (it.finished) PaperStatus.VALID else statusOf(it.expiry, today) }
-    val vehicles = remember(data) { data.vehicles.associateBy { it.id } }; val drivers = remember(data) { data.drivers.associateBy { it.id } }
+    // A reminder about services opens this page too, so they must be on it.
+    val jobs = remember(data, today) { data.dueServices(today) }.filter { (s, v) -> (owner == null || v.id == owner) && (fits(s.name) || fits(v.label)) }
+    var allJobs by rememberSaveable { mutableStateOf(false) }
     // The first cards come out of the wallet, once per visit to this page.
     var out by remember { mutableStateOf(!moving) }
     LaunchedEffect(Unit) { delay(500); out = true }
@@ -97,10 +103,20 @@ fun WalletScreen(vm: AppViewModel) {
                     Choice(stringResource(R.string.all), owner == null) { owner = null }
                     owners.forEach { (id, n) -> Choice(n, owner == id) { owner = id } }
                 }
+                if (owners.size > 10) Field(find, { find = it }, stringResource(R.string.search), Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp))
                 Column(Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp)) {
                     WalletBand(papers.size, states.count { it == PaperStatus.EXPIRED }, states.count { it == PaperStatus.SOON })
-                    if (papers.isEmpty()) EmptyState(R.drawable.ic_file, stringResource(R.string.wallet_empty), null) { MainButton(stringResource(if (target == null) R.string.add_vehicle else R.string.add_paper), icon = R.drawable.ic_plus, onClick = add) }
+                    if (papers.isEmpty() && q.isNotEmpty()) Quiet(stringResource(R.string.nothing_found), Modifier.padding(top = 16.dp))
+                    else if (papers.isEmpty()) EmptyState(R.drawable.ic_file, stringResource(R.string.wallet_empty), null) { MainButton(stringResource(if (target == null) R.string.add_vehicle else R.string.add_paper), icon = R.drawable.ic_plus, onClick = add) }
                 }
+            }
+        }
+        if (jobs.isNotEmpty()) item("services") {
+            Column(width.padding(16.dp, 12.dp, 16.dp, 0.dp), Arrangement.spacedBy(8.dp)) {
+                Head(stringResource(R.string.servicing))
+                Group(*(if (allJobs) jobs else jobs.take(3)).map<Pair<ServiceJob, Vehicle>, @Composable () -> Unit> { (s, v) -> { ServiceRow(s, v, prefs, say, today, v.label) { vm.open(Go.service(v.id, s.id)) } } }.toTypedArray(), inset = 68.dp)
+                if (jobs.size > 3 && !allJobs) WordButton(stringResource(R.string.show_more)) { allJobs = true }
+                if (papers.isNotEmpty()) Head(stringResource(R.string.tab_papers))
             }
         }
         itemsIndexed(papers, { _, p -> p.id }) { i, p ->
@@ -235,7 +251,7 @@ fun RuleNote(k: Country, r: Rule, say: Say) {
     if (note == null && r.source == null) return
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
         Head(stringResource(R.string.about_rule))
-        if (note != null) Text(note, style = MaterialTheme.typography.bodyLarge)
+        if (note != null) Text(note, style = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
         Quiet(stringResource(if (r.firstMonths == null && r.later.isEmpty()) R.string.rule_no_date else if (k.status == "ready" && r.grade == "A" && (r.gradeLater ?: "A") == "A") R.string.rule_official else R.string.rule_secondary) + " " + stringResource(R.string.rule_checked, say.date(k.checked)))
         if (r.source != null) WordButton(stringResource(R.string.see_source), Modifier.offset(x = (-8).dp)) { c.tryStart(Intent(Intent.ACTION_VIEW, Uri.parse(r.source))) }
     }
@@ -383,13 +399,17 @@ fun EditPaperScreen(vm: AppViewModel, id: String?, ownerId: String?, template: S
     val licence = stringResource(R.string.driver_licence)
     val extra = if (kind == "driver") listOfNotNull(licence.takeIf { templates.none { t -> t.id == "licence" } }, stringResource(R.string.driver_medical), stringResource(R.string.driver_permit)) else emptyList()
     // A licence belongs to a person, but people look for it here, next to the papers of the vehicle.
-    val toDriver = if (kind == "vehicle" && old == null && expiry == null) listOf(">" to licence) else emptyList()
+    val toDriver = if (kind == "vehicle" && old == null && expiry == null && start == null && cost.isBlank() && notes.isBlank()) listOf(">" to licence) else emptyList()
     when (pick) {
         "paper" -> PickDialog(stringResource(R.string.which_paper), templates.map { it.id to it.names.inLanguage(say.lang) } + extra.map { "=$it" to it } + toDriver + ("" to stringResource(R.string.other_paper)), false, { pick = "" }) { t ->
-            if (t == ">") { vm.back(); vm.open(data.drivers.firstOrNull()?.let { x -> Go.newPaper(x.id, "licence".takeIf { vm.app.countries[x.country] != null }) } ?: Go.driver(null)) }
+            if (t == ">") { if (data.drivers.isEmpty()) { vm.back(); vm.open(Go.driver(null)) } else pick = "licence" }
             else if (t.startsWith("=")) { custom = false; tid = null; name = t.drop(1) } else if (t.isEmpty()) { custom = true; tid = null; name = "" } else { custom = false; tid = t; name = nameOf(t).orEmpty(); if (v != null) optional = CountryRules.ruleFor(country!!, t, v.facts())?.optional == true }
         }
-        "owner" -> PickDialog(stringResource(R.string.whose_paper), data.vehicles.map { it.id to it.nickname } + data.drivers.map { it.id to it.name }, false, { pick = "" }) { if (it != owner) { owner = it; val n = data.vehicles.any { x -> x.id == it }; if ((v != null) != n) { tid = null; custom = true } } }
+        // Never guess whose licence it is.
+        "licence" -> PickDialog(stringResource(R.string.whose_paper), data.drivers.map { it.id to it.name } + ("" to stringResource(R.string.add_driver)), data.drivers.size > 10, { pick = "" }) { t ->
+            val x = data.drivers.firstOrNull { it.id == t }; vm.back(); vm.open(if (x == null) Go.driver(null) else Go.newPaper(x.id, "licence".takeIf { vm.app.countries[x.country] != null }))
+        }
+        "owner" -> PickDialog(stringResource(R.string.whose_paper), data.vehicles.map { it.id to it.label } + data.drivers.map { it.id to it.name }, data.vehicles.size + data.drivers.size > 10, { pick = "" }) { if (it != owner) { owner = it; val n = data.vehicles.any { x -> x.id == it }; if ((v != null) != n) { tid = null; custom = true } } }
         "date" -> DateDialog(expiry?.let(LocalDate::ofEpochDay), { pick = "" }) { expiry = it.toEpochDay() }
         "days" -> OffsetsDialog(vm, prefs, say) { pick = "" }
     }
@@ -411,7 +431,7 @@ fun EditPaperScreen(vm: AppViewModel, id: String?, ownerId: String?, template: S
             { Slot(offsetsText(prefs.offsets, say), true, stringResource(R.string.reminder_days)) { pick = "days" } },
         ))
         if (custom || (tid == null && name.isNotBlank())) Field(name, { name = it; tid = null }, stringResource(R.string.paper_name))
-        if (expiry != null && expiry != old?.expiry?.toEpochDay() && expiry!! < vm.today.toEpochDay()) Text(stringResource(R.string.date_past), color = Ink.alarm)
+        if (expiry != null && expiry != old?.expiry?.toEpochDay() && expiry!! < vm.today.toEpochDay()) Warn(stringResource(R.string.date_past))
         if (old == null) Quiet(stringResource(R.string.photos_after_save))
         if (old == null && expiry == null && rule != null && v != null) CountryRules.firstDue(rule, v.facts(), vm.today)?.let { Suggest(it, say) { expiry = it.toEpochDay() } }
         MoreDetails(old != null) {
@@ -443,7 +463,7 @@ fun OffsetsDialog(vm: AppViewModel, prefs: Prefs, say: Say, onClose: () -> Unit)
         title = { Text(stringResource(R.string.reminder_days), style = MaterialTheme.typography.titleLarge) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.reminder_days_detail))
-                Flow2 { (listOf(90, 60, 30, 14, 7, 3, 1, 0) + prefs.offsets).distinct().sortedDescending().forEach { n -> Choice(if (n == 0) stringResource(R.string.same_day) else pluralStringResource(R.plurals.days, n, n), n in set) { set = if (n in set) set - n else set + n } } }
+                Flow2 { (listOf(90, 60, 30, 14, 7, 3, 1, 0) + prefs.offsets).distinct().sortedDescending().forEach { n -> Choice(if (n == 0) stringResource(R.string.same_day) else pluralStringResource(R.plurals.days, n, n), n in set, many = true) { set = if (n in set) set - n else set + n } } }
             }
         })
 }
@@ -456,7 +476,7 @@ fun RenewScreen(vm: AppViewModel, id: String) {
     val country = vm.app.countries[v?.country ?: d?.country]; val say = rememberSay()
     val title = p.title(country, say.lang)
     var done by rememberSaveable { mutableStateOf(false) }
-    if (done) return Renewed(title, p, v, prefs, say, p.finished || (p.expiry != null && p.expiry >= vm.today), data.papersOf(p.ownerId).size, { vm.askPhoto = p.id; vm.back(); vm.open(Go.paper(p.id)) }) { vm.back() }
+    if (done) return Renewed(title, p, v, v?.label ?: d?.name.orEmpty(), prefs, say, p.finished || (p.expiry != null && p.expiry >= vm.today), data.papersOf(p.ownerId).size, { vm.askPhoto = p.id; vm.back(); vm.open(Go.paper(p.id)) }) { vm.renewed(p.id) }
     val from = remember { p.expiry ?: vm.today }; 
     val rule = if (v != null && country != null && p.templateId != null) CountryRules.ruleFor(country, p.templateId, v.facts()) else null
     val next = if (rule != null && v != null) CountryRules.nextDue(rule, v.facts(), from)?.takeIf { it >= vm.today } else null
@@ -467,7 +487,7 @@ fun RenewScreen(vm: AppViewModel, id: String) {
     var finish by rememberSaveable { mutableStateOf(last) }
     val money = if (cost.isBlank()) null else money(cost, prefs.currency); val bad = cost.isNotBlank() && money == null
     val date = expiry?.let(LocalDate::ofEpochDay)
-    Page(stringResource(R.string.renew_title, title), vm::back, bottom = {
+    Page(stringResource(R.string.renew_title, title), vm::back, about = v?.label ?: d?.name, bottom = {
         MainButton(stringResource(R.string.mark_renewed), enabled = (finish || date != null) && !bad, icon = R.drawable.ic_check) {
             vm.renew(p, start?.let(LocalDate::ofEpochDay), if (finish) null else date, money?.let { Math.round(it * 100) }) { done = true }
         }
@@ -480,8 +500,8 @@ fun RenewScreen(vm: AppViewModel, id: String) {
             DateRow(stringResource(R.string.date_on_new_paper), date, say) { expiry = it.toEpochDay() }
             Quiet(stringResource(R.string.quick_from, say.date(from)))
             Flow2 { listOf(6 to R.string.plus_6m, 12 to R.string.plus_1y, 24 to R.string.plus_2y, 60 to R.string.plus_5y).forEach { (m, t) -> val x = from.plusMonths(m.toLong()); Choice(stringResource(t), date == x) { expiry = x.toEpochDay() } } }
-            if (date != null && date < vm.today) Text(stringResource(R.string.date_past), color = Ink.alarm)
-            else if (date != null && date <= from) Text(stringResource(R.string.date_not_later), color = Ink.alarm)
+            if (date != null && date < vm.today) Warn(stringResource(R.string.date_past))
+            else if (date != null && date <= from) Warn(stringResource(R.string.date_not_later))
         }
         MoreDetails(last) {
         Toggle(stringResource(R.string.no_more), finish, stringResource(R.string.no_more_detail)) { finish = it }
@@ -494,7 +514,7 @@ fun RenewScreen(vm: AppViewModel, id: String) {
 
 /** The stamp lands, then the card moves to the wallet, over a road under a clear sky. */
 @Composable
-private fun Renewed(title: String, p: Paper, v: Vehicle?, prefs: Prefs, say: Say, good: Boolean, count: Int, onPhoto: () -> Unit, onDone: () -> Unit) {
+private fun Renewed(title: String, p: Paper, v: Vehicle?, whose: String, prefs: Prefs, say: Say, good: Boolean, count: Int, onPhoto: () -> Unit, onDone: () -> Unit) {
     DarkBars(!good)
     val moving = rememberMoving(prefs.simpleScene); val touch = LocalHapticFeedback.current
     val stamp = remember { Animatable(if (moving) 0f else 1f) }; val away = remember { Animatable(if (moving) 0f else 1f) }
@@ -508,7 +528,7 @@ private fun Renewed(title: String, p: Paper, v: Vehicle?, prefs: Prefs, say: Say
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.weight(1f).statusBarsPadding().verticalScroll(rememberScrollState()).widthIn(max = 480.dp).padding(24.dp, 40.dp, 24.dp, 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier.graphicsLayer { translationY = away.value * 24.dp.toPx() }.fillMaxWidth().shadow(4.dp, R12).clip(R12).background(Ink.card).border(1.dp, Ink.line, R12).padding(24.dp)) {
-                    Text(title, style = MaterialTheme.typography.headlineMedium); v?.let { Text(it.nickname, style = MaterialTheme.typography.bodyLarge) }
+                    Text(title, style = MaterialTheme.typography.headlineMedium); Text(whose, style = MaterialTheme.typography.bodyLarge)
                     Text(p.expiry?.let { stringResource(R.string.valid_until, say.date(it)) } ?: stringResource(R.string.finished), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleLarge)
                     if (good) Box(Modifier.align(Alignment.End).padding(top = 20.dp, bottom = 12.dp, end = 4.dp).graphicsLayer { val k = 1.6f - 0.6f * stamp.value; scaleX = k; scaleY = k; alpha = 0.85f * stamp.value; rotationZ = -8f }
                         .border(3.dp, Ink.greenText, R8).padding(16.dp, 4.dp)) { Text(stringResource(R.string.stamp_valid), color = Ink.greenText, style = MaterialTheme.typography.headlineLarge) }

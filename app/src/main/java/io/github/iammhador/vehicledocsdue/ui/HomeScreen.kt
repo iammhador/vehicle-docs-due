@@ -122,6 +122,10 @@ fun HomeScreen(vm: AppViewModel) {
                 else if (heldBack && data.papers.any { it.expiry != null }) add { NoteRow(PaperStatus.EXPIRED, R.drawable.ic_bell, stringResource(R.string.notify_off), stringResource(R.string.check_battery_stop)) { vm.open(Go.CHECK) } }
                 // People who trust the automatic backup may never open the Backup page.
                 if (prefs.autoError) add { NoteRow(PaperStatus.EXPIRED, R.drawable.ic_cloud, stringResource(R.string.auto_failed), stringResource(R.string.auto_failed_detail)) { vm.open(Go.BACKUP) } }
+                // The sign speaks of one vehicle. "All papers valid" must not hide that another one is late.
+                val others = data.needing(today).filter { it.id != vehicle?.id }
+                if (others.isNotEmpty()) add { val s = if (others.any { data.status(it.id, today) == PaperStatus.EXPIRED }) PaperStatus.EXPIRED else PaperStatus.SOON
+                    NoteRow(s, s.icon(), pluralStringResource(R.plurals.others_need, others.size, others.size), others.take(3).joinToString(", ") { it.nickname } + if (others.size > 3) "…" else "") { vm.pick(Go.WALLET) } }
                 // The road sign is about the vehicle. A driver's own papers must not wait at the bottom of the page.
                 data.drivers.map { it to data.status(it.id, today) }.filter { it.second == PaperStatus.EXPIRED || it.second == PaperStatus.SOON }.sortedByDescending { it.second == PaperStatus.EXPIRED }.forEach { (d, s) ->
                     val worst = data.papersOf(d.id).mostUrgent(today)
@@ -158,13 +162,13 @@ fun HomeScreen(vm: AppViewModel) {
                         if (missing.size > 3 && !all) WordButton(stringResource(R.string.show_more)) { all = true }
                     }
                     val jobs = data.services.filter { it.vehicleId == vehicle.id }
-                    HeadAdd(stringResource(R.string.servicing), stringResource(R.string.add)) { vm.open(Go.service(vehicle.id, null)) }
+                    HeadAdd(stringResource(R.string.servicing), stringResource(R.string.add), stringResource(R.string.add_service)) { vm.open(Go.service(vehicle.id, null)) }
                     if (jobs.isEmpty()) Quiet(stringResource(R.string.service_hint))
                     else Group(*jobs.map<ServiceJob, @Composable () -> Unit> { j -> { ServiceRow(j, vehicle, prefs, say, today) { vm.open(Go.service(vehicle.id, j.id)) } } }.toTypedArray(), inset = 68.dp)
                 }
             }
             Column(side, Arrangement.spacedBy(8.dp)) {
-                HeadAdd(stringResource(R.string.drivers), stringResource(R.string.add)) { vm.open(Go.driver(null)) }
+                HeadAdd(stringResource(R.string.drivers), stringResource(R.string.add), stringResource(R.string.add_driver)) { vm.open(Go.driver(null)) }
                 if (data.drivers.isEmpty()) Quiet(stringResource(R.string.drivers_empty))
                 else Group(*data.drivers.map<Driver, @Composable () -> Unit> { d -> {
                     val s = data.status(d.id, today)
@@ -220,11 +224,11 @@ fun PaperRow(p: Paper, title: String, say: Say, today: java.time.LocalDate, onCl
 }
 
 @Composable
-fun ServiceRow(s: ServiceJob, v: Vehicle, prefs: Prefs, say: Say, today: java.time.LocalDate, onClick: () -> Unit) {
+fun ServiceRow(s: ServiceJob, v: Vehicle, prefs: Prefs, say: Say, today: java.time.LocalDate, whose: String? = null, onClick: (() -> Unit)?) {
     val due = s.dueState(v, today)
     val st = if (due.overdue) PaperStatus.EXPIRED else if (due.soon || due.ask) PaperStatus.SOON else PaperStatus.VALID
     val far = due.metresLeft?.let { m -> stringResource(if (m > 0) R.string.distance_left else R.string.distance_over, say.number(Units.fromMetres(kotlin.math.abs(m), prefs.distance), 0) + " " + distanceUnit(prefs.distance)) }
-    GroupRow(s.name, due.date?.let(say::date), { Tile(R.drawable.ic_wrench, st.soft(), st.softText()) }, onClick, titleLines = 4, more = { if (due.ask) Text(stringResource(R.string.service_ask), style = MaterialTheme.typography.bodyMedium) else if (far != null) Quiet(far) }) {
+    GroupRow(s.name, due.date?.let(say::date), { Tile(R.drawable.ic_wrench, st.soft(), st.softText()) }, onClick, titleLines = 4, more = { if (whose != null) Quiet(whose); if (due.ask) Text(stringResource(R.string.service_ask), style = MaterialTheme.typography.bodyMedium) else if (far != null) Quiet(far) }) {
         StatusPill(st, stringResource(if (due.overdue) R.string.service_overdue else if (due.soon) R.string.status_soon else if (due.ask) R.string.service_check else R.string.service_ok))
     }
 }

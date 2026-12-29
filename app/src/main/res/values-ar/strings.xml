@@ -171,6 +171,7 @@
     <string name="new_expiry">تاريخ الانتهاء الجديد</string>
     <string name="next">التالي</string>
     <string name="next_reminder">التذكير التالي</string>
+    <string name="name_used">توجد مركبة أخرى بهذا الاسم.</string>
     <string name="nickname_optional">اسم للمركبة (اختياري)</string>
     <string name="no_date">لا يوجد تاريخ بعد</string>
     <string name="no_more">لا حاجة إلى التجديد</string>
@@ -183,11 +184,13 @@
     <string name="notify_name_owner">%1$s (%2$s)</string>
     <string name="notify_off">لا يمكن أن تصلك التذكيرات</string>
     <string name="notify_off_detail">الإشعارات متوقفة. اضغط لإصلاح ذلك.</string>
+    <string name="notify_more">+ %d أخرى</string>
     <string name="notify_open">اضغط للعرض</string>
     <string name="notify_private">اقترب أحد المواعيد. افتح القفل لتراه.</string>
     <string name="notify_test_text">التذكيرات تصلك.</string>
     <string name="notify_test_title">نجحت التجربة</string>
     <string name="not_yet">ليس بعد</string>
+    <string name="update_odometer">حدّث قراءة العداد</string>
     <string name="odometer">عداد المسافة</string>
     <string name="odometer_lower">هذا أقل من آخر قراءة، %1$s. هل هو صحيح؟</string>
     <string name="odometer_optional">عداد المسافة (اختياري)</string>
@@ -236,7 +239,7 @@
     <string name="replace_title">هل تريد استبدال كل شيء؟</string>
     <string name="restore">استرجع نسخة احتياطية</string>
     <string name="restored">عاد كل شيء</string>
-    <string name="restored_detail">ضُبطت تذكيراتك من جديد على هذا الهاتف. إذا كان الهاتف جديدًا، فشغّل النسخ الاحتياطي التلقائي وقفل التطبيق من جديد.</string>
+    <string name="restored_detail">ضُبطت تذكيراتك من جديد على هذا الهاتف. إذا كان الهاتف جديدًا، فشغّل النسخ الاحتياطي التلقائي وقفل التطبيق من جديد. التغييرات على هاتف لا تظهر على الهاتف الآخر.</string>
     <string name="restore_detail">اختر ملف النسخة الاحتياطية من تطبيقك السحابي أو من هذا الهاتف. سترى ما بداخله قبل أن يتغير أي شيء.</string>
     <string name="restore_now">استرجع</string>
     <string name="rule_checked">آخر مراجعة: %1$s.</string>
@@ -249,6 +252,7 @@
     <string name="save_changes">احفظ التغييرات</string>
     <string name="save_cloud">احفظ في السحابة أو الهاتف</string>
     <string name="save_without_date">احفظ دون تاريخ</string>
+    <string name="nothing_found">لا توجد نتائج.</string>
     <string name="search">ابحث</string>
     <string name="see_source">اعرض المصدر</string>
     <string name="send_phone">أرسل إلى هاتف جديد</string>
@@ -418,6 +422,14 @@
         <item quantity="few">%d أشهر</item>
         <item quantity="many">%d شهرًا</item>
         <item quantity="other">%d شهر</item>
+    </plurals>
+    <plurals name="others_need">
+        <item quantity="zero">لا مركبات أخرى تحتاج إلى انتباهك</item>
+        <item quantity="one">مركبة أخرى تحتاج إلى انتباهك</item>
+        <item quantity="two">مركبتان أخريان تحتاجان إلى انتباهك</item>
+        <item quantity="few">%d مركبات أخرى تحتاج إلى انتباهك</item>
+        <item quantity="many">%d مركبة أخرى تحتاج إلى انتباهك</item>
+        <item quantity="other">%d مركبة أخرى تحتاج إلى انتباهك</item>
     </plurals>
     <plurals name="notify_many">
         <item quantity="zero">لا تواريخ تحتاج إلى انتباهك</item>

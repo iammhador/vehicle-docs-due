@@ -22,6 +22,9 @@ fun Paper.title(country: Country?, lang: String): String {
     return if (name in names.values) names.inLanguage(lang) else name
 }
 
+/** For lists inside the app, so two buses are never mixed up. Reminders use the name alone: a plate must not show on a locked phone. */
+val Vehicle.label get() = if (plate.isBlank() || nickname.contains(plate.trim(), true)) nickname else "$nickname · ${plate.trim()}"
+
 data class Snapshot(
     val vehicles: List<Vehicle> = emptyList(), val drivers: List<Driver> = emptyList(), val papers: List<Paper> = emptyList(),
     val history: List<PaperHistory> = emptyList(), val attachments: List<Attachment> = emptyList(),
@@ -30,6 +33,12 @@ data class Snapshot(
 ) {
     fun papersOf(ownerId: String) = papers.filter { it.ownerId == ownerId }
     fun status(ownerId: String, today: LocalDate) = papersOf(ownerId).status(today)
+    /** Services of all vehicles that need attention, the late ones first. */
+    fun dueServices(today: LocalDate): List<Pair<ServiceJob, Vehicle>> { val by = vehicles.associateBy { it.id }
+        return services.mapNotNull { s -> by[s.vehicleId]?.let { v -> Triple(s, v, s.dueState(v, today)) } }.filter { it.third.overdue || it.third.soon || it.third.ask }.sortedByDescending { it.third.overdue }.map { it.first to it.second } }
+    /** Vehicles with a paper or a service that needs attention. */
+    fun needing(today: LocalDate): List<Vehicle> { val jobs = dueServices(today).map { it.second.id }.toSet()
+        return vehicles.map { it to status(it.id, today) }.filter { (v, s) -> s == PaperStatus.EXPIRED || s == PaperStatus.SOON || v.id in jobs }.sortedByDescending { it.second == PaperStatus.EXPIRED }.map { it.first } }
     /** The vehicle that needs attention most, or the first one. */
     fun firstVehicle(today: LocalDate) = vehicles.maxByOrNull { status(it.id, today).ordinal }
 }

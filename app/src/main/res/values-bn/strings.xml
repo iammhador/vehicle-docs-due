@@ -171,6 +171,7 @@
     <string name="new_expiry">নতুন মেয়াদ শেষের তারিখ</string>
     <string name="next">এগিয়ে যান</string>
     <string name="next_reminder">পরের রিমাইন্ডার</string>
+    <string name="name_used">এই নামে আরেকটি গাড়ি আছে।</string>
     <string name="nickname_optional">গাড়ির একটি নাম (না দিলেও চলে)</string>
     <string name="no_date">এখনো তারিখ নেই</string>
     <string name="no_more">আর নবায়ন লাগবে না</string>
@@ -183,11 +184,13 @@
     <string name="notify_name_owner">%1$s (%2$s)</string>
     <string name="notify_off">রিমাইন্ডার আপনার কাছে আসতে পারছে না</string>
     <string name="notify_off_detail">নোটিফিকেশন বন্ধ। ঠিক করতে চাপ দিন।</string>
+    <string name="notify_more">+ আরও %dটি</string>
     <string name="notify_open">দেখতে চাপ দিন</string>
     <string name="notify_private">একটি তারিখ কাছে এসেছে। দেখতে লক খুলুন।</string>
     <string name="notify_test_text">রিমাইন্ডার আপনার কাছে আসবে।</string>
     <string name="notify_test_title">পরীক্ষা সফল হয়েছে</string>
     <string name="not_yet">এখনো নেই</string>
+    <string name="update_odometer">মিটার রিডিং আপডেট করুন</string>
     <string name="odometer">মিটার রিডিং</string>
     <string name="odometer_lower">এটি আগের রিডিং %1$s এর চেয়ে কম। ঠিক আছে তো?</string>
     <string name="odometer_optional">মিটার রিডিং (না দিলেও চলে)</string>
@@ -236,7 +239,7 @@
     <string name="replace_title">সব বদলে দেবেন?</string>
     <string name="restore">ব্যাকআপ ফেরত আনুন</string>
     <string name="restored">সব ফিরে এসেছে</string>
-    <string name="restored_detail">এই ফোনে আপনার রিমাইন্ডার আবার চালু হয়েছে। ফোনটি নতুন হলে অটোমেটিক ব্যাকআপ ও অ্যাপ লক আবার চালু করুন।</string>
+    <string name="restored_detail">এই ফোনে আপনার রিমাইন্ডার আবার চালু হয়েছে। ফোনটি নতুন হলে অটোমেটিক ব্যাকআপ ও অ্যাপ লক আবার চালু করুন। এক ফোনে কিছু বদলালে অন্য ফোনে তা বদলাবে না।</string>
     <string name="restore_detail">ক্লাউড অ্যাপ বা এই ফোন থেকে ব্যাকআপ ফাইলটি বাছুন। কিছু বদলানোর আগে ভেতরে কী আছে দেখতে পাবেন।</string>
     <string name="restore_now">ফেরত আনুন</string>
     <string name="rule_checked">শেষ যাচাই %1$s।</string>
@@ -249,6 +252,7 @@
     <string name="save_changes">বদল সেভ করুন</string>
     <string name="save_cloud">ক্লাউডে বা ফোনে সেভ করুন</string>
     <string name="save_without_date">তারিখ ছাড়া সেভ করুন</string>
+    <string name="nothing_found">কিছু পাওয়া যায়নি।</string>
     <string name="search">খুঁজুন</string>
     <string name="see_source">সূত্র দেখুন</string>
     <string name="send_phone">নতুন ফোনে পাঠান</string>
@@ -386,6 +390,10 @@
     <plurals name="months_n">
         <item quantity="one">%d মাস</item>
         <item quantity="other">%d মাস</item>
+    </plurals>
+    <plurals name="others_need">
+        <item quantity="one">আরও %dটি গাড়ির দিকে খেয়াল দিন</item>
+        <item quantity="other">আরও %dটি গাড়ির দিকে খেয়াল দিন</item>
     </plurals>
     <plurals name="notify_many">
         <item quantity="one">%dটি তারিখের দিকে খেয়াল দিন</item>

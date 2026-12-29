@@ -123,8 +123,8 @@ fun TabTitle(text: String, action: String? = null, modifier: Modifier = Modifier
 
 /** A section title with one optional action. */
 @Composable
-fun HeadAdd(text: String, action: String, onAction: () -> Unit) = Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-    Text(text, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge); WordButton(action, icon = R.drawable.ic_plus, onClick = onAction)
+fun HeadAdd(text: String, action: String, spoken: String = action, onAction: () -> Unit) = Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Text(text, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge); WordButton(action, Modifier.semantics { contentDescription = spoken }, R.drawable.ic_plus, onClick = onAction)
 }
 
 /** Closed until asked for. */
@@ -150,7 +150,7 @@ fun EmptyState(icon: Int, title: String, text: String?, button: (@Composable () 
 
 /** A screen with a title and a back button. */
 @Composable
-fun Page(title: String, onBack: () -> Unit, bottom: (@Composable ColumnScope.() -> Unit)? = null, form: Any? = null, step: Int = 0, content: @Composable ColumnScope.() -> Unit) {
+fun Page(title: String, onBack: () -> Unit, bottom: (@Composable ColumnScope.() -> Unit)? = null, form: Any? = null, step: Int = 0, about: String? = null, content: @Composable ColumnScope.() -> Unit) {
     // [form] is what the person has filled in. If it differs from the start, going back asks first.
     val first = androidx.compose.runtime.saveable.rememberSaveable { form.toString() }
     var leaving by remember { mutableStateOf(false) }
@@ -164,7 +164,11 @@ fun Page(title: String, onBack: () -> Unit, bottom: (@Composable ColumnScope.() 
         Row(Modifier.widthIn(max = 640.dp).fillMaxWidth().heightIn(min = 56.dp).padding(4.dp, 4.dp, 16.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(goBack, Modifier.size(48.dp)) { Ic(R.drawable.ic_back, label = stringResource(R.string.back)) }
             Spacer(Modifier.width(4.dp))
-            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.weight(1f)) {
+                Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                // Which vehicle or driver a form is for. It stays in view while the page scrolls.
+                if (!about.isNullOrBlank()) Text(about, color = Ink.quiet, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
         }
         if (step > 0) Row(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 8.dp), Arrangement.spacedBy(4.dp)) { for (i in 1..3) Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(if (i <= step) Ink.orange else Ink.line)) }
         HorizontalDivider(Modifier.graphicsLayer { alpha = if (scroll.value > 0) 1f else 0f }, 1.dp, Ink.line)
@@ -173,13 +177,15 @@ fun Page(title: String, onBack: () -> Unit, bottom: (@Composable ColumnScope.() 
     }
 }
 
+/** A warning about what was just filled in. A screen reader says it when it appears. */
+@Composable fun Warn(text: String) = Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, Ink.alarm)
 @Composable fun Head(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier.padding(top = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 @Composable fun Quiet(text: String, modifier: Modifier = Modifier) = Text(text, modifier, Ink.quiet, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
-fun Choice(text: String, chosen: Boolean, modifier: Modifier = Modifier, icon: (@Composable () -> Unit)? = null, onClick: () -> Unit) =
-    Surface(onClick, modifier.semantics { selected = chosen; role = Role.RadioButton }, shape = R12, border = if (chosen) null else BorderStroke(1.dp, Ink.line),
+fun Choice(text: String, chosen: Boolean, modifier: Modifier = Modifier, icon: (@Composable () -> Unit)? = null, many: Boolean = false, onClick: () -> Unit) =
+    Surface(onClick, modifier.semantics { if (many) { role = Role.Checkbox; toggleableState = androidx.compose.ui.state.ToggleableState(chosen) } else { selected = chosen; role = Role.RadioButton } }, shape = R12, border = if (chosen) null else BorderStroke(1.dp, Ink.line),
         color = if (chosen) Ink.text else Ink.card, contentColor = if (chosen) Ink.onText else Ink.text) {
         Row(Modifier.heightIn(min = 40.dp).padding(12.dp, 6.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { icon?.invoke(); Text(text, style = MaterialTheme.typography.titleSmall) }
     }

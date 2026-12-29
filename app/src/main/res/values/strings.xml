@@ -173,6 +173,7 @@
     <string name="new_expiry">New expiry date</string>
     <string name="next">Next</string>
     <string name="next_reminder">Next reminder</string>
+    <string name="name_used">Another vehicle already has this name.</string>
     <string name="nickname_optional">Name for the vehicle (optional)</string>
     <string name="no_date">No date yet</string>
     <string name="no_more">Nothing more to renew</string>
@@ -185,11 +186,13 @@
     <string name="notify_name_owner">%1$s (%2$s)</string>
     <string name="notify_off">Reminders cannot reach you</string>
     <string name="notify_off_detail">Notifications are off. Tap to fix it.</string>
+    <string name="notify_more">+ %d more</string>
     <string name="notify_open">Tap to see it</string>
     <string name="notify_private">A date is coming up. Unlock to see it.</string>
     <string name="notify_test_text">Reminders can reach you.</string>
     <string name="notify_test_title">The test worked</string>
     <string name="not_yet">Not yet</string>
+    <string name="update_odometer">Update odometer</string>
     <string name="odometer">Odometer</string>
     <string name="odometer_lower">This is lower than the last reading, %1$s. Is it right?</string>
     <string name="odometer_optional">Odometer (optional)</string>
@@ -238,7 +241,7 @@
     <string name="replace_title">Replace everything?</string>
     <string name="restore">Restore a backup</string>
     <string name="restored">Everything is back</string>
-    <string name="restored_detail">Your reminders are set again on this phone. If this phone is new, turn on automatic backup and the app lock again.</string>
+    <string name="restored_detail">Your reminders are set again on this phone. If this phone is new, turn on automatic backup and the app lock again. Changes on one phone do not appear on the other.</string>
     <string name="restore_detail">Choose your backup file from your cloud app or this phone. You will see what is inside before anything changes.</string>
     <string name="restore_now">Restore</string>
     <string name="rule_checked">Last checked %1$s.</string>
@@ -251,6 +254,7 @@
     <string name="save_changes">Save changes</string>
     <string name="save_cloud">Save to cloud or phone</string>
     <string name="save_without_date">Save without a date</string>
+    <string name="nothing_found">Nothing found.</string>
     <string name="search">Search</string>
     <string name="see_source">See the source</string>
     <string name="send_phone">Send to a new phone</string>
@@ -388,6 +392,10 @@
     <plurals name="months_n">
         <item quantity="one">%d month</item>
         <item quantity="other">%d months</item>
+    </plurals>
+    <plurals name="others_need">
+        <item quantity="one">%d other vehicle needs attention</item>
+        <item quantity="other">%d other vehicles need attention</item>
     </plurals>
     <plurals name="notify_many">
         <item quantity="one">%d date needs attention</item>

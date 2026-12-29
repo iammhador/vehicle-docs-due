@@ -91,6 +91,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (stack.size > 1) { stack.removeAt(stack.lastIndex); keep() }
     }
     /** From a notification or the widget. */
+    /** After a renewal: someone who works through the list of papers goes straight back to it. */
+    fun renewed(id: String) { back(); if (stack.last() == Go.paper(id) && stack.getOrNull(stack.size - 2) == Go.WALLET) back() }
     fun openFrom(place: String?) { if (place != null && prefs.value.onboarded && FROM.matches(place)) {
         // A form may be half filled in: put the new page on top, so that going back returns to the form.
         if (stack.any(::isForm)) open(place) else { tab(Go.HOME); if (place in Go.TABS) tab(place) else open(place) }
