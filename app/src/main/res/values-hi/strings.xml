@@ -157,7 +157,7 @@
     <string name="made_on">बनाने की तारीख</string>
     <string name="mark_renewed">रिन्यू हो गया</string>
     <string name="merge">मौजूदा जानकारी में जोड़ें</string>
-    <string name="merge_detail">कुछ भी नहीं हटेगा। कोई चीज़ दोनों जगह हो, तो नई वाली रहेगी।</string>
+    <string name="merge_detail">कुछ भी नहीं हटेगा। कोई चीज़ दोनों जगह हो, तो नई वाली रहेगी। बैकअप के बाद हटाई गई चीज़ें वापस आ जाएंगी।</string>
     <string name="months">महीने</string>
     <string name="more_details">और जानकारी</string>
     <string name="more_types">और गाड़ियां</string>

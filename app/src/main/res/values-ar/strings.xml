@@ -157,7 +157,7 @@
     <string name="made_on">تاريخ الإنشاء</string>
     <string name="mark_renewed">تم التجديد</string>
     <string name="merge">أضف إلى الموجود هنا</string>
-    <string name="merge_detail">لن يُحذف شيء. إذا وُجد الشيء نفسه في المكانين، فسيبقى الأحدث.</string>
+    <string name="merge_detail">لن يُحذف شيء. إذا وُجد الشيء نفسه في المكانين، فسيبقى الأحدث. سيعود ما حذفته بعد النسخ الاحتياطي.</string>
     <string name="months">الأشهر</string>
     <string name="more_details">تفاصيل أكثر</string>
     <string name="more_types">أنواع أخرى</string>

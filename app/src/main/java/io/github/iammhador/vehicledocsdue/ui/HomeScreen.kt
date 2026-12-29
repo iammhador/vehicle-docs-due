@@ -54,7 +54,8 @@ fun RoadSign(status: PaperStatus, title: String, detail: String?, modifier: Modi
             Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Ic(status.icon(), on, 32.dp)
             Column(Modifier.weight(1f)) {
-                Text(title, color = on, style = MaterialTheme.typography.headlineMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(title, color = on, style = MaterialTheme.typography.headlineMedium, maxLines = if (LocalConfiguration.current.screenHeightDp < 480) 2 else 3, // on its side, a phone has no room above the vehicle
+                     overflow = TextOverflow.Ellipsis)
                 if (detail != null) Text(detail, color = on, style = MaterialTheme.typography.bodyLarge)
             }
         }

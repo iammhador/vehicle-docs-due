@@ -108,7 +108,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         viewModelScope.launch(Dispatchers.Default) {
             app.reminders.check()
             // With no rows at all, something may be wrong with the data: leave the photos alone.
-            try { val ids = dao.attachmentIds().toSet(); if (ids.isNotEmpty() && !prefs.value.dataDamaged) app.vault.sweep(ids) } catch (e: Exception) { }
+            // After damage, photos newer than the backup have no row any more, but they are not rubbish.
+            try { val ids = dao.attachmentIds().toSet(); if (ids.isNotEmpty() && !prefs.value.dataDamaged && !app.getDatabasePath("docs.db.damaged").exists()) app.vault.sweep(ids) } catch (e: Exception) { }
         }
     }
     /** Midnight passed, or the clock or time zone was changed, while the app is open. */
@@ -212,10 +213,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     private fun backupWork(work: () -> Int?) = viewModelScope.launch {
         busy = true
         try { withContext(Dispatchers.IO + NonCancellable) { work() }?.let { message = it } }
-        catch (e: Exception) { if (e is CancellationException) throw e; message = if (full(e)) R.string.error_storage else R.string.error_backup }
+        catch (e: Exception) { if (e is CancellationException) throw e; message = backupError(e) }
         catch (e: OutOfMemoryError) { message = R.string.error_backup }
         finally { busy = false }
     }
+    private fun backupError(e: Exception) = if (e is io.github.iammhador.vehicledocsdue.backup.DamagedDataException) R.string.data_damaged_detail else if (full(e)) R.string.error_storage else R.string.error_backup
     private fun full(e: Exception) = generateSequence<Throwable>(e) { it.cause }.take(5).any { it is android.database.sqlite.SQLiteFullException || it.message?.contains("ENOSPC") == true }
     /** Android closed the app while the file picker was open, so the password is gone. */
     fun backupLost(uri: Uri) = backupWork { app.backups.removeEmpty(uri); R.string.error_backup }
@@ -224,7 +226,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun shareBackup(pw: String, start: (Intent) -> Unit) = viewModelScope.launch {
         busy = true
         try { val (i, missing) = withContext(Dispatchers.IO) { app.backups.shareIntent(pw.toCharArray()) }; if (missing > 0) message = R.string.backup_missing; start(i) }
-        catch (e: Exception) { if (e is CancellationException) throw e; message = if (full(e)) R.string.error_storage else R.string.error_backup } finally { busy = false }
+        catch (e: Exception) { if (e is CancellationException) throw e; message = backupError(e) }
+        catch (e: OutOfMemoryError) { message = R.string.error_backup } finally { busy = false }
     }
     fun setAuto(folder: Uri?, pw: String?) = backupWork { app.backups.setAuto(folder, pw?.toCharArray())?.let(::result) ?: if (folder != null && prefs.value.dataDamaged) R.string.data_damaged else null }
     fun export(uri: Uri) = backupWork { if (app.backups.exportPlain(uri) > 0) R.string.export_missing else R.string.export_done }
@@ -241,8 +244,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         restore = RestoreState.Working
         restore = try {
             withContext(Dispatchers.IO + NonCancellable) { app.backups.apply(replace); app.reminders.check() }
+            // A form still waiting below holds what was there before, and could be saved over the restored paper.
+            if (replace && stack.last() == Go.RESTORE) { stack.clear(); stack.add(Go.HOME); stack.add(Go.RESTORE); keep() }
             selectVehicle(null); secrets.clear(); RestoreState.Done
         } catch (e: Exception) { if (e is CancellationException) throw e; RestoreState.Failed(if (full(e)) R.string.error_storage else R.string.error_open) }
+        catch (e: OutOfMemoryError) { RestoreState.Failed(R.string.error_open) }
     }
 
     private companion object { val FORMS = setOf("edit", "new", "renew", "vehicle", "driver", "fill", "service", Go.BACKUP, Go.RESTORE)

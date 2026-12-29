@@ -157,7 +157,7 @@
     <string name="made_on">তৈরির তারিখ</string>
     <string name="mark_renewed">নবায়ন হয়েছে</string>
     <string name="merge">এখানকার সাথে যোগ করুন</string>
-    <string name="merge_detail">কিছুই মুছবে না। একই জিনিস দুই জায়গায় থাকলে নতুনটি থাকবে।</string>
+    <string name="merge_detail">কিছুই মুছবে না। একই জিনিস দুই জায়গায় থাকলে নতুনটি থাকবে। ব্যাকআপের পরে যা মুছেছেন, তা ফিরে আসবে।</string>
     <string name="months">মাস</string>
     <string name="more_details">আরও তথ্য</string>
     <string name="more_types">আরও ধরন</string>

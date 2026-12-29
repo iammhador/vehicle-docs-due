@@ -164,6 +164,21 @@ class DeviceTest {
         } finally { app.settings.update { it.copy(dataDamaged = false) } }
     }
 
+    /** An almost empty backup must not look like a good one. */
+    @Test fun noBackupOfDamagedData() {
+        fill(1); val f = java.io.File(app.cacheDir, "damaged.vddbackup").apply { delete() }; val before = app.settings.now.lastBackup
+        app.settings.update { it.copy(dataDamaged = true) }
+        try { app.backups.saveTo(android.net.Uri.fromFile(f), "secret-pass".toCharArray()); fail("must refuse") }
+        catch (e: io.github.iammhador.vehicledocsdue.backup.DamagedDataException) { assertEquals(before, app.settings.now.lastBackup); assertFalse(f.exists() && f.length() > 0) }
+        finally { app.settings.update { it.copy(dataDamaged = false) }; f.delete() }
+    }
+
+    @Test fun anUnfinishedRestoreIsRemovedAfterADay() {
+        val dir = java.io.File(app.noBackupFilesDir, "restore").apply { mkdirs() }; java.io.File(dir, "x").writeText("x")
+        app.backups.sweepRestore(); assertTrue(dir.exists())
+        assertTrue(dir.setLastModified(System.currentTimeMillis() - 25 * 3_600_000L)); app.backups.sweepRestore(); assertFalse(dir.exists())
+    }
+
     @Test fun theDailyCheckRemovesOldSharedCopies() = runBlocking {
         val dir = java.io.File(app.cacheDir, "shared").apply { mkdirs() }; val old = java.io.File(dir, "old.jpg"); val new = java.io.File(dir, "new.jpg")
         old.writeText("x"); new.writeText("x"); assertTrue(old.setLastModified(System.currentTimeMillis() - 25 * 3_600_000L))
@@ -177,6 +192,11 @@ class DeviceTest {
         sql.execSQL("CREATE TRIGGER full BEFORE INSERT ON reminder_log BEGIN SELECT RAISE(ABORT, 'full'); END")
         try {
             app.reminders.check(); Thread.sleep(600); assertEquals(1, m.activeNotifications.size)
+            // Android closed the app in between: only the notification still knows. The second one must make no sound.
+            fun quiet() = m.activeNotifications.single().notification.flags and android.app.Notification.FLAG_ONLY_ALERT_ONCE != 0
+            assertFalse(quiet())
+            val memory = app.reminders.javaClass.getDeclaredField("unwritten").apply { isAccessible = true }; val told = memory.get(app.reminders); memory.set(app.reminders, emptyMap<String, LocalDate>())
+            app.reminders.check(); Thread.sleep(600); assertTrue(quiet()); memory.set(app.reminders, told)
             m.cancelAll(); Thread.sleep(300); app.reminders.check(); Thread.sleep(600); assertEquals(0, m.activeNotifications.size)
         } finally { sql.execSQL("DROP TRIGGER full") }
         app.reminders.check(); assertTrue(app.db.dao().logNow().any { it.key.startsWith("paper:${p.id}:") })

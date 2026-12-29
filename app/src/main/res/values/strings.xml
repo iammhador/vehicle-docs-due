@@ -159,7 +159,7 @@
     <string name="made_on">Made on</string>
     <string name="mark_renewed">Mark as renewed</string>
     <string name="merge">Add to what is here</string>
-    <string name="merge_detail">Nothing is deleted. If something is in both places, the newer one is kept.</string>
+    <string name="merge_detail">Nothing is deleted. If something is in both places, the newer one is kept. Things you deleted after the backup come back.</string>
     <string name="months">Months</string>
     <string name="more_details">More details</string>
     <string name="more_types">More types</string>

@@ -29,6 +29,9 @@ class MadeBackup(val file: File, val missing: Int)
 
 data class BackupPreview(val made: Long, val vehicles: Int, val drivers: Int, val papers: Int, val photos: Int, val fuel: Int, val missing: Int)
 
+/** The saved data was damaged, so a backup made now would be almost empty but look like a good one. */
+class DamagedDataException : Exception()
+
 class Backups(private val app: App) {
     private val work = File(app.cacheDir, "backup")
     // Not in the cache: Android may empty that at any moment.
@@ -73,9 +76,12 @@ class Backups(private val app: App) {
         } catch (e: Throwable) { out.delete(); throw e }
     }
 
+    /** Looks after making it, because reading the data may be what finds the damage. */
+    private fun makeGood(password: CharArray) = make(password).also { if (app.settings.now.dataDamaged) { it.file.delete(); throw DamagedDataException() } }
+
     /** Returns how many photos could not be read. */
     fun saveTo(uri: Uri, password: CharArray): Int {
-        val made = try { make(password) } catch (e: Throwable) { removeEmpty(uri); throw e }
+        val made = try { makeGood(password) } catch (e: Throwable) { removeEmpty(uri); throw e }
         val f = made.file; var opened = false
         try {
             try {
@@ -91,7 +97,7 @@ class Backups(private val app: App) {
     }
 
     fun shareIntent(password: CharArray): Pair<Intent, Int> {
-        val made = make(password); val f = made.file
+        val made = makeGood(password); val f = made.file
         val dir = File(app.cacheDir, "shared").apply { mkdirs() }
         val named = File(dir, fileName())
         if (!f.renameTo(named)) { f.copyTo(named, true); f.delete() }
@@ -180,6 +186,8 @@ class Backups(private val app: App) {
     }
 
     @Synchronized fun discard() { restoreDir.deleteRecursively() }
+    /** A backup that was opened but never restored takes as much room as all its photos. */
+    @Synchronized fun sweepRestore() { if (restoreDir.exists() && restoreDir.lastModified() < System.currentTimeMillis() - 24 * 3_600_000L) discard() }
 
     private fun dump(): JSONObject {
         val tables = JSONObject()
