@@ -92,7 +92,7 @@
     <string name="driver_name">Driver\'s name</string>
     <string name="driver_papers_empty">No papers yet. Add the driving licence first.</string>
     <string name="drivers">Drivers</string>
-    <string name="drivers_empty">Add a driver to track a driving licence, permit or medical certificate.</string>
+    <string name="drivers_empty">Add yourself or another driver to keep track of a driving licence, permit or medical certificate.</string>
     <string name="due_today">Due today</string>
     <string name="economy">Mileage</string>
     <string name="economy_mixed">Mileage is not shown because you noted two kinds of fuel.</string>
@@ -110,9 +110,9 @@
     <string name="error_no_lock">First set a screen lock in your phone\'s settings.</string>
     <string name="error_open">This file could not be opened.</string>
     <string name="error_password">The password is wrong.</string>
-    <string name="error_photo">This file could not be added.</string>
+    <string name="error_photo">This file could not be added. Try another photo or PDF.</string>
     <string name="error_save">That was not saved. Please try again.</string>
-    <string name="error_storage">There is not enough free space on the phone.</string>
+    <string name="error_storage">There is not enough free space on the phone. Delete something you do not need, then try again.</string>
     <string name="error_too_large">This file is too large. The limit is 10 MB for a PDF and 60 MB for a photo.</string>
     <string name="expiry_date">Expiry date</string>
     <string name="export">Export to open files</string>
@@ -121,9 +121,9 @@
     <string name="export_warning">These files are not locked. Anyone who gets them can read them.</string>
     <string name="extra_safe">To be extra safe</string>
     <string name="extra_safe_detail">Put the \"Next paper\" widget on your home screen, and add important dates to your calendar. If you force stop this app, no reminder can arrive until you open it again.</string>
-    <string name="file_chosen">File chosen. Now enter its password.</string>
+    <string name="file_chosen">File chosen. Now enter the password you chose when you made this backup.</string>
     <string name="finished">Finished, nothing more is due</string>
-    <string name="first_detail">Look at the date printed on the paper. You can add more papers later.</string>
+    <string name="first_detail">Tap the date and choose the one printed on the paper. You can add more papers later.</string>
     <string name="first_period">First time</string>
     <string name="first_sentence">Remind me before my %1$s expires on %2$s</string>
     <string name="fuel">Fuel</string>
@@ -145,7 +145,7 @@
     <string name="im_new">I\'m new</string>
     <string name="inside_backup">Inside this backup</string>
     <string name="is_optional">This paper is optional</string>
-    <string name="is_optional_detail">It never turns the scene to night</string>
+    <string name="is_optional_detail">You still get reminders. Home does not turn red when it expires.</string>
     <string name="job_brakes">Brakes</string>
     <string name="job_chain">Chain</string>
     <string name="job_filter">Air filter</string>
@@ -153,6 +153,7 @@
     <string name="job_oil">Engine oil</string>
     <string name="job_tyres">Tyres</string>
     <string name="language">Language</string>
+    <string name="backup_hint">Back up your papers</string>
     <string name="last_backup">Last backup: %1$s</string>
     <string name="last_check">Last check</string>
     <string name="last_done">Last done</string>
@@ -228,7 +229,7 @@
     <string name="reminders">Reminders</string>
     <string name="reminder_time">Time of day</string>
     <string name="remind_me">Remind me</string>
-    <string name="renew">Renew</string>
+    <string name="renewed_it">I renewed it</string>
     <string name="renewed_on">Renewed on</string>
     <string name="renew_title">Renew: %1$s</string>
     <string name="repeat_every">Repeat every</string>
@@ -237,7 +238,7 @@
     <string name="replace_title">Replace everything?</string>
     <string name="restore">Restore a backup</string>
     <string name="restored">Everything is back</string>
-    <string name="restored_detail">Your reminders are set again on this phone.</string>
+    <string name="restored_detail">Your reminders are set again on this phone. If this phone is new, turn on automatic backup and the app lock again.</string>
     <string name="restore_detail">Choose your backup file from your cloud app or this phone. You will see what is inside before anything changes.</string>
     <string name="restore_now">Restore</string>
     <string name="rule_checked">Last checked %1$s.</string>
@@ -257,7 +258,7 @@
     <string name="service_done">Service done</string>
     <string name="service_empty">Add a service, such as engine oil, and we will remind you by date. Distance is checked against your latest odometer reading.</string>
     <string name="service_name">What needs doing?</string>
-    <string name="service_ask">The odometer is lower than at the last service. Tap to enter the reading again.</string>
+    <string name="service_ask">The odometer shows less than at the last service. If it is new, enter its reading under \"Last done\".</string>
     <string name="service_check">Check</string>
     <string name="service_ok">OK</string>
     <string name="service_overdue">Overdue</string>
@@ -295,6 +296,7 @@
     <string name="this_month">This month</string>
     <string name="tip_oppo">Allow \"Auto launch\" and background activity for this app in the battery settings. Names differ between models.</string>
     <string name="tip_samsung">In Battery, open Background usage limits and add this app to \"Never sleeping apps\". Names differ between models.</string>
+    <string name="tip_detail">So that reminders keep coming.</string>
     <string name="tip_title">One more step on this phone</string>
     <string name="tip_vivo">Allow \"Autostart\" and high background power use for this app. Names differ between models.</string>
     <string name="tip_xiaomi">Turn on \"Autostart\" for this app and set its battery saver to \"No restrictions\". Names differ between models.</string>
@@ -396,8 +398,9 @@
         <item quantity="other">%d papers</item>
     </plurals>
     <string name="no_date_detail">Add the date, so we can remind you</string>
-    <string name="date_past">This date has already passed. The paper will still show as expired.</string>
+    <string name="date_past">This date has already passed. The paper will show as expired.</string>
     <string name="backup_missing">Backup saved, but some photos could not be read and are not in it</string>
+    <string name="driver_licence">Driving licence</string>
     <string name="driver_medical">Medical certificate</string>
     <string name="driver_permit">Driver permit or badge</string>
     <plurals name="papers_no_date">

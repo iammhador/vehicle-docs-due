@@ -136,7 +136,7 @@ fun Onboarding(vm: AppViewModel) {
         vm.saveVehicle(v, listOfNotNull(p)) {
             vm.settings { it.copy(onboarded = true, country = code, currency = k?.currency ?: phoneCurrency(c), distance = k?.distance ?: "km", volume = k?.volume ?: "l") }
             vm.tab(Go.HOME)
-            if (p != null && io.github.iammhador.vehicledocsdue.reminders.Reminders.canNotify(c)) vm.message = R.string.reminder_set
+            if (p?.expiry?.isAfter(vm.today) == true && io.github.iammhador.vehicledocsdue.reminders.Reminders.canNotify(c)) vm.message = R.string.reminder_set
         }
     }
     when (step) {
@@ -164,6 +164,7 @@ fun Onboarding(vm: AppViewModel) {
                 Sentence(stringResource(R.string.first_sentence), listOf(
                     { Slot(name, true, stringResource(R.string.which_paper)) { open = "paper" } },
                     { Slot(expiry?.let { say.date(LocalDate.ofEpochDay(it)) } ?: stringResource(R.string.slot_date), expiry != null, stringResource(R.string.expiry_date)) { open = "date" } }))
+                if (expiry != null && expiry!! < vm.today.toEpochDay()) Text(stringResource(R.string.date_past), color = Ink.alarm)
                 Quiet(stringResource(R.string.first_detail))
             }
         }
@@ -241,6 +242,6 @@ fun DriverScreen(vm: AppViewModel, id: String?) {
             CountryPick(vm, code, null, say, false) { a, _ -> code = a }
             if (old != null) DeleteButton(stringResource(R.string.delete_driver).trimEnd('?', '؟')) { remove = true }
         }
-        if (old == null) fields() else MoreDetails(false, fields)
+        if (old == null) { Quiet(stringResource(R.string.drivers_empty)); fields() } else MoreDetails(false, fields)
     }
 }

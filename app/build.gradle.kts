@@ -39,6 +39,9 @@ android {
 // The tests read the country files, so a changed file must run them again.
 tasks.withType<Test>().configureEach { inputs.dir("src/main/assets/countries").withPathSensitivity(PathSensitivity.RELATIVE) }
 
+// The tables of older versions, so a test can update from them.
+android.sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
+
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {

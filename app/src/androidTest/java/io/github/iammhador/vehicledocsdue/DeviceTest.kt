@@ -164,6 +164,29 @@ class DeviceTest {
         } finally { app.settings.update { it.copy(dataDamaged = false) } }
     }
 
+    /** Someone with version 1 of the tables updates the app: nothing may be lost. */
+    @Test fun oldTablesAreUpdatedWithTheirRows() = runBlocking {
+        val name = "old-test.db"; app.deleteDatabase(name)
+        val schema = org.json.JSONObject(InstrumentationRegistry.getInstrumentation().context.assets.open("io.github.iammhador.vehicledocsdue.data.AppDatabase/1.json").reader().readText()).getJSONObject("database")
+        app.openOrCreateDatabase(name, 0, null).use { old ->
+            val tables = schema.getJSONArray("entities")
+            for (i in 0 until tables.length()) { val t = tables.getJSONObject(i); val n = t.getString("tableName")
+                old.execSQL(t.getString("createSql").replace("\${TABLE_NAME}", n))
+                t.optJSONArray("indices")?.let { x -> for (k in 0 until x.length()) old.execSQL(x.getJSONObject(k).getString("createSql").replace("\${TABLE_NAME}", n)) } }
+            val setup = schema.getJSONArray("setupQueries"); for (i in 0 until setup.length()) old.execSQL(setup.getString(i))
+            for ((id, far) in listOf("typed" to 50_000, "filled" to 106_000)) old.execSQL("INSERT INTO vehicles(id,type,`use`,fuel,nickname,plate,country,odometer,odometerDate,colour,created,updatedAt) VALUES('$id','car','private','petrol','$id','','BD',$far,20000,0,1,1)")
+            old.execSQL("INSERT INTO fuel(id,vehicleId,date,odometer,milli,unit,cost,`full`,updatedAt) VALUES('f','filled',20000,106000,1,'l',1,1,1)")
+            old.version = 1
+        }
+        val db = AppDatabase.open(app, name) { fail("must not count as damaged") }
+        try {
+            val v = db.dao().vehiclesNow().associateBy { it.id }
+            assertEquals(50_000L, v["typed"]!!.typedOdometer); assertEquals(LocalDate.ofEpochDay(20_000), v["typed"]!!.typedDate)
+            assertEquals(106_000L, v["filled"]!!.odometer); assertNull("came from a fill-up", v["filled"]!!.typedOdometer)
+            assertFalse(db.dao().fuelNow().single().missed)
+        } finally { db.close(); app.deleteDatabase(name) }
+    }
+
     /** An almost empty backup must not look like a good one. */
     @Test fun noBackupOfDamagedData() {
         fill(1); val f = java.io.File(app.cacheDir, "damaged.vddbackup").apply { delete() }; val before = app.settings.now.lastBackup

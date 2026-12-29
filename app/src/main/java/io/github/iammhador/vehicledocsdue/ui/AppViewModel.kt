@@ -59,6 +59,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     var busy by mutableStateOf(false); private set
     var restore by mutableStateOf<RestoreState>(RestoreState.Idle)
 
+    /** After a renewal: the page of this paper opens the photo choice at once. */
+    var askPhoto by mutableStateOf<String?>(null)
+
     /** Passwords being typed, or waiting for the file picker. In memory only: they outlive turning the phone, and are never written down. */
     val secrets = mutableStateMapOf<String, String>()
 

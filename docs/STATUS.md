@@ -6,7 +6,7 @@ Test version 0.1.0. The source code is public. There is no release.
 On virtual phones only. No real phone yet.
 
 - Logic tests on the computer: dates, reminders, country rules, fuel maths and backup encryption.
-- 26 tests on Android 7 and Android 16: backup and restore (replace, merge, wrong password, cut file, partial backup, lost files), photo encryption, a lost key, a damaged database, reminders, deleting and plain export.
+- 27 tests on Android 7 and Android 16: backup and restore (replace, merge, wrong password, cut file, partial backup, lost files), photo encryption, a lost key, a damaged database, reminders, deleting and plain export.
 - By hand on Android 16: a reminder arrives by itself and comes back after a restart, notifications refused and allowed again, camera, app lock. After the new design, the main screens were looked at again in light and dark, in four languages, at 200% text, on a small phone, at tablet size and sideways. The main screens were also looked at on Android 7.
 - The home screen widget: it shows the most urgent paper, and a tap opens it.
 - An automatic backup whose folder was deleted: after four tries, about 11 minutes, the app shows a warning.

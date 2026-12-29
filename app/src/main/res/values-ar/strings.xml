@@ -90,7 +90,7 @@
     <string name="driver_name">اسم السائق</string>
     <string name="driver_papers_empty">لا توجد وثائق بعد. أضف رخصة القيادة أولًا.</string>
     <string name="drivers">السائقون</string>
-    <string name="drivers_empty">أضف سائقًا لمتابعة رخصة القيادة أو التصريح أو الشهادة الطبية.</string>
+    <string name="drivers_empty">أضف نفسك أو سائقًا آخر لمتابعة رخصة القيادة أو التصريح أو الشهادة الطبية.</string>
     <string name="due_today">اليوم آخر يوم</string>
     <string name="economy">استهلاك الوقود</string>
     <string name="economy_mixed">لا يظهر الاستهلاك لأنك سجلت نوعين من الوقود.</string>
@@ -108,9 +108,9 @@
     <string name="error_no_lock">فعّل أولًا قفل الشاشة من إعدادات هاتفك.</string>
     <string name="error_open">تعذّر فتح هذا الملف.</string>
     <string name="error_password">كلمة المرور خاطئة.</string>
-    <string name="error_photo">تعذّرت إضافة هذا الملف.</string>
+    <string name="error_photo">تعذّرت إضافة هذا الملف. جرّب صورة أخرى أو ملف PDF آخر.</string>
     <string name="error_save">لم يتم الحفظ. حاول مرة أخرى.</string>
-    <string name="error_storage">لا توجد مساحة كافية في الهاتف.</string>
+    <string name="error_storage">لا توجد مساحة كافية في الهاتف. احذف شيئًا لا تحتاجه ثم حاول مرة أخرى.</string>
     <string name="error_too_large">هذا الملف كبير جدًا. الحد الأقصى 10 ميغابايت لملف PDF و60 ميغابايت للصورة.</string>
     <string name="expiry_date">تاريخ الانتهاء</string>
     <string name="export">صدّر كملفات مفتوحة</string>
@@ -119,9 +119,9 @@
     <string name="export_warning">هذه الملفات غير مقفلة. يمكن لأي شخص تصل إليه أن يقرأها.</string>
     <string name="extra_safe">لمزيد من الاطمئنان</string>
     <string name="extra_safe_detail">ضع أداة \"الوثيقة التالية\" على الشاشة الرئيسية، وأضف التواريخ المهمة إلى التقويم. إذا أوقفت التطبيق إجباريًا، فلن يصلك أي تذكير حتى تفتحه من جديد.</string>
-    <string name="file_chosen">تم اختيار الملف. أدخل الآن كلمة مروره.</string>
+    <string name="file_chosen">تم اختيار الملف. أدخل كلمة المرور التي اخترتها عند إنشاء هذه النسخة.</string>
     <string name="finished">انتهى، لا شيء مطلوب بعد الآن</string>
-    <string name="first_detail">انظر إلى التاريخ المطبوع على الوثيقة. يمكنك إضافة وثائق أخرى لاحقًا.</string>
+    <string name="first_detail">اضغط على التاريخ واختر التاريخ المطبوع على الوثيقة. يمكنك إضافة وثائق أخرى لاحقًا.</string>
     <string name="first_period">أول مرة</string>
     <string name="first_sentence">ذكّرني قبل أن تنتهي صلاحية %1$s في %2$s</string>
     <string name="fuel">الوقود</string>
@@ -143,7 +143,7 @@
     <string name="im_new">أنا مستخدم جديد</string>
     <string name="inside_backup">محتوى هذه النسخة</string>
     <string name="is_optional">هذه الوثيقة اختيارية</string>
-    <string name="is_optional_detail">لا تحوّل المشهد إلى ليل أبدًا</string>
+    <string name="is_optional_detail">ستصلك التذكيرات. لن تتحول الرئيسية إلى الأحمر عند انتهائها.</string>
     <string name="job_brakes">الفرامل</string>
     <string name="job_chain">السلسلة</string>
     <string name="job_filter">فلتر الهواء</string>
@@ -151,6 +151,7 @@
     <string name="job_oil">زيت المحرك</string>
     <string name="job_tyres">الإطارات</string>
     <string name="language">اللغة</string>
+    <string name="backup_hint">احفظ نسخة احتياطية من وثائقك</string>
     <string name="last_backup">آخر نسخة احتياطية: %1$s</string>
     <string name="last_check">آخر فحص</string>
     <string name="last_done">آخر مرة</string>
@@ -226,7 +227,7 @@
     <string name="reminders">التذكيرات</string>
     <string name="reminder_time">وقت التذكير</string>
     <string name="remind_me">ذكّرني</string>
-    <string name="renew">جدّد</string>
+    <string name="renewed_it">جدّدتها</string>
     <string name="renewed_on">تاريخ التجديد</string>
     <string name="renew_title">تجديد: %1$s</string>
     <string name="repeat_every">التكرار كل</string>
@@ -235,7 +236,7 @@
     <string name="replace_title">هل تريد استبدال كل شيء؟</string>
     <string name="restore">استرجع نسخة احتياطية</string>
     <string name="restored">عاد كل شيء</string>
-    <string name="restored_detail">ضُبطت تذكيراتك من جديد على هذا الهاتف.</string>
+    <string name="restored_detail">ضُبطت تذكيراتك من جديد على هذا الهاتف. إذا كان الهاتف جديدًا، فشغّل النسخ الاحتياطي التلقائي وقفل التطبيق من جديد.</string>
     <string name="restore_detail">اختر ملف النسخة الاحتياطية من تطبيقك السحابي أو من هذا الهاتف. سترى ما بداخله قبل أن يتغير أي شيء.</string>
     <string name="restore_now">استرجع</string>
     <string name="rule_checked">آخر مراجعة: %1$s.</string>
@@ -255,7 +256,7 @@
     <string name="service_done">تمت الصيانة</string>
     <string name="service_empty">أضف صيانة، مثل زيت المحرك، وسنذكّرك بها حسب التاريخ. أما المسافة فتُحسب من آخر قراءة للعداد.</string>
     <string name="service_name">ما العمل المطلوب؟</string>
-    <string name="service_ask">قراءة العداد أقل مما كانت عند آخر صيانة. اضغط لإدخال القراءة من جديد.</string>
+    <string name="service_ask">قراءة العداد أقل مما كانت عند آخر صيانة. إذا كان العداد جديدًا، فأدخل قراءته تحت \"آخر مرة\".</string>
     <string name="service_check">تحقق</string>
     <string name="service_ok">جيد</string>
     <string name="service_overdue">فات الموعد</string>
@@ -293,6 +294,7 @@
     <string name="this_month">هذا الشهر</string>
     <string name="tip_oppo">اسمح لهذا التطبيق بخيار \"Auto launch\" وبالعمل في الخلفية من إعدادات البطارية. تختلف الأسماء من طراز إلى آخر.</string>
     <string name="tip_samsung">من البطارية، افتح Background usage limits وأضف هذا التطبيق إلى \"Never sleeping apps\". تختلف الأسماء من طراز إلى آخر.</string>
+    <string name="tip_detail">حتى تستمر التذكيرات في الوصول.</string>
     <string name="tip_title">خطوة أخرى على هذا الهاتف</string>
     <string name="tip_vivo">اسمح لهذا التطبيق بخيار \"Autostart\" (التشغيل التلقائي) وباستهلاك عالٍ للبطارية في الخلفية. تختلف الأسماء من طراز إلى آخر.</string>
     <string name="tip_xiaomi">فعّل \"Autostart\" (التشغيل التلقائي) لهذا التطبيق، واضبط توفير البطارية له على \"No restrictions\". تختلف الأسماء من طراز إلى آخر.</string>
@@ -434,8 +436,9 @@
         <item quantity="other">%d وثيقة</item>
     </plurals>
     <string name="no_date_detail">أضف التاريخ لنتمكن من تذكيرك</string>
-    <string name="date_past">هذا التاريخ مضى بالفعل. ستظل الوثيقة تظهر منتهية.</string>
+    <string name="date_past">هذا التاريخ مضى بالفعل. ستظهر الوثيقة منتهية.</string>
     <string name="backup_missing">تم حفظ النسخة الاحتياطية، لكن تعذرت قراءة بعض الصور وهي غير موجودة فيها</string>
+    <string name="driver_licence">رخصة القيادة</string>
     <string name="driver_medical">الشهادة الطبية</string>
     <string name="driver_permit">تصريح السائق أو الشارة</string>
     <plurals name="papers_no_date">

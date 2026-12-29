@@ -168,7 +168,7 @@ fun PaperScreen(vm: AppViewModel, id: String) {
     var remove by remember { mutableStateOf(false) }
     if (remove) Confirm(stringResource(R.string.delete_paper), stringResource(R.string.delete_paper_detail), stringResource(R.string.delete), { remove = false }) { vm.deletePaper(id) {} } // this screen closes itself once the paper is gone
 
-    Page(title, vm::back, bottom = { if (!p.finished) MainButton(stringResource(if (p.expiry == null) R.string.add_date else R.string.renew), icon = if (p.expiry == null) R.drawable.ic_calendar else R.drawable.ic_check) { vm.open(if (p.expiry == null) Go.editPaper(id) else Go.renew(id)) } }) {
+    Page(title, vm::back, bottom = { if (!p.finished) MainButton(stringResource(if (p.expiry == null) R.string.add_date else R.string.renewed_it), icon = if (p.expiry == null) R.drawable.ic_calendar else R.drawable.ic_check) { vm.open(if (p.expiry == null) Go.editPaper(id) else Go.renew(id)) } }) {
         Column {
             if (title.length > 60) Text(title, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge) // the heading above shows three lines at most
             Text(v?.nickname ?: d?.name.orEmpty(), style = MaterialTheme.typography.bodyLarge)
@@ -252,6 +252,7 @@ private fun FilesRow(vm: AppViewModel, paperId: String, files: List<Attachment>,
     val photo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let { u -> vm.addFile(paperId, u) } }
     val pdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { u -> vm.addFile(paperId, u) } }
     var asking by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(vm.askPhoto) { if (vm.askPhoto == paperId) { asking = true; vm.askPhoto = null } }
     if (asking) AlertDialog({ asking = false }, confirmButton = {}, dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.cancel)) } },
         title = { Text(stringResource(R.string.add_photo), style = MaterialTheme.typography.headlineSmall) }, text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             @Composable fun way(icon: Int, text: Int, go: () -> Unit) = Row(Modifier.fillMaxWidth().clip(R12).clickable { asking = false; try { go() } catch (e: ActivityNotFoundException) { vm.message = R.string.error_no_app } }.heightIn(min = 56.dp).padding(8.dp), verticalAlignment = Alignment.CenterVertically) { Ic(icon, Ink.quiet); Spacer(Modifier.width(16.dp)); Text(stringResource(text), style = MaterialTheme.typography.bodyLarge) }
@@ -379,10 +380,14 @@ fun EditPaperScreen(vm: AppViewModel, id: String?, ownerId: String?, template: S
     val templates = if (v != null && country != null) CountryRules.suggestions(country, v.facts()).map { it.template } else country?.papers.orEmpty().filter { it.owner == kind }
 
     // Kept by drivers in many countries. We have no rules for these, so only the name is filled in.
-    val extra = if (kind == "driver") listOf(R.string.driver_medical, R.string.driver_permit).map { stringResource(it) } else emptyList()
+    val licence = stringResource(R.string.driver_licence)
+    val extra = if (kind == "driver") listOfNotNull(licence.takeIf { templates.none { t -> t.id == "licence" } }, stringResource(R.string.driver_medical), stringResource(R.string.driver_permit)) else emptyList()
+    // A licence belongs to a person, but people look for it here, next to the papers of the vehicle.
+    val toDriver = if (kind == "vehicle" && old == null && expiry == null) listOf(">" to licence) else emptyList()
     when (pick) {
-        "paper" -> PickDialog(stringResource(R.string.which_paper), templates.map { it.id to it.names.inLanguage(say.lang) } + extra.map { "=$it" to it } + ("" to stringResource(R.string.other_paper)), false, { pick = "" }) { t ->
-            if (t.startsWith("=")) { custom = false; tid = null; name = t.drop(1) } else if (t.isEmpty()) { custom = true; tid = null; name = "" } else { custom = false; tid = t; name = nameOf(t).orEmpty(); if (v != null) optional = CountryRules.ruleFor(country!!, t, v.facts())?.optional == true }
+        "paper" -> PickDialog(stringResource(R.string.which_paper), templates.map { it.id to it.names.inLanguage(say.lang) } + extra.map { "=$it" to it } + toDriver + ("" to stringResource(R.string.other_paper)), false, { pick = "" }) { t ->
+            if (t == ">") { vm.back(); vm.open(data.drivers.firstOrNull()?.let { x -> Go.newPaper(x.id, "licence".takeIf { vm.app.countries[x.country] != null }) } ?: Go.driver(null)) }
+            else if (t.startsWith("=")) { custom = false; tid = null; name = t.drop(1) } else if (t.isEmpty()) { custom = true; tid = null; name = "" } else { custom = false; tid = t; name = nameOf(t).orEmpty(); if (v != null) optional = CountryRules.ruleFor(country!!, t, v.facts())?.optional == true }
         }
         "owner" -> PickDialog(stringResource(R.string.whose_paper), data.vehicles.map { it.id to it.nickname } + data.drivers.map { it.id to it.name }, false, { pick = "" }) { if (it != owner) { owner = it; val n = data.vehicles.any { x -> x.id == it }; if ((v != null) != n) { tid = null; custom = true } } }
         "date" -> DateDialog(expiry?.let(LocalDate::ofEpochDay), { pick = "" }) { expiry = it.toEpochDay() }
@@ -406,6 +411,7 @@ fun EditPaperScreen(vm: AppViewModel, id: String?, ownerId: String?, template: S
             { Slot(offsetsText(prefs.offsets, say), true, stringResource(R.string.reminder_days)) { pick = "days" } },
         ))
         if (custom || (tid == null && name.isNotBlank())) Field(name, { name = it; tid = null }, stringResource(R.string.paper_name))
+        if (expiry != null && expiry != old?.expiry?.toEpochDay() && expiry!! < vm.today.toEpochDay()) Text(stringResource(R.string.date_past), color = Ink.alarm)
         if (old == null) Quiet(stringResource(R.string.photos_after_save))
         if (old == null && expiry == null && rule != null && v != null) CountryRules.firstDue(rule, v.facts(), vm.today)?.let { Suggest(it, say) { expiry = it.toEpochDay() } }
         MoreDetails(old != null) {
@@ -450,7 +456,7 @@ fun RenewScreen(vm: AppViewModel, id: String) {
     val country = vm.app.countries[v?.country ?: d?.country]; val say = rememberSay()
     val title = p.title(country, say.lang)
     var done by rememberSaveable { mutableStateOf(false) }
-    if (done) return Renewed(title, p, v, prefs, say, p.finished || (p.expiry != null && p.expiry >= vm.today), data.papersOf(p.ownerId).size) { vm.back() }
+    if (done) return Renewed(title, p, v, prefs, say, p.finished || (p.expiry != null && p.expiry >= vm.today), data.papersOf(p.ownerId).size, { vm.askPhoto = p.id; vm.back(); vm.open(Go.paper(p.id)) }) { vm.back() }
     val from = remember { p.expiry ?: vm.today }; 
     val rule = if (v != null && country != null && p.templateId != null) CountryRules.ruleFor(country, p.templateId, v.facts()) else null
     val next = if (rule != null && v != null) CountryRules.nextDue(rule, v.facts(), from)?.takeIf { it >= vm.today } else null
@@ -488,7 +494,7 @@ fun RenewScreen(vm: AppViewModel, id: String) {
 
 /** The stamp lands, then the card moves to the wallet, over a road under a clear sky. */
 @Composable
-private fun Renewed(title: String, p: Paper, v: Vehicle?, prefs: Prefs, say: Say, good: Boolean, count: Int, onDone: () -> Unit) {
+private fun Renewed(title: String, p: Paper, v: Vehicle?, prefs: Prefs, say: Say, good: Boolean, count: Int, onPhoto: () -> Unit, onDone: () -> Unit) {
     DarkBars(!good)
     val moving = rememberMoving(prefs.simpleScene); val touch = LocalHapticFeedback.current
     val stamp = remember { Animatable(if (moving) 0f else 1f) }; val away = remember { Animatable(if (moving) 0f else 1f) }
@@ -510,8 +516,7 @@ private fun Renewed(title: String, p: Paper, v: Vehicle?, prefs: Prefs, say: Say
                 WalletBand(count, 0, 0, Modifier.graphicsLayer { alpha = away.value }.padding(top = 16.dp))
             }
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp, 24.dp)).background(Ink.paper).navigationBarsPadding().padding(16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
-                // The paper page has the photo buttons.
-                SoftButton(stringResource(R.string.add_new_photo), Modifier.widthIn(max = 640.dp).fillMaxWidth(), R.drawable.ic_camera, onClick = onDone)
+                SoftButton(stringResource(R.string.add_new_photo), Modifier.widthIn(max = 640.dp).fillMaxWidth(), R.drawable.ic_camera, onClick = onPhoto)
                 MainButton(stringResource(R.string.done), Modifier.widthIn(max = 640.dp), onClick = onDone)
             }
         }

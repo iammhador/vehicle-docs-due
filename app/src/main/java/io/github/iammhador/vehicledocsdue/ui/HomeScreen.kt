@@ -128,7 +128,7 @@ fun HomeScreen(vm: AppViewModel) {
                     add { NoteRow(s, s.icon(), d.name, worst?.expiry?.let { worst.title(vm.app.countries[d.country], say.lang) + " · " + daysText(daysLeft(it, today)) }) { vm.open(Go.driver(d.id)) } }
                 }
                 // Android pauses apps nobody opens for months: that is how most people use this one. So this stays until it is fixed.
-                if ((mayPause || (makerTip() != null && !prefs.seenCheck)) && data.papers.any { it.expiry != null }) add { NoteRow(PaperStatus.SOON, R.drawable.ic_bell, stringResource(R.string.tip_title), null) { vm.open(Go.CHECK) } }
+                if ((mayPause || (makerTip() != null && !prefs.seenCheck)) && data.papers.any { it.expiry != null }) add { NoteRow(PaperStatus.SOON, R.drawable.ic_bell, stringResource(R.string.tip_title), stringResource(R.string.tip_detail)) { vm.open(Go.CHECK) } }
             }
             if (prefs.dataDamaged || warnings.isNotEmpty()) Column(side, Arrangement.spacedBy(8.dp)) {
                 if (prefs.dataDamaged) Panel(colour = Ink.redSoft) {
@@ -171,8 +171,8 @@ fun HomeScreen(vm: AppViewModel) {
                     GroupRow(d.name, null, { Tile(R.drawable.ic_person) }, { vm.open(Go.driver(d.id)) }, minHeight = 64.dp) { StatusPill(s, statusWord(s)) }
                 } }.toTypedArray(), inset = 68.dp)
                 // Photos and dates live only on this phone until they are backed up.
-                if (data.papers.size > 1 && prefs.changedSinceBackup && prefs.autoFolder == null && System.currentTimeMillis() - prefs.lastBackup !in 0L..30L * 86_400_000)
-                    Box(Modifier.padding(top = 12.dp)) { NoteRow(PaperStatus.SOON, R.drawable.ic_cloud, stringResource(R.string.save_cloud), stringResource(R.string.last_backup, ago(prefs.lastBackup, say))) { vm.open(Go.BACKUP) } }
+                if (data.papers.isNotEmpty() && prefs.changedSinceBackup && prefs.autoFolder == null && System.currentTimeMillis() - prefs.lastBackup !in 0L..30L * 86_400_000)
+                    Box(Modifier.padding(top = 12.dp)) { NoteRow(PaperStatus.SOON, R.drawable.ic_cloud, stringResource(R.string.backup_hint), stringResource(R.string.last_backup, ago(prefs.lastBackup, say))) { vm.open(Go.BACKUP) } }
             }
         }
     }

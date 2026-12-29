@@ -90,7 +90,7 @@
     <string name="driver_name">ड्राइवर का नाम</string>
     <string name="driver_papers_empty">अभी कोई कागज़ नहीं है। पहले ड्राइविंग लाइसेंस जोड़ें।</string>
     <string name="drivers">ड्राइवर</string>
-    <string name="drivers_empty">ड्राइविंग लाइसेंस, परमिट या मेडिकल सर्टिफ़िकेट की तारीख याद रखने के लिए ड्राइवर जोड़ें।</string>
+    <string name="drivers_empty">ड्राइविंग लाइसेंस, परमिट या मेडिकल सर्टिफिकेट की तारीख याद रखने के लिए खुद को या किसी और ड्राइवर को जोड़ें।</string>
     <string name="due_today">आज आखिरी दिन</string>
     <string name="economy">माइलेज</string>
     <string name="economy_mixed">आपने दो तरह का ईंधन लिखा है, इसलिए माइलेज नहीं दिखाया जा सकता।</string>
@@ -108,9 +108,9 @@
     <string name="error_no_lock">पहले फ़ोन की सेटिंग में स्क्रीन लॉक लगाएं।</string>
     <string name="error_open">यह फ़ाइल नहीं खुल पाई।</string>
     <string name="error_password">पासवर्ड गलत है।</string>
-    <string name="error_photo">यह फ़ाइल नहीं जुड़ पाई।</string>
+    <string name="error_photo">यह फ़ाइल नहीं जुड़ पाई। कोई दूसरी फ़ोटो या PDF आज़माएं।</string>
     <string name="error_save">सेव नहीं हुआ। फिर से कोशिश करें।</string>
-    <string name="error_storage">फ़ोन में जगह कम है।</string>
+    <string name="error_storage">फ़ोन में जगह कम है। कोई गैर-ज़रूरी चीज़ हटाकर फिर कोशिश करें।</string>
     <string name="error_too_large">यह फ़ाइल बहुत बड़ी है। PDF 10 MB तक और फ़ोटो 60 MB तक चलेगी।</string>
     <string name="expiry_date">खत्म होने की तारीख</string>
     <string name="export">खुली फ़ाइलों में निकालें</string>
@@ -119,9 +119,9 @@
     <string name="export_warning">इन फ़ाइलों पर लॉक नहीं है। जिसे भी मिलेंगी, वह इन्हें पढ़ सकता है।</string>
     <string name="extra_safe">और पक्का करने के लिए</string>
     <string name="extra_safe_detail">होम स्क्रीन पर \"अगला कागज़\" विजेट लगाएं और ज़रूरी तारीखें कैलेंडर में जोड़ें। अगर आप इस ऐप को फ़ोर्स स्टॉप करते हैं, तो इसे दोबारा खोलने तक कोई रिमाइंडर नहीं आएगा।</string>
-    <string name="file_chosen">फ़ाइल चुन ली गई। अब इसका पासवर्ड डालें।</string>
+    <string name="file_chosen">फ़ाइल चुन ली गई। बैकअप बनाते समय जो पासवर्ड चुना था, वह डालें।</string>
     <string name="finished">पूरा हुआ, अब कुछ बाकी नहीं</string>
-    <string name="first_detail">कागज़ पर छपी तारीख देखें। और कागज़ बाद में जोड़ सकते हैं।</string>
+    <string name="first_detail">तारीख पर दबाएं और कागज़ पर छपी तारीख चुनें। और कागज़ बाद में जोड़ सकते हैं।</string>
     <string name="first_period">पहली बार</string>
     <string name="first_sentence">%1$s की वैधता %2$s को खत्म होगी। मुझे उससे पहले याद दिलाएं।</string>
     <string name="fuel">ईंधन</string>
@@ -143,7 +143,7 @@
     <string name="im_new">नया शुरू करें</string>
     <string name="inside_backup">इस बैकअप में क्या है</string>
     <string name="is_optional">यह कागज़ ज़रूरी नहीं है</string>
-    <string name="is_optional_detail">इसकी वजह से तस्वीर में कभी रात नहीं होगी</string>
+    <string name="is_optional_detail">रिमाइंडर आएंगे। तारीख निकलने पर भी होम लाल नहीं होगा।</string>
     <string name="job_brakes">ब्रेक</string>
     <string name="job_chain">चेन</string>
     <string name="job_filter">एयर फ़िल्टर</string>
@@ -151,6 +151,7 @@
     <string name="job_oil">इंजन ऑयल</string>
     <string name="job_tyres">टायर</string>
     <string name="language">भाषा</string>
+    <string name="backup_hint">अपने कागज़ों का बैकअप लें</string>
     <string name="last_backup">पिछला बैकअप: %1$s</string>
     <string name="last_check">पिछली जांच</string>
     <string name="last_done">पिछली बार कब हुआ</string>
@@ -226,7 +227,7 @@
     <string name="reminders">रिमाइंडर</string>
     <string name="reminder_time">दिन का समय</string>
     <string name="remind_me">मुझे याद दिलाएं</string>
-    <string name="renew">रिन्यू करें</string>
+    <string name="renewed_it">रिन्यू करा लिया</string>
     <string name="renewed_on">रिन्यू की तारीख</string>
     <string name="renew_title">रिन्यू करें: %1$s</string>
     <string name="repeat_every">कितने समय बाद दोबारा</string>
@@ -235,7 +236,7 @@
     <string name="replace_title">सब कुछ बदल दें?</string>
     <string name="restore">बैकअप वापस लाएं</string>
     <string name="restored">सब कुछ वापस आ गया</string>
-    <string name="restored_detail">इस फ़ोन पर आपके रिमाइंडर फिर से लग गए हैं।</string>
+    <string name="restored_detail">इस फ़ोन पर आपके रिमाइंडर फिर से लग गए हैं। फ़ोन नया है, तो ऑटोमैटिक बैकअप और ऐप लॉक फिर से चालू करें।</string>
     <string name="restore_detail">अपने क्लाउड ऐप या इस फ़ोन से बैकअप फ़ाइल चुनें। कुछ भी बदलने से पहले आप देख सकेंगे कि उसमें क्या है।</string>
     <string name="restore_now">वापस लाएं</string>
     <string name="rule_checked">पिछली जांच: %1$s।</string>
@@ -255,7 +256,7 @@
     <string name="service_done">सर्विस हो गई</string>
     <string name="service_empty">इंजन ऑयल जैसी कोई सर्विस जोड़ें, हम तारीख के हिसाब से याद दिलाएंगे। दूरी आपकी सबसे नई मीटर रीडिंग से देखी जाती है।</string>
     <string name="service_name">क्या काम कराना है?</string>
-    <string name="service_ask">मीटर रीडिंग पिछली सर्विस से कम है। रीडिंग फिर से डालने के लिए दबाएं।</string>
+    <string name="service_ask">मीटर रीडिंग पिछली सर्विस से कम है। मीटर नया है, तो \"पिछली बार कब हुआ\" के नीचे नई रीडिंग डालें।</string>
     <string name="service_check">जांचें</string>
     <string name="service_ok">ठीक है</string>
     <string name="service_overdue">समय निकल गया</string>
@@ -293,6 +294,7 @@
     <string name="this_month">इस महीने</string>
     <string name="tip_oppo">बैटरी सेटिंग में इस ऐप के लिए \"Auto launch\" और बैकग्राउंड में चलने की अनुमति दें। अलग-अलग मॉडल में नाम अलग हो सकते हैं।</string>
     <string name="tip_samsung">बैटरी में जाकर Background usage limits खोलें और इस ऐप को \"Never sleeping apps\" में जोड़ें। अलग-अलग मॉडल में नाम अलग हो सकते हैं।</string>
+    <string name="tip_detail">ताकि रिमाइंडर आते रहें।</string>
     <string name="tip_title">इस फ़ोन पर एक काम और</string>
     <string name="tip_vivo">इस ऐप के लिए \"Autostart\" (ऑटोस्टार्ट) और बैकग्राउंड में ज़्यादा बैटरी इस्तेमाल की अनुमति दें। अलग-अलग मॉडल में नाम अलग हो सकते हैं।</string>
     <string name="tip_xiaomi">इस ऐप के लिए \"Autostart\" (ऑटोस्टार्ट) चालू करें और बैटरी सेवर को \"No restrictions\" पर रखें। अलग-अलग मॉडल में नाम अलग हो सकते हैं।</string>
@@ -394,8 +396,9 @@
         <item quantity="other">%d कागज़</item>
     </plurals>
     <string name="no_date_detail">तारीख डालें, ताकि हम याद दिला सकें</string>
-    <string name="date_past">यह तारीख बीत चुकी है। कागज़ अब भी खत्म दिखेगा।</string>
+    <string name="date_past">यह तारीख बीत चुकी है। कागज़ खत्म दिखेगा।</string>
     <string name="backup_missing">बैकअप सेव हो गया, लेकिन कुछ फ़ोटो पढ़ी नहीं जा सकीं और इसमें नहीं हैं</string>
+    <string name="driver_licence">ड्राइविंग लाइसेंस</string>
     <string name="driver_medical">मेडिकल सर्टिफिकेट</string>
     <string name="driver_permit">ड्राइवर परमिट या बैज</string>
     <plurals name="papers_no_date">
