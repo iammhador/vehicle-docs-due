@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.iammhador.vehicledocsdue.R
 import io.github.iammhador.vehicledocsdue.data.*
+import io.github.iammhador.vehicledocsdue.reminders.Reminders
 import io.github.iammhador.vehicledocsdue.domain.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -204,8 +205,10 @@ fun PaperScreen(vm: AppViewModel, id: String) {
         if (p.expiry != null && !p.finished) Row(verticalAlignment = Alignment.CenterVertically) {
             Ic(R.drawable.ic_bell, Ink.quiet, 20.dp); Spacer(Modifier.width(8.dp))
             val time = java.time.LocalTime.of(prefs.minuteOfDay / 60, prefs.minuteOfDay % 60)
+            val item = Reminders.paperItem(p); val now = java.time.ZonedDateTime.now()
+            val told by remember(item.key) { vm.app.db.dao().told(item.key) }.collectAsStateWithLifecycle(null)
             Quiet(if (!p.remind) stringResource(R.string.reminders_off_paper) else stringResource(R.string.next_reminder_at,
-                say.date(ReminderPlanner.nextSlot(p.expiry, prefs.offsets, ReminderPlanner.countedDay(java.time.ZonedDateTime.now(), time))),
+                say.date(ReminderPlanner.nextFire(listOf(item), prefs.offsets, now, time, told?.let { mapOf(item.key to it) }.orEmpty())!!.atZone(now.zone).toLocalDate()),
                 android.text.format.DateFormat.getTimeFormat(c).format(java.util.GregorianCalendar(2026, 0, 1, time.hour, time.minute).time)))
         }
         Head(stringResource(R.string.photos))

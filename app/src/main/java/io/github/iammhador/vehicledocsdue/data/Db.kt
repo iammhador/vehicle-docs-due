@@ -100,6 +100,7 @@ interface AppDao {
     @Query("SELECT * FROM services") suspend fun servicesNow(): List<ServiceJob>
     @Query("SELECT * FROM attachments") suspend fun attachmentsNow(): List<Attachment>
     @Query("SELECT * FROM fuel") suspend fun fuelNow(): List<FuelEntry>
+    @Query("SELECT slot FROM reminder_log WHERE `key` = :key") fun told(key: String): kotlinx.coroutines.flow.Flow<LocalDate?>
     @Query("SELECT * FROM reminder_log") suspend fun logNow(): List<ReminderLog>
     @Query("SELECT id FROM attachments") fun attachmentIds(): List<String>
 
