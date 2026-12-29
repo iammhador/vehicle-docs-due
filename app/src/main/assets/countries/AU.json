@@ -6,7 +6,7 @@
   "currency": "AUD",
   "distance": "km",
   "volume": "l",
-  "checked": "2026-12-29",
+  "checked": "2026-12-30",
   "status": "ready",
   "regions": [
     "NSW"
@@ -52,7 +52,8 @@
               "motorcycle",
               "scooter",
               "van",
-              "pickup"
+              "pickup",
+              "trailer"
             ],
             "regions": [
               "NSW"
@@ -69,7 +70,7 @@
           "grade": "A",
           "source": "https://www.nsw.gov.au/driving-boating-and-transport/driving-nsw/vehicle-registration/renewing-vehicle-registration/safety-checks-and-vehicle-inspections",
           "note": {
-            "en": "Up to 4.5 t. Yearly once over 5 years from compliance plate date."
+            "en": "Up to 4.5 t. Yearly once over 5 years from compliance plate date. Not needed for trailers under 251 kg without brakes or caravans under 411 kg (empty weight)."
           }
         },
         {

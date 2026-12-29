@@ -44,8 +44,10 @@ class CountryFilesTest {
         assertEquals(60, car.firstMonths); assertEquals(24, car.later.single().months)
         val truck = CountryRules.ruleFor(bd, "fitness", v("truck", "commercial"))!!
         assertEquals(12, truck.firstMonths)
-        val bike = CountryRules.ruleFor(bd, "fitness", v("motorcycle"))!!
-        assertTrue(bike.optional); assertNull(bike.firstMonths)
+        // Road Transport Rules 2022, rule 54(1): only motorcycles run for hire need it.
+        assertNull(CountryRules.ruleFor(bd, "fitness", v("motorcycle")))
+        assertEquals(12, CountryRules.ruleFor(bd, "fitness", v("motorcycle", "commercial"))!!.later.single().months)
+        assertEquals(12, CountryRules.ruleFor(bd, "fitness", v("trailer", "commercial"))!!.later.single().months)
         val tax = CountryRules.ruleFor(bd, "taxtoken", v("motorcycle"))!!
         assertEquals(4, tax.maxRenewals)
         // Registered 2020: instalments fall due in 2022, 2024, 2026 and 2028, and the last one ends in 2030.

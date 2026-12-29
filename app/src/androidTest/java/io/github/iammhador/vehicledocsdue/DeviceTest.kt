@@ -101,6 +101,13 @@ class DeviceTest {
         val m = app.backups.make(pw.toCharArray()); assertEquals(1, m.missing); m.file.delete()
     }
 
+    /** After a lost key the old file is still on the phone, but it cannot be opened. */
+    @Test fun mergeReplacesAPhotoThatCannotBeOpened() {
+        val (_, _, files) = fill(2); val u = save(); app.vault.file(files[0].first).writeBytes(ByteArray(50))
+        app.backups.open(u, pw.toCharArray()); app.backups.apply(false)
+        files.forEach { (id, b) -> assertArrayEquals(b, app.vault.get(id)) }
+    }
+
     @Test fun twoBackupsAtOnceDoNotShareAFile() {
         fill(3); val made = java.util.Collections.synchronizedList(mutableListOf<File>())
         List(2) { Thread { made += app.backups.make(pw.toCharArray()).file }.apply { start() } }.forEach { it.join() }

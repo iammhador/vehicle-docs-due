@@ -77,15 +77,27 @@
               "motorcycle",
               "scooter",
               "moped"
+            ],
+            "uses": [
+              "commercial",
+              "rental",
+              "public"
             ]
           },
-          "optional": true,
+          "clock": "manufacture",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
           "status": "in_force",
-          "grade": "C",
-          "source": "https://brta.gov.bd/pages/office-citizen-charters/6922d8a2933eb65569df9729",
+          "source": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-brta/2024/12/718757222bbc4b90aedcba625dd041d3.pdf",
+          "grade": "A",
+          "gradeLater": "A",
           "note": {
-            "en": "BRTA pages do not say clearly if motorcycles need fitness.",
-            "bn": "মোটরসাইকেলের ফিটনেস লাগে কি না, বিআরটিএ-র পাতায় স্পষ্ট বলা নেই।"
+            "en": "Only motorcycles run for hire, every year. Private motorcycles are exempt.",
+            "bn": "শুধু ভাড়ায় চালিত মোটরসাইকেলের জন্য, প্রতি বছর। ব্যক্তিগত মোটরসাইকেলের লাগে না।"
           }
         },
         {
@@ -124,7 +136,28 @@
         {
           "when": {
             "vehicles": [
-              "trailer",
+              "trailer"
+            ]
+          },
+          "clock": "manufacture",
+          "firstMonths": 12,
+          "later": [
+            {
+              "months": 12
+            }
+          ],
+          "status": "in_force",
+          "source": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-brta/2024/12/718757222bbc4b90aedcba625dd041d3.pdf",
+          "grade": "B",
+          "gradeLater": "B",
+          "note": {
+            "en": "Yearly. The law counts trailers as motor vehicles. Check the date on your certificate.",
+            "bn": "প্রতি বছর। আইনে ট্রেইলারও মোটরযান। সনদের তারিখ মিলিয়ে নিন।"
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
               "tractor",
               "construction",
               "erickshaw",

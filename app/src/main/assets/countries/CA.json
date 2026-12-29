@@ -7,7 +7,7 @@
   "currency": "CAD",
   "distance": "km",
   "volume": "l",
-  "checked": "2026-12-29",
+  "checked": "2026-12-30",
   "status": "ready",
   "regions": [
     "ON",
@@ -103,6 +103,27 @@
           "source": "https://www.alberta.ca/vehicle-inspection-program-commercial-vehicles",
           "note": {
             "en": "Yearly above a weight limit. Enter the date on your certificate."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
+              "van",
+              "pickup"
+            ],
+            "uses": [
+              "commercial"
+            ],
+            "regions": [
+              "ON"
+            ]
+          },
+          "optional": true,
+          "status": "in_force",
+          "grade": "A",
+          "source": "https://www.ontario.ca/laws/regulation/220174",
+          "note": {
+            "en": "Yearly only if the vehicle and its trailer together weigh over 4,500 kg."
           }
         }
       ]
