@@ -204,8 +204,8 @@ fun PaperRow(p: Paper, title: String, say: Say, today: java.time.LocalDate, onCl
     val s = if (p.finished) PaperStatus.VALID else statusOf(p.expiry, today)
     val undated = p.expiry == null && !p.finished
     val words = p.expiry?.takeIf { !p.finished }?.let { daysText(daysLeft(it, today)) }.orEmpty()
-    // A long word such as "certificate" must not be broken to make room for the days.
-    val under = words.length + title.split(" ").maxOf { it.length } > 24 + (LocalConfiguration.current.screenWidthDp.coerceAtMost(640) - 360) / 8
+    // Neither a long word such as "certificate" nor the date may be broken to make room for the days.
+    val under = words.length + maxOf(title.split(" ").maxOf { it.length } + 2, p.expiry?.let { say.date(it).length } ?: 0) > 26 + (LocalConfiguration.current.screenWidthDp.coerceAtMost(640) - 360) / 8
     GroupRow(title, if (p.finished) stringResource(R.string.finished) else p.expiry?.let(say::date) ?: stringResource(R.string.add_date),
         { Tile(if (undated) R.drawable.ic_calendar else s.icon(), s.soft(), s.softText()) }, onClick, if (undated) Ink.orange else Ink.quiet,
         endUnder = under, end = if (words.isEmpty()) null else { { StatusPill(s, words) } })
