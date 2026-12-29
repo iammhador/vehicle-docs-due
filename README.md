@@ -25,7 +25,10 @@ A free, open-source Android app that reminds you before your vehicle papers expi
 - **Suggests the right papers** for your vehicle in 31 countries.
 - **Tracks servicing and fuel**: by date, or by distance from the odometer readings you type in, with monthly cost and mileage, in km or miles.
 - **Keeps drivers too**, each with their own licence dates.
-- **Backs up** into one file locked with your password, for your own cloud or a new phone.
+- **Backs up** into one file locked with your password, for your own cloud or a new phone. It can also do this by itself, to a folder you choose.
+- **Works for one motorcycle or a small fleet.** All papers are in one list, the most urgent first, with search when there are many.
+- **Shows the next paper on your home screen**, with a widget.
+- **Locks**, if you like, with your phone's own PIN or fingerprint.
 - **Speaks** English, Bangla, Hindi and Arabic.
 - **Follows your phone** in light and dark theme.
 
@@ -52,6 +55,7 @@ Even in the first group, some rules come from second-hand sources or differ by s
 - Dates, names and plate numbers sit in the app's private storage, which Android protects. They are not encrypted a second time.
 - Notifications hide paper names on the lock screen, if your phone is set to hide sensitive notifications.
 - A backup is locked with your password. If you forget it, nobody can open the file, including us.
+- You can also export everything as open files (CSV and photos). These are **not** encrypted.
 
 To report a security problem, see [SECURITY.md](SECURITY.md).
 

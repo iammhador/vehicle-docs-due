@@ -164,6 +164,39 @@ class DeviceTest {
         } finally { app.settings.update { it.copy(dataDamaged = false) } }
     }
 
+    private suspend fun until(what: String, ok: suspend () -> Boolean) { repeat(50) { if (ok()) return; kotlinx.coroutines.delay(100) }; fail(what) }
+    private fun screen() = io.github.iammhador.vehicledocsdue.ui.AppViewModel(app, androidx.lifecycle.SavedStateHandle())
+    private suspend fun <T> onMain(work: () -> T): T = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { work() }
+
+    @Test fun aRenewalCanBeTakenBack() = runBlocking {
+        val (_, p, _) = fill(1); val before = counts(); val vm = onMain { screen() }
+        onMain { vm.renew(p, null, p.expiry!!.plusYears(1), null) {} }
+        until("not renewed") { dao.papersNow().single().renewals == 1 && vm.beforeRenewal != null }
+        kotlinx.coroutines.delay(500) // a second tap right after a save is ignored on purpose
+        dao.save(dao.papersNow().single().copy(notes = "written meanwhile"))
+        onMain { vm.undoRenewal {} }
+        until("not taken back") { dao.papersNow().single().renewals == 0 }
+        assertEquals(p.copy(notes = "written meanwhile"), dao.papersNow().single().copy(updatedAt = p.updatedAt)); assertEquals(before, counts())
+    }
+
+    @Test fun aServiceDoneCanBeTakenBack() = runBlocking {
+        val (v, _, _) = fill(0); val s = dao.servicesNow().single(); val before = counts(); val vm = onMain { screen() }
+        onMain { vm.serviceDone(s, LocalDate.now(), 900_000, 100) {} }
+        until("not done") { dao.vehiclesNow().single().odometer == 900_000L && vm.note?.undo != null }
+        val undo = vm.note!!.undo!!
+        dao.save(dao.servicesNow().single().copy(everyMonths = 9)) // changed meanwhile: that must stay
+        onMain { vm.message = R.string.error_photo; assertNull("another message has no undo", vm.note!!.undo); undo() }
+        until("not taken back") { dao.vehiclesNow().single().odometer == v.odometer }
+        assertEquals(s.copy(everyMonths = 9), dao.servicesNow().single().copy(updatedAt = s.updatedAt)); assertEquals(before, counts())
+    }
+
+    @Test fun undoDoesNotBringBackADeletedService() = runBlocking {
+        val (v, _, _) = fill(0); val s = dao.servicesNow().single(); val vm = onMain { screen() }
+        onMain { vm.serviceDone(s, LocalDate.now(), null, null) {} }; until("not done") { vm.note?.undo != null }
+        dao.deleteVehicle(v.id); onMain { vm.note!!.undo!!() }; kotlinx.coroutines.delay(800)
+        assertEquals(0, dao.servicesNow().size); assertEquals(0, dao.vehiclesNow().size)
+    }
+
     /** Someone with version 1 of the tables updates the app: nothing may be lost. */
     @Test fun oldTablesAreUpdatedWithTheirRows() = runBlocking {
         val name = "old-test.db"; app.deleteDatabase(name)

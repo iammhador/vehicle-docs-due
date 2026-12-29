@@ -9,7 +9,10 @@ Vehicle Docs Due keeps your vehicle documents in one place and reminds you befor
 - Service reminders by date, or by distance from the odometer readings you type in.
 - Fuel log with monthly cost and mileage, in km or miles.
 - Drivers with their own licence dates.
-- A locked backup file for your own cloud or a new phone.
+- A locked backup file for your own cloud or a new phone, by hand or automatically to a folder you choose.
+- All papers in one list, the most urgent first, with search when there are many.
+- A home screen widget with the next paper that needs attention.
+- App lock with your phone's own PIN or fingerprint.
 - English, Bangla, Hindi and Arabic. The translations still need a check by native speakers.
 
 Free and open source. No ads, no account, no tracking and no internet permission.

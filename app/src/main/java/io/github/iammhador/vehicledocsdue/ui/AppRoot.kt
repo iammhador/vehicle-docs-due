@@ -25,11 +25,14 @@ fun AppRoot(vm: AppViewModel, unlock: () -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
     val prefs by vm.prefs.collectAsStateWithLifecycle()
     val bars = remember { SnackbarHostState() }
-    vm.message?.let { m -> val t = stringResource(m); val undo = vm.undo; val back = stringResource(R.string.undo)
-        LaunchedEffect(m, t) {
-            val did = if (undo == null) bars.showSnackbar(t) else bars.showSnackbar(t, back, duration = SnackbarDuration.Long)
-            vm.message = null; vm.undo = null; if (did == SnackbarResult.ActionPerformed) undo?.invoke()
-        } }
+    vm.note?.let { n ->
+        val text = stringResource(n.text); val back = stringResource(R.string.undo)
+        LaunchedEffect(n) {
+            val did = if (n.undo == null) bars.showSnackbar(text) else bars.showSnackbar(text, back, duration = SnackbarDuration.Long)
+            if (vm.note === n) vm.note = null
+            if (did == SnackbarResult.ActionPerformed) n.undo?.invoke()
+        }
+    }
     // Above the lock screen, so a half-filled form survives locking.
     val keep = rememberSaveableStateHolder()
     val seen = remember { mutableSetOf<String>() }

@@ -193,6 +193,7 @@ fun VehicleScreen(vm: AppViewModel, id: String?) {
     // The field shows whole numbers. If it was not touched, the exact reading and its date stay.
     val metres = if (odo.isBlank()) null else if (odo == shownOdo) old?.odometer else Units.parseDistance(odo)?.let { Units.toMetres(it, prefs.distance) }; val odoBad = odo.isNotBlank() && metres == null
     val typeName = typeNames[VehicleType.of(type)]?.let { stringResource(it) }.orEmpty()
+    val allTypes = typeNames.mapValues { stringResource(it.value) }
     Page(stringResource(if (old == null) R.string.add_vehicle else R.string.edit_vehicle), vm::back, bottom = {
         MainButton(stringResource(R.string.save), enabled = type.isNotEmpty() && !yearBad && !odoBad) {
             val b = old ?: Vehicle(type = type, use = use, fuel = fuel, nickname = nick, plate = plate, country = code)
@@ -202,9 +203,13 @@ fun VehicleScreen(vm: AppViewModel, id: String?) {
     }, form = listOf(type, use, fuel, nick, plate, code, region, reg, year, colour, odo)) {
         val pickType: (VehicleType) -> Unit = {
             // What was filled in only because of the old type changes with it. What the person chose stays.
-            if (old == null || use == usualUse(type)) use = usualUse(it.key)
-            if (old == null || fuel == usualFuel(type)) fuel = usualFuel(it.key)
-            if (old != null && it.key != type && isAutoName(nick, typeName)) nick = ""
+            val same = old != null && it.key == old.type // back to the saved type: everything as it was saved
+            if (old == null || use == usualUse(type)) use = if (same) old!!.use else usualUse(it.key)
+            if (old == null || fuel == usualFuel(type)) fuel = if (same) old!!.fuel else usualFuel(it.key)
+            if (old != null && it.key != type && isAutoName(nick, typeName)) {
+                val others = data.vehicles.filter { x -> x.id != id }; val number = nick.removePrefix(typeName); val word = allTypes.getValue(it)
+                nick = if (same) old.nickname else (word + number).takeIf { n -> others.none { x -> x.nickname == n } } ?: freeName("", word, others)
+            }
             type = it.key; pick = ""
         }
         when (pick) {

@@ -48,14 +48,14 @@ class Reminders(private val app: App) {
         }
         val today = LocalDate.now()
         val jobs = dao.servicesNow().flatMap { s ->
-            val v = vehicles[s.vehicleId]; val due = s.dueState(v, today)
+            val v = vehicles[s.vehicleId] ?: return@flatMap emptyList(); val due = s.dueState(v, today)
             val far = due.metresLeft != null && due.metresLeft <= 0 && (due.date == null || due.date > today)
             listOfNotNull( // one line per service, also when both limits count
                 due.date?.takeIf { !far }?.let { Remindable("service:${s.id}:${it.toEpochDay()}", it) },
                 // Distance has no calendar date, so the day the distance was noted is used.
                 if (far)
-                    Remindable("distance:${s.id}:${s.lastOdometer}", v?.odometerDate?.let { minOf(it, today) } ?: today) else null,
-            ).map { Entry(it, s.name, v?.nickname.orEmpty(), "service/${s.vehicleId}/${s.id}", due.overdue) }
+                    Remindable("distance:${s.id}:${s.lastOdometer}", v.odometerDate?.let { minOf(it, today) } ?: today) else null,
+            ).map { Entry(it, s.name, v.nickname, "service/${s.vehicleId}/${s.id}", due.overdue) }
         }
         return papers + jobs
     }

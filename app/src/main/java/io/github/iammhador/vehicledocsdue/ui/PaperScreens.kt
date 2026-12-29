@@ -86,8 +86,8 @@ fun WalletScreen(vm: AppViewModel) {
     val target = owner ?: vm.vehicleId ?: owners.firstOrNull()?.first
     val add = { if (target == null) vm.open(Go.vehicle(null)) else if (owner == null && owners.size > 1) asking = true else vm.open(Go.newPaper(target)) }
     if (asking) PickDialog(stringResource(R.string.whose_paper), data.vehicles.map { it.id to it.label } + data.drivers.map { it.id to it.name }, owners.size > 10, { asking = false }) { vm.open(Go.newPaper(it)) }
-    val list = rememberLazyListState(); var shownAll by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(vm.showAll) { if (shownAll != vm.showAll) { shownAll = vm.showAll; owner = null; find = ""; list.scrollToItem(0) } }
+    val list = rememberLazyListState()
+    LaunchedEffect(vm.showAll) { if (vm.showAll) { owner = null; find = ""; list.scrollToItem(0); vm.showAll = false } }
     val states = papers.map { if (it.finished) PaperStatus.VALID else statusOf(it.expiry, today) }
     // A reminder about services opens this page too, so they must be on it.
     val jobs = remember(data, today, prefs.offsets) { data.dueServices(today, prefs.offsets.maxOrNull() ?: 0) }.filter { (s, v) -> (owner == null || v.id == owner) && (fits(s.name) || fits(v.label)) }

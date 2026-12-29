@@ -35,7 +35,7 @@ data class Snapshot(
     fun status(ownerId: String, today: LocalDate) = papersOf(ownerId).status(today)
     /** Services of all vehicles that need attention, the late ones first. [ahead]: also those due within this many days. */
     fun dueServices(today: LocalDate, ahead: Int = 0): List<Pair<ServiceJob, Vehicle>> { val by = vehicles.associateBy { it.id }
-        return services.mapNotNull { s -> by[s.vehicleId]?.let { v -> Triple(s, v, s.dueState(v, today)) } }.filter { it.third.overdue || it.third.soon || it.third.ask || (it.third.date != null && daysLeft(it.third.date!!, today) <= ahead) }.sortedWith(compareBy({ !it.third.overdue }, { !it.third.soon && !it.third.ask })).map { it.first to it.second } }
+        return services.mapNotNull { s -> by[s.vehicleId]?.let { v -> Triple(s, v, s.dueState(v, today)) } }.filter { it.third.overdue || it.third.soon || it.third.ask || (it.third.date != null && daysLeft(it.third.date!!, today) <= ahead) }.sortedWith(compareBy({ !it.third.overdue }, { !it.third.soon && !it.third.ask }, { it.third.date ?: today })).map { it.first to it.second } }
     /** The worst of a vehicle's papers and services: for the marks on the names and for the note about other vehicles. */
     fun attention(today: LocalDate): Map<String, PaperStatus> { val jobs = dueServices(today).groupBy({ it.second.id }) { (s, v) -> if (s.dueState(v, today).overdue) PaperStatus.EXPIRED else PaperStatus.SOON }
         return vehicles.associate { v -> v.id to maxOf(status(v.id, today), jobs[v.id]?.maxOrNull() ?: PaperStatus.NONE) } }
