@@ -42,7 +42,8 @@
           "grade": "A",
           "source": "https://www.thc.nic.in/Central%20Governmental%20Acts/Motor%20Vehicles%20Act,%201988..pdf",
           "note": {
-            "en": "15 years from issue, then every 5 years."
+            "en": "15 years from issue, then every 5 years.",
+            "hi": "जारी होने से 15 साल तक, फिर हर 5 साल में।"
           }
         }
       ]
@@ -85,7 +86,8 @@
           "grade": "A",
           "source": "https://egazette.gov.in/WriteReadData/2026/272469.pdf",
           "note": {
-            "en": "Private vehicles: 15 years, then every 5 years."
+            "en": "Private vehicles: 15 years, then every 5 years.",
+            "hi": "निजी वाहन: 15 साल तक, फिर हर 5 साल में।"
           }
         },
         {
@@ -96,7 +98,10 @@
           },
           "grade": "C",
           "note": {
-            "en": "Enter the date printed on your paper."
+            "en": "Enter the date printed on your paper.",
+            "bn": "আপনার কাগজে ছাপা তারিখটি লিখুন।",
+            "hi": "अपने कागज़ पर छपी तारीख डालें।",
+            "ar": "أدخل التاريخ المطبوع على وثيقتك."
           }
         },
         {
@@ -139,7 +144,8 @@
           "gradeLater": "A",
           "source": "https://egazette.gov.in/WriteReadData/2023/248660.pdf",
           "note": {
-            "en": "Transport vehicles: every 2 years up to 8 years old, then yearly."
+            "en": "Transport vehicles: every 2 years up to 8 years old, then yearly.",
+            "hi": "ट्रांसपोर्ट वाहन: 8 साल पुराने होने तक हर 2 साल में, फिर हर साल।"
           }
         }
       ]
@@ -190,7 +196,8 @@
           "grade": "A",
           "source": "https://newsonair.gov.in/govt-revises-puc-certificate-validity-extends-renewal-intervals-for-bs-vi-vehicles-for-six-months/",
           "note": {
-            "en": "Validity depends on emission standard (BS) and vehicle age. Enter the date on your certificate."
+            "en": "Validity depends on emission standard (BS) and vehicle age. Enter the date on your certificate.",
+            "hi": "वैधता उत्सर्जन मानक (BS) और वाहन की उम्र पर निर्भर है। अपने प्रमाणपत्र पर लिखी तारीख डालें।"
           }
         }
       ]
@@ -234,7 +241,8 @@
           "grade": "A",
           "source": "https://www.thc.nic.in/Central%20Governmental%20Acts/Motor%20Vehicles%20Act,%201988..pdf",
           "note": {
-            "en": "5 years from issue or renewal. Apply at least 15 days before expiry."
+            "en": "5 years from issue or renewal. Apply at least 15 days before expiry.",
+            "hi": "जारी होने या रिन्यू होने से 5 साल तक। खत्म होने से कम से कम 15 दिन पहले आवेदन करें।"
           }
         }
       ]
@@ -242,7 +250,8 @@
     {
       "id": "nationalpermit",
       "names": {
-        "en": "National permit authorisation"
+        "en": "National permit authorisation",
+        "hi": "नेशनल परमिट"
       },
       "owner": "vehicle",
       "rules": [
@@ -258,7 +267,10 @@
           },
           "grade": "C",
           "note": {
-            "en": "Enter the date printed on your paper."
+            "en": "Enter the date printed on your paper.",
+            "bn": "আপনার কাগজে ছাপা তারিখটি লিখুন।",
+            "hi": "अपने कागज़ पर छपी तारीख डालें।",
+            "ar": "أدخل التاريخ المطبوع على وثيقتك."
           }
         }
       ]
@@ -289,7 +301,8 @@
           "grade": "B",
           "source": "https://www.legal500.com/intelligence/india/insurance/motor-insurance-recent-regulatory-changes",
           "note": {
-            "en": "New cars get 3-year third-party cover. Enter later dates from your policy."
+            "en": "New cars get 3-year third-party cover. Enter later dates from your policy.",
+            "hi": "नई कार को 3 साल का थर्ड-पार्टी बीमा मिलता है। उसके बाद की तारीखें अपनी पॉलिसी से डालें।"
           }
         },
         {
@@ -309,7 +322,8 @@
           "grade": "B",
           "source": "https://www.legal500.com/intelligence/india/insurance/motor-insurance-recent-regulatory-changes",
           "note": {
-            "en": "New two-wheelers get 5-year third-party cover. Enter later dates from your policy."
+            "en": "New two-wheelers get 5-year third-party cover. Enter later dates from your policy.",
+            "hi": "नए दोपहिया वाहन को 5 साल का थर्ड-पार्टी बीमा मिलता है। उसके बाद की तारीखें अपनी पॉलिसी से डालें।"
           }
         },
         {
@@ -317,7 +331,8 @@
           "grade": "A",
           "source": "https://www.thc.nic.in/Central%20Governmental%20Acts/Motor%20Vehicles%20Act,%201988..pdf",
           "note": {
-            "en": "Third-party insurance is required. Enter the date on your policy."
+            "en": "Third-party insurance is required. Enter the date on your policy.",
+            "hi": "थर्ड-पार्टी बीमा ज़रूरी है। अपनी पॉलिसी पर लिखी तारीख डालें।"
           }
         }
       ]
@@ -335,7 +350,10 @@
         {
           "grade": "C",
           "note": {
-            "en": "Enter the date printed on your paper."
+            "en": "Enter the date printed on your paper.",
+            "bn": "আপনার কাগজে ছাপা তারিখটি লিখুন।",
+            "hi": "अपने कागज़ पर छपी तारीख डालें।",
+            "ar": "أدخل التاريخ المطبوع على وثيقتك."
           }
         }
       ]

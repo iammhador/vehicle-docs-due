@@ -20,6 +20,8 @@ On virtual phones only. No real phone yet.
 - 300 fuel entries: the Fuel page opens and scrolls smoothly.
 - The same paper renewed while its form is still open below: the form takes the new date and keeps what was typed.
 - The widget on Android 7 with large text, and a tap on it.
+- Three notes on Home at once, in all four languages, and their order for a screen reader.
+- Rule notes in Hindi (India) and Arabic (Egypt, Kuwait, Qatar, Saudi Arabia, United Arab Emirates). A test checks that a translation keeps the same numbers. A native speaker has not checked the words yet.
 - A phone with no free space: a photo is refused with a clear message, and the app goes on working.
 - A backup saved with the file picker and restored after the app was wiped, also with a wrong password first.
 - Automatic backup into a folder on the phone: the first copy, and a second one by itself some minutes after a change.

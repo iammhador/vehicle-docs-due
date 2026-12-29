@@ -51,13 +51,17 @@
           "grade": "B",
           "source": "https://gulfnews.com/living-in-uae/transport/uae-traffic-rules-2027-five-major-changes-every-driver-should-know-1.500737897",
           "note": {
-            "en": "Yearly. From 2027 some private light vehicles may choose 2 years."
+            "en": "Yearly. From 2027 some private light vehicles may choose 2 years.",
+            "ar": "كل سنة. ابتداءً من 2027 يمكن لبعض المركبات الخفيفة الخاصة اختيار سنتين (2)."
           }
         },
         {
           "grade": "C",
           "note": {
-            "en": "Enter the date printed on your paper."
+            "en": "Enter the date printed on your paper.",
+            "bn": "আপনার কাগজে ছাপা তারিখটি লিখুন।",
+            "hi": "अपने कागज़ पर छपी तारीख डालें।",
+            "ar": "أدخل التاريخ المطبوع على وثيقتك."
           }
         }
       ]
@@ -92,7 +96,8 @@
           "grade": "B",
           "source": "https://www.khaleejtimes.com/uae/car-inspection-rta-dubai-all-you-need-to-know",
           "note": {
-            "en": "Dubai: yearly at renewal. A car bought new is first tested after 3 years (first owner)."
+            "en": "Dubai: yearly at renewal. A car bought new is first tested after 3 years (first owner).",
+            "ar": "دبي: كل سنة عند التجديد. السيارة المشتراة جديدة تُفحص لأول مرة بعد 3 سنوات (المالك الأول)."
           }
         },
         {
@@ -124,7 +129,10 @@
           },
           "grade": "C",
           "note": {
-            "en": "Enter the date printed on your paper."
+            "en": "Enter the date printed on your paper.",
+            "bn": "আপনার কাগজে ছাপা তারিখটি লিখুন।",
+            "hi": "अपने कागज़ पर छपी तारीख डालें।",
+            "ar": "أدخل التاريخ المطبوع على وثيقتك."
           }
         }
       ]
@@ -132,7 +140,8 @@
     {
       "id": "transportpermit",
       "names": {
-        "en": "National transport permit"
+        "en": "National transport permit",
+        "ar": "تصريح النقل الوطني"
       },
       "owner": "vehicle",
       "rules": [
@@ -155,7 +164,10 @@
           "grade": "C",
           "source": "https://moei.gov.ae/en/services/renewal-of-a-national-transportation-vehicle-permit",
           "note": {
-            "en": "Enter the date printed on your paper."
+            "en": "Enter the date printed on your paper.",
+            "bn": "আপনার কাগজে ছাপা তারিখটি লিখুন।",
+            "hi": "अपने कागज़ पर छपी तारीख डालें।",
+            "ar": "أدخل التاريخ المطبوع على وثيقتك."
           }
         }
       ]
@@ -175,7 +187,8 @@
           "grade": "B",
           "source": "https://www.legal500.com/firms/18180-awatif-mohammad-shoqi-advocates-legal-consultancy/c-united-arab-emirates/news-and-developments/new-regulations-on-driving-license-and-vehicle-registration",
           "note": {
-            "en": "Needed to renew the vehicle licence. 13-month policies are common."
+            "en": "Needed to renew the vehicle licence. 13-month policies are common.",
+            "ar": "مطلوب لتجديد ملكية المركبة. الوثائق لمدة 13 شهرًا شائعة."
           }
         }
       ]
@@ -193,7 +206,10 @@
         {
           "grade": "C",
           "note": {
-            "en": "Enter the date printed on your paper."
+            "en": "Enter the date printed on your paper.",
+            "bn": "আপনার কাগজে ছাপা তারিখটি লিখুন।",
+            "hi": "अपने कागज़ पर छपी तारीख डालें।",
+            "ar": "أدخل التاريخ المطبوع على وثيقتك."
           }
         }
       ]

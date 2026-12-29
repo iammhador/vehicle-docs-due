@@ -39,7 +39,8 @@
           "grade": "B",
           "source": "https://qic.online/en/blog/cars-bikes/fahes-vehicle-inspection-qatar",
           "note": {
-            "en": "3 years, then every year."
+            "en": "3 years, then every year.",
+            "ar": "بعد 3 سنوات، ثم كل سنة."
           }
         },
         {
@@ -63,7 +64,8 @@
           "grade": "B",
           "source": "https://dohaguides.com/fahes-vehicle-inspection-in-qatar",
           "note": {
-            "en": "Every year."
+            "en": "Every year.",
+            "ar": "كل سنة."
           }
         },
         {
@@ -86,7 +88,8 @@
           "grade": "B",
           "source": "https://dohaguides.com/fahes-vehicle-inspection-in-qatar",
           "note": {
-            "en": "Every year."
+            "en": "Every year.",
+            "ar": "كل سنة."
           }
         },
         {
@@ -108,7 +111,8 @@
           "grade": "B",
           "source": "https://dohaguides.com/fahes-vehicle-inspection-in-qatar",
           "note": {
-            "en": "Yearly. The first test depends on weight and owner."
+            "en": "Yearly. The first test depends on weight and owner.",
+            "ar": "كل سنة. موعد أول فحص يعتمد على الوزن والمالك."
           }
         },
         {
@@ -140,7 +144,10 @@
           },
           "grade": "C",
           "note": {
-            "en": "Enter the date printed on your paper."
+            "en": "Enter the date printed on your paper.",
+            "bn": "আপনার কাগজে ছাপা তারিখটি লিখুন।",
+            "hi": "अपने कागज़ पर छपी तारीख डालें।",
+            "ar": "أدخل التاريخ المطبوع على وثيقتك."
           }
         }
       ]
@@ -158,7 +165,8 @@
           "grade": "C",
           "source": "https://dohaguides.com/fahes-vehicle-inspection-in-qatar",
           "note": {
-            "en": "Usually yearly. Enter the date on your Istimara."
+            "en": "Usually yearly. Enter the date on your Istimara.",
+            "ar": "عادةً كل سنة. أدخل التاريخ المكتوب على الاستمارة."
           }
         }
       ]
@@ -176,7 +184,8 @@
         {
           "grade": "C",
           "note": {
-            "en": "Needed to renew registration. Enter the date on your policy."
+            "en": "Needed to renew registration. Enter the date on your policy.",
+            "ar": "مطلوب لتجديد الاستمارة. أدخل التاريخ المكتوب على وثيقة التأمين."
           }
         }
       ]
@@ -194,7 +203,10 @@
         {
           "grade": "C",
           "note": {
-            "en": "Enter the date printed on your paper."
+            "en": "Enter the date printed on your paper.",
+            "bn": "আপনার কাগজে ছাপা তারিখটি লিখুন।",
+            "hi": "अपने कागज़ पर छपी तारीख डालें।",
+            "ar": "أدخل التاريخ المطبوع على وثيقتك."
           }
         }
       ]

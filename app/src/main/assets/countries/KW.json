@@ -49,7 +49,10 @@
           },
           "grade": "C",
           "note": {
-            "en": "Enter the date printed on your paper."
+            "en": "Enter the date printed on your paper.",
+            "bn": "আপনার কাগজে ছাপা তারিখটি লিখুন।",
+            "hi": "अपने कागज़ पर छपी तारीख डालें।",
+            "ar": "أدخل التاريخ المطبوع على وثيقتك."
           }
         }
       ]
@@ -57,14 +60,18 @@
     {
       "id": "registration",
       "names": {
-        "en": "Vehicle licence"
+        "en": "Vehicle licence",
+        "ar": "رخصة المركبة"
       },
       "owner": "vehicle",
       "rules": [
         {
           "grade": "C",
           "note": {
-            "en": "Enter the date printed on your paper."
+            "en": "Enter the date printed on your paper.",
+            "bn": "আপনার কাগজে ছাপা তারিখটি লিখুন।",
+            "hi": "अपने कागज़ पर छपी तारीख डालें।",
+            "ar": "أدخل التاريخ المطبوع على وثيقتك."
           }
         }
       ]
@@ -82,7 +89,8 @@
         {
           "grade": "C",
           "note": {
-            "en": "Needed before renewal. Enter the date on your policy."
+            "en": "Needed before renewal. Enter the date on your policy.",
+            "ar": "مطلوب قبل التجديد. أدخل التاريخ المكتوب على وثيقة التأمين."
           }
         }
       ]
@@ -100,7 +108,10 @@
         {
           "grade": "C",
           "note": {
-            "en": "Enter the date printed on your paper."
+            "en": "Enter the date printed on your paper.",
+            "bn": "আপনার কাগজে ছাপা তারিখটি লিখুন।",
+            "hi": "अपने कागज़ पर छपी तारीख डालें।",
+            "ar": "أدخل التاريخ المطبوع على وثيقتك."
           }
         }
       ]

@@ -75,6 +75,15 @@ class CountryFilesTest {
         assertEquals(48, CountryRules.ruleFor(gb, "mot", v("car", region = "NI"))!!.firstMonths)
     }
 
+    /** A translation must not change a rule: the same numbers in the same order, in any digits. */
+    @Test fun translatedNotesKeepTheNumbers() {
+        fun numbers(t: String) = Regex("\\p{Nd}+").findAll(t).map { m -> m.value.map { Character.digit(it, 10) }.joinToString("") }.toList().sorted()
+        for ((file, c) in all) for (p in c.papers) for (r in p.rules) for ((lang, text) in r.note)
+            assertEquals("$file ${p.id} $lang: $text", numbers(r.note["en"]!!), numbers(text))
+        fun full(code: String, lang: String) = c(code).papers.all { p -> p.names[lang] != null && p.rules.all { it.note.isEmpty() || it.note[lang] != null } }
+        assertTrue(full("BD", "bn")); assertTrue(full("IN", "hi"))
+        for (x in listOf("SA", "AE", "KW", "QA", "EG")) assertTrue(x, full(x, "ar"))
+    }
     @org.junit.Test fun theSimDecidesTheCountry() {
         val known = setOf("BD", "US")
         org.junit.Assert.assertEquals("BD", io.github.iammhador.vehicledocsdue.ui.pickCountry(listOf("BD", "US"), known))
