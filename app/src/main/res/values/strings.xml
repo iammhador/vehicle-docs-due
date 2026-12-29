@@ -180,7 +180,7 @@
     <string name="notify_name_owner">%1$s (%2$s)</string>
     <string name="notify_off">Reminders cannot reach you</string>
     <string name="notify_off_detail">Notifications are off. Tap to fix it.</string>
-    <string name="notify_open">Tap to see the paper</string>
+    <string name="notify_open">Tap to see it</string>
     <string name="notify_private">A date is coming up. Unlock to see it.</string>
     <string name="notify_test_text">Reminders can reach you.</string>
     <string name="notify_test_title">The test worked</string>

@@ -142,6 +142,18 @@ class DeviceTest {
         app.settings.update { it.copy(minuteOfDay = 540) }
     }
 
+    @Test fun aServiceJustTypedInIsNotAnnounced() = runBlocking {
+        app.settings.update { it.copy(minuteOfDay = 0) }
+        val (v, _, _) = fill(0); dao.papersNow().forEach { dao.deletePaper(it.id) }; val m = app.getSystemService(NotificationManager::class.java)
+        val s = ServiceJob(vehicleId = v.id, name = "Monthly", everyMonths = 1, everyMetres = null, lastDate = LocalDate.now().minusDays(10), lastOdometer = null)
+        val before = app.reminders.keysOf(s.id); dao.save(s); app.reminders.markServiceSeen(s.id, before); app.reminders.check(); Thread.sleep(600)
+        assertEquals(0, m.activeNotifications.size)
+        // Without the mark it would have been announced.
+        app.db.openHelper.writableDatabase.execSQL("DELETE FROM reminder_log"); app.reminders.check(); Thread.sleep(600)
+        assertEquals(1, m.activeNotifications.size)
+        app.settings.update { it.copy(minuteOfDay = 540) }
+    }
+
     @Test fun aWrongClockIsForgotten() = runBlocking {
         val (_, p, _) = fill(0); val key = io.github.iammhador.vehicledocsdue.reminders.Reminders.paperItem(p).key
         dao.saveLog(listOf(ReminderLog(key, LocalDate.now().plusDays(5), 0))); app.reminders.check()

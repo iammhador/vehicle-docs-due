@@ -181,7 +181,7 @@ fun VehicleScreen(vm: AppViewModel, id: String?) {
     var plate by rememberSaveable { mutableStateOf(old?.plate.orEmpty()) }; var code by rememberSaveable { mutableStateOf(old?.country ?: prefs.country) }
     var region by rememberSaveable { mutableStateOf(old?.region) }; var reg by rememberSaveable { mutableStateOf(old?.registered?.toEpochDay()) }
     var year by rememberSaveable { mutableStateOf(old?.manufactureYear?.toString().orEmpty()) }; var colour by rememberSaveable { mutableIntStateOf(old?.colour ?: data.vehicles.size) }
-    val shownOdo = old?.odometer?.let { say.plain(Units.fromMetres(it, prefs.distance), 0) }.orEmpty(); var odo by rememberSaveable { mutableStateOf(shownOdo) }
+    val shownOdo = old?.odometer?.let { say.plain(Units.fromMetres(it, prefs.distance), 0) }.orEmpty(); val odoField = rememberSaveable { mutableStateOf(shownOdo) }; var odo by odoField; Follow(shownOdo, odoField)
     var pick by rememberSaveable { mutableStateOf("") }; var remove by remember { mutableStateOf(false) }
     if (remove) Confirm(stringResource(R.string.delete_vehicle), stringResource(R.string.delete_vehicle_detail), stringResource(R.string.delete), { remove = false }) { vm.deleteVehicle(id!!) { vm.tab(Go.HOME) } }
     val y = if (year.isBlank()) null else Units.parse(year)?.toInt()

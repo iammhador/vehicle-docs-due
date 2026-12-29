@@ -102,7 +102,7 @@ fun FillScreen(vm: AppViewModel, vehicleId: String) {
     var unit by rememberSaveable { mutableStateOf(last?.unit?.takeIf { it in units } ?: units[0]) }
     var amount by rememberSaveable { mutableStateOf("") }; var cost by rememberSaveable { mutableStateOf("") }; var odo by rememberSaveable { mutableStateOf("") }
     var full by rememberSaveable { mutableStateOf(true) }; var date by rememberSaveable { mutableStateOf(vm.today.toEpochDay()) }
-    val a = Units.parse(amount); val c = Units.parse(cost); val o = if (odo.isBlank()) null else Units.parseDistance(odo)
+    val a = Units.parse(amount); val c = money(cost, prefs.currency); val o = if (odo.isBlank()) null else Units.parseDistance(odo)
     val most = when (VehicleType.of(v.type).art) { Art.MOTORCYCLE -> 20f; Art.CNG -> 20f; Art.CAR -> 80f; else -> 300f } * if (unit.startsWith("gal")) 0.3f else 1f
     val metres = o?.let { Units.toMetres(it, prefs.distance) }
     val jump = metres != null && v.odometer != null && metres - v.odometer > 5_000_000
@@ -180,7 +180,7 @@ fun ServiceScreen(vm: AppViewModel, vehicleId: String, id: String?) {
 @Composable
 private fun DoneDialog(vm: AppViewModel, s: ServiceJob, v: Vehicle, prefs: Prefs, say: Say, onClose: () -> Unit) {
     var date by rememberSaveable { mutableStateOf(vm.today.toEpochDay()) }; val shownOdo = v.odometer?.let { say.plain(Units.fromMetres(it, prefs.distance), 0) }.orEmpty(); var odo by rememberSaveable { mutableStateOf(shownOdo) }; var cost by rememberSaveable { mutableStateOf("") }
-    val o = Units.parseDistance(odo); val c = Units.parse(cost)
+    val o = Units.parseDistance(odo); val c = money(cost, prefs.currency)
     AlertDialog(onClose, confirmButton = { TextButton({ onClose(); vm.serviceDone(s, LocalDate.ofEpochDay(date), if (odo == shownOdo) v.odometer else o?.let { Units.toMetres(it, prefs.distance) }, c?.let { Math.round(it * 100) }) { vm.back() } }, enabled = (odo.isBlank() || o != null) && (cost.isBlank() || c != null)) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } }, title = { Text(stringResource(R.string.service_done), style = MaterialTheme.typography.headlineSmall) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {

@@ -22,6 +22,15 @@ object Units {
         return if (Regex("\\d{1,3}([.,]\\d{3})+").matches(t)) parse(t.filter { it != '.' && it != ',' }) else parse(t)
     }
 
+    /**
+     * For money. "150.000" is how many countries write a hundred and fifty thousand, so three digits after a mark are thousands,
+     * except where money itself has three decimals, as in Kuwait.
+     */
+    fun parseMoney(text: String, threeDecimals: Boolean = false): Double? {
+        val t = text.trim(); val groups = Regex("\\p{Nd}{1,3}([.,]\\p{Nd}{3})+").matches(t) && Character.digit(t[0], 10) != 0
+        return if (groups && (!threeDecimals || t.count { it == '.' || it == ',' } > 1)) parse(t.filter { it != '.' && it != ',' }) else parse(t)
+    }
+
     /** Accepts Bangla, Hindi and Arabic digits, and either decimal mark. */
     fun parse(text: String): Double? {
         val s = buildString {

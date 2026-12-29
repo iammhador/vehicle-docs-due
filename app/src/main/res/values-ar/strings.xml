@@ -178,7 +178,7 @@
     <string name="notify_name_owner">%1$s (%2$s)</string>
     <string name="notify_off">لا يمكن أن تصلك التذكيرات</string>
     <string name="notify_off_detail">الإشعارات متوقفة. اضغط لإصلاح ذلك.</string>
-    <string name="notify_open">اضغط لترى الوثيقة</string>
+    <string name="notify_open">اضغط للعرض</string>
     <string name="notify_private">اقترب أحد المواعيد. افتح القفل لتراه.</string>
     <string name="notify_test_text">التذكيرات تصلك.</string>
     <string name="notify_test_title">نجحت التجربة</string>

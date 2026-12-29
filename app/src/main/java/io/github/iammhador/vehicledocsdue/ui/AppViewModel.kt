@@ -59,11 +59,27 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     var busy by mutableStateOf(false); private set
     var restore by mutableStateOf<RestoreState>(RestoreState.Idle)
 
+    /** Passwords being typed, or waiting for the file picker. In memory only: they outlive turning the phone, and are never written down. */
+    val secrets = mutableStateMapOf<String, String>()
+
     // ---- Moving around ----
     val stack = mutableStateListOf<String>().apply { addAll(saved.get<ArrayList<String>>("stack") ?: arrayListOf(Go.HOME)) }
     var vehicleId by mutableStateOf(saved.get<String>("vehicle")); private set
     private fun keep() { saved["stack"] = ArrayList(stack) }
-    fun open(place: String) { if (stack.last() != place) { stack.add(place); keep() } }
+    private fun isForm(place: String) = place.substringBefore('/') in FORMS
+    fun open(place: String) {
+        if (stack.last() == place) return
+        // The same form twice would share its contents, and could save the same paper twice: go back to the first one.
+        val at = if (isForm(place)) stack.lastIndexOf(place) else -1
+        if (at >= 0 && stack.drop(at + 1).none(::isForm)) while (stack.size > at + 1) stack.removeAt(stack.lastIndex) else stack.add(place)
+        keep()
+    }
+    /** From the bar at the bottom. A form waiting below stays there: Back returns to it. */
+    fun pick(place: String) { if (stack.none(::isForm)) tab(place) else if (stack.last() != place) { if (stack.last() in Go.TABS && stack.size > 1) stack.removeAt(stack.lastIndex); if (stack.last() != place) stack.add(place); keep() } }
+    /** A page whose subject is gone closes itself, but only if it is still the one on the screen. */
+    fun close(place: String?) { if (place == null || stack.last() == place) back() }
+    /** After a delete, no page about it may be left below. */
+    private fun forget(ids: Collection<String>) { if (stack.removeAll { p -> p.split("/").any { it in ids } }) keep() }
     fun back() {
         if (stack.last() == Go.RESTORE) {
             if (restore is RestoreState.Working) return // leaving now would remove files that are still being used
@@ -74,7 +90,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** From a notification or the widget. */
     fun openFrom(place: String?) { if (place != null && prefs.value.onboarded && FROM.matches(place)) {
         // A form may be half filled in: put the new page on top, so that going back returns to the form.
-        if (stack.any { it.substringBefore('/') in FORMS }) open(place) else { tab(Go.HOME); if (place in Go.TABS) tab(place) else open(place) }
+        if (stack.any(::isForm)) open(place) else { tab(Go.HOME); if (place in Go.TABS) tab(place) else open(place) }
         // So that going back shows the vehicle this is about.
         val (kind, id) = place.split("/") + ""
         viewModelScope.launch {
@@ -82,7 +98,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             if (dao.vehiclesNow().any { it.id == v }) selectVehicle(v)
         }
     } }
-    fun tab(place: String) { stack.clear(); stack.add(Go.HOME); if (place != Go.HOME) stack.add(place); keep() }
+    fun tab(place: String) { secrets.clear(); stack.clear(); stack.add(Go.HOME); if (place != Go.HOME) stack.add(place); keep() }
     fun selectVehicle(id: String?) { vehicleId = id; saved["vehicle"] = id }
 
     fun opened() {
@@ -120,12 +136,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         dao.save(v.copy(updatedAt = System.currentTimeMillis())); dao.savePapers(papers); app.reminders.markSeen(papers)
         withContext(Dispatchers.Main) { selectVehicle(v.id) }
     }
-    fun deleteVehicle(id: String, then: () -> Unit) = always(then) { val f = filesOf(id); dao.deleteVehicle(id); f.forEach(app.vault::delete) }
+    fun deleteVehicle(id: String, then: () -> Unit) = always({ forget(listOf(id)); then() }) { val f = filesOf(id); dao.deleteVehicle(id); f.forEach(app.vault::delete) }
     fun saveDriver(d: Driver, then: () -> Unit) = change(then) {
         dao.save(d.copy(updatedAt = System.currentTimeMillis()))
         withTimeoutOrNull(3_000) { data.first { s -> s.drivers.any { it.id == d.id } } } // the driver's page opens next and needs it
     }
-    fun deleteDriver(id: String, then: () -> Unit) = always(then) { val f = filesOf(id); dao.deleteDriver(id); f.forEach(app.vault::delete) }
+    fun deleteDriver(id: String, then: () -> Unit) { val gone = mutableListOf(id); always({ forget(gone); then() }) { gone += dao.paperIdsOf(id); val f = filesOf(id); dao.deleteDriver(id); f.forEach(app.vault::delete) } }
     private suspend fun filesOf(owner: String): List<String> { val p = dao.paperIdsOf(owner).toSet(); return dao.attachmentsNow().filter { it.paperId in p }.map { it.id } }
 
     // ---- Papers ----
@@ -134,7 +150,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         dao.save(p.copy(updatedAt = System.currentTimeMillis()))
         if (old?.expiry != p.expiry) app.reminders.markSeen(listOf(p))
     }
-    fun deletePaper(id: String, then: () -> Unit) = always(then) {
+    fun deletePaper(id: String, then: () -> Unit) = always({ forget(listOf(id)); then() }) {
         val f = dao.attachmentsNow().filter { it.paperId == id }.map { it.id }; dao.deletePaper(id); f.forEach(app.vault::delete)
     }
     fun renew(p: Paper, start: LocalDate?, expiry: LocalDate?, cost: Long?, then: () -> Unit) = change(then) {
@@ -178,12 +194,15 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             dao.save(v.copy(odometer = top?.first, odometerDate = top?.second, updatedAt = System.currentTimeMillis()))
         }
     }
-    fun saveService(s: ServiceJob, then: () -> Unit) = change(then) { dao.save(s.copy(updatedAt = System.currentTimeMillis())) }
-    fun deleteService(id: String, then: () -> Unit) = always(then) { dao.deleteService(id) }
+    fun saveService(s: ServiceJob, then: () -> Unit) = change(then) { quietly(s.id) { dao.save(s.copy(updatedAt = System.currentTimeMillis())) } }
+    /** The person typed these dates just now, so a reminder about them a second later would only be noise. */
+    private suspend fun quietly(service: String, work: suspend () -> Unit) { val before = app.reminders.keysOf(service); work(); app.reminders.markServiceSeen(service, before) }
+    fun deleteService(id: String, then: () -> Unit) = always({ forget(listOf(id)); then() }) { dao.deleteService(id) }
     fun serviceDone(s: ServiceJob, date: LocalDate, metres: Long?, cost: Long?, then: () -> Unit) = always(then) {
         val now = System.currentTimeMillis()
-        dao.serviceDone(ServiceLog(serviceId = s.id, date = date, odometer = metres, cost = cost),
-            s.copy(lastDate = date, lastOdometer = metres ?: s.lastOdometer, updatedAt = now), withOdometer(s.vehicleId, metres, date))
+        val far = metres ?: dao.vehiclesNow().firstOrNull { it.id == s.vehicleId }?.odometer // left empty: count on from the last known reading
+        quietly(s.id) { dao.serviceDone(ServiceLog(serviceId = s.id, date = date, odometer = metres, cost = cost),
+            s.copy(lastDate = date, lastOdometer = far ?: s.lastOdometer, updatedAt = now), withOdometer(s.vehicleId, metres, date)) }
     }
 
     // ---- Settings ----
@@ -209,8 +228,6 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
     fun setAuto(folder: Uri?, pw: String?) = backupWork { app.backups.setAuto(folder, pw?.toCharArray())?.let(::result) ?: if (folder != null && prefs.value.dataDamaged) R.string.data_damaged else null }
     fun export(uri: Uri) = backupWork { if (app.backups.exportPlain(uri) > 0) R.string.export_missing else R.string.export_done }
-    /** Passwords being typed, or waiting for the file picker. In memory only: they outlive turning the phone, and are never written down. */
-    val secrets = mutableStateMapOf<String, String>()
     fun openBackup(uri: Uri, pw: String) = viewModelScope.launch {
         restore = RestoreState.Working
         restore = try { RestoreState.Ready(withContext(Dispatchers.IO) { app.backups.open(uri, pw.toCharArray()) }) }

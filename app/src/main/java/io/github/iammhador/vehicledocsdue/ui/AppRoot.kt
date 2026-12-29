@@ -47,7 +47,7 @@ fun AppRoot(vm: AppViewModel, unlock: () -> Unit) {
                     AnimatedContent(place, Modifier.weight(1f), transitionSpec = {
                         if (targetState in Go.TABS) fadeIn(tween(120, easing = LinearOutSlowInEasing)) togetherWith fadeOut(tween(120))
                         else (slideInVertically(tween(220)) { it / 30 } + fadeIn(tween(220))) togetherWith fadeOut(tween(120))
-                    }, label = "place") { p -> keep.SaveableStateProvider(p) { Place(vm, p) } }
+                    }, label = "place") { p -> keep.SaveableStateProvider(p) { CompositionLocalProvider(LocalPlace provides p) { Place(vm, p) } } }
                     // Below the content, not over it, so nothing can hide under it.
                     if (place in Go.TABS) BottomBar(vm, place)
                 }
@@ -95,7 +95,7 @@ private fun BottomBar(vm: AppViewModel, place: String) {
         Row(Modifier.windowInsetsPadding(WindowInsets.navigationBars).align(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth().heightIn(min = 64.dp).height(IntrinsicSize.Min).semantics { isTraversalGroup = true }) {
             items.forEach { (go, icon, name) ->
                 val on = go == place
-                Column(Modifier.weight(1f).fillMaxHeight().clickable(role = Role.Tab) { vm.tab(go) }.semantics(mergeDescendants = true) { selected = on }.padding(2.dp, 6.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f).fillMaxHeight().clickable(role = Role.Tab) { vm.pick(go) }.semantics(mergeDescendants = true) { selected = on }.padding(2.dp, 6.dp), Arrangement.Center, Alignment.CenterHorizontally) {
                     Box(Modifier.size(56.dp, 32.dp).clip(CircleShape).background(if (on) Ink.orangeSoft else Color.Transparent), Alignment.Center) { Ic(icon, if (on) Ink.orangeText else Ink.quiet) }
                     Text(stringResource(name), Modifier.padding(top = 2.dp), if (on) Ink.text else Ink.quiet, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }

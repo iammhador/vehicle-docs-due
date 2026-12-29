@@ -178,7 +178,7 @@
     <string name="notify_name_owner">%1$s (%2$s)</string>
     <string name="notify_off">রিমাইন্ডার আপনার কাছে আসতে পারছে না</string>
     <string name="notify_off_detail">নোটিফিকেশন বন্ধ। ঠিক করতে চাপ দিন।</string>
-    <string name="notify_open">কাগজটি দেখতে চাপ দিন</string>
+    <string name="notify_open">দেখতে চাপ দিন</string>
     <string name="notify_private">একটি তারিখ কাছে এসেছে। দেখতে লক খুলুন।</string>
     <string name="notify_test_text">রিমাইন্ডার আপনার কাছে আসবে।</string>
     <string name="notify_test_title">পরীক্ষা সফল হয়েছে</string>

@@ -70,6 +70,14 @@ class Reminders(private val app: App) {
         app.db.dao().saveLog(logs)
     }
 
+    /** What could be announced about one service job right now. */
+    suspend fun keysOf(service: String): Set<String> = try { serviceItems(service).map { it.key }.toSet() } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; emptySet() }
+    private suspend fun serviceItems(id: String) = entries("en").map { it.item }.filter { it.key.startsWith("service:$id:") || it.key.startsWith("distance:$id:") }
+    suspend fun markServiceSeen(id: String, before: Set<String>) = safely {
+        val s = app.settings.now; val today = ReminderPlanner.countedDay(ZonedDateTime.now(), s.time)
+        app.db.dao().saveLog(serviceItems(id).filter { it.key !in before }.mapNotNull { i -> ReminderPlanner.currentSlot(i.due, s.offsets, today)?.let { ReminderLog(i.key, it, System.currentTimeMillis()) } })
+    }
+
     /** Recalculate everything, announce what is due, set the next alarm. Safe to call at any time: it never throws. */
     suspend fun check() = lock.withLock { safely { checkNow() } }
 
@@ -143,7 +151,7 @@ class Reminders(private val app: App) {
     private fun post(c: Context, id: Int, title: String, text: String, style: NotificationCompat.Style?, place: String? = null, keys: List<String> = emptyList(), quiet: Boolean = false) {
         if (!canNotify(app)) return
         channel(c)
-        val open = PendingIntent.getActivity(app, id, Intent(app, MainActivity::class.java).putExtra(PLACE, place).apply { if (id == ID_DUE) putExtra(TAPPED, true) }.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        val open = PendingIntent.getActivity(app, id + 10, Intent(app, MainActivity::class.java).putExtra(PLACE, place).apply { if (id == ID_DUE) putExtra(TAPPED, true) }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val hidden = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(c.getString(R.string.app_name)).setContentText(c.getString(R.string.notify_private)).build()

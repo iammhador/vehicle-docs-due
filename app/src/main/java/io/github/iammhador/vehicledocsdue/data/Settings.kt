@@ -36,7 +36,7 @@ class Settings(context: Context) {
         return Prefs(
             p.getBoolean("onboarded", false), p.getString("country", d.country)!!, p.getString("currency", d.currency)!!,
             p.getString("distance", d.distance)!!, p.getString("volume", d.volume)!!,
-            p.getString("offsets", null)?.let(::parseOffsets) ?: d.offsets, p.getInt("minuteOfDay", d.minuteOfDay),
+            p.getString("offsets", null)?.let(::parseOffsets)?.ifEmpty { listOf(0) } ?: d.offsets, p.getInt("minuteOfDay", d.minuteOfDay),
             p.getBoolean("appLock", false), p.getBoolean("simpleScene", false),
             p.getLong("lastBackup", 0), p.getBoolean("changedSinceBackup", false),
             p.getString("autoFolder", null), p.getBoolean("autoError", false),
@@ -70,7 +70,7 @@ class Settings(context: Context) {
             currency = o.optString("currency").takeIf { it.matches(Regex("[A-Z]{3}")) } ?: s.currency,
             distance = o.optString("distance").takeIf { it in setOf("km", "mi") } ?: s.distance,
             volume = o.optString("volume").takeIf { it in setOf("l", "gal_us", "gal_uk") } ?: s.volume,
-            offsets = if (o.has("offsets")) parseOffsets(o.getString("offsets")) else s.offsets,
+            offsets = if (o.has("offsets")) parseOffsets(o.getString("offsets")).ifEmpty { listOf(0) } else s.offsets,
             minuteOfDay = o.optInt("minuteOfDay", s.minuteOfDay).coerceIn(0, 1439),
         )
     }

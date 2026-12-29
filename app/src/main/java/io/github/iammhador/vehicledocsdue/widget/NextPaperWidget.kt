@@ -50,7 +50,9 @@ class NextPaperWidget : AppWidgetProvider() {
                 val ink = if (listOf(p).status(today) == PaperStatus.SOON) 0xFF231A05.toInt() else 0xFFFFFFFF.toInt()
                 v.setTextColor(R.id.title, ink); v.setTextColor(R.id.detail, ink)
             }
-            v.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(app, 3, Intent(app, MainActivity::class.java).putExtra(Reminders.PLACE, p?.let { "paper/${it.id}" }), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            v.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(app, 5 /* Android keeps the flags of an old link, so new flags need a new number */, Intent(app, MainActivity::class.java).putExtra(Reminders.PLACE, p?.let { "paper/${it.id}" })
+                // Without this a second copy of the app opens inside the home screen, and a half-filled form seems lost.
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             m.updateAppWidget(ids, v)
         }
     }

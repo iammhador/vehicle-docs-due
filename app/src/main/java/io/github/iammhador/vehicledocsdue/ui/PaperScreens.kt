@@ -213,7 +213,14 @@ fun PaperScreen(vm: AppViewModel, id: String) {
     }
 }
 
-@Composable fun Gone(vm: AppViewModel) { LaunchedEffect(Unit) { vm.back() } }
+val LocalPlace = compositionLocalOf<String?> { null }
+@Composable fun Gone(vm: AppViewModel) { val place = LocalPlace.current; LaunchedEffect(Unit) { vm.close(place) } }
+/** A form can wait below another page that changes the same thing, such as a renewal. A field nobody touched then takes the new value. */
+@Composable fun <T> Follow(now: T, field: MutableState<T>) {
+    var seen by rememberSaveable { mutableStateOf(now) }
+    LaunchedEffect(now) { if (now != seen) { if (field.value == seen) field.value = now; seen = now } }
+}
+fun money(text: String, currency: String) = Units.parseMoney(text, try { java.util.Currency.getInstance(currency).defaultFractionDigits == 3 } catch (e: IllegalArgumentException) { false })
 @Composable fun Info(k: String, v: String) = Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).semantics(mergeDescendants = true) { }) { Quiet(k); Text(v, style = MaterialTheme.typography.bodyLarge) }
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun Flow2(content: @Composable FlowRowScope.() -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
@@ -261,7 +268,7 @@ private fun FilesRow(vm: AppViewModel, paperId: String, files: List<Attachment>,
             val label = stringResource(if (f.mime == "application/pdf") R.string.open_pdf else R.string.open_photo, i + 1)
             Column(Modifier.width(96.dp)) {
                 Box(Modifier.size(96.dp, 128.dp).clip(R8).background(Ink.soft).border(1.dp, Ink.line, R8).clickable(onClickLabel = label) { vm.open(Go.photo(f.id)) }.semantics { contentDescription = label }, Alignment.Center) {
-                    if (f.mime == "application/pdf") Column(horizontalAlignment = Alignment.CenterHorizontally) { Ic(R.drawable.ic_file, Ink.quiet, 32.dp); Text("PDF", style = MaterialTheme.typography.titleSmall) } else Photo(vm, f.id, 400, Modifier.fillMaxSize(), ContentScale.Crop)
+                    if (f.mime == "application/pdf") Column(horizontalAlignment = Alignment.CenterHorizontally) { Ic(R.drawable.ic_file, Ink.quiet, 32.dp); Text("PDF", style = MaterialTheme.typography.titleSmall) } else Photo(vm, f.id, 400, Modifier.fillMaxSize(), ContentScale.Crop) { Ic(R.drawable.ic_file, Ink.quiet, 32.dp) }
                 }
                 // After a renewal the old photo stays, so the date tells them apart.
                 Text(stringResource(R.string.photo_added, say.date(java.time.Instant.ofEpochMilli(f.updatedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate())), Modifier.padding(top = 4.dp), Ink.quiet, style = MaterialTheme.typography.bodySmall)
@@ -272,8 +279,10 @@ private fun FilesRow(vm: AppViewModel, paperId: String, files: List<Attachment>,
 }
 
 @Composable
-private fun Photo(vm: AppViewModel, id: String, side: Int, modifier: Modifier, scale: ContentScale) {
-    val b by produceState<ImageBitmap?>(null, id) { value = withContext(Dispatchers.IO) { vm.app.vault.get(id)?.let { Vault.decode(it, side) }?.asImageBitmap() } }
+private fun Photo(vm: AppViewModel, id: String, side: Int, modifier: Modifier, scale: ContentScale, bad: @Composable () -> Unit) {
+    var failed by remember(id) { mutableStateOf(false) }
+    val b by produceState<ImageBitmap?>(null, id) { value = withContext(Dispatchers.IO) { vm.app.vault.get(id)?.let { Vault.decode(it, side) }?.asImageBitmap() }; failed = value == null }
+    if (failed) bad()
     b?.let { Image(it, null, modifier, contentScale = scale) }
 }
 
@@ -290,7 +299,8 @@ fun PhotoScreen(vm: AppViewModel, id: String) {
         // Another app needs a readable copy. It is removed from the cache within a day.
         val out = File(File(c.cacheDir, "shared").apply { mkdirs() }, "paper-" + newId().take(8) + if (f.mime == "application/pdf") ".pdf" else ".jpg")
         val bytes = vm.app.vault.get(id) ?: run { vm.message = R.string.error_open; return }
-        out.writeBytes(bytes); val u = FileProvider.getUriForFile(c, c.packageName + ".files", out)
+        try { out.writeBytes(bytes) } catch (e: java.io.IOException) { out.delete(); vm.message = R.string.error_storage; return }
+        val u = FileProvider.getUriForFile(c, c.packageName + ".files", out)
         val i = if (f.mime == "application/pdf") Intent(Intent.ACTION_VIEW).setDataAndType(u, f.mime) else Intent(Intent.ACTION_SEND).setType(f.mime).putExtra(Intent.EXTRA_STREAM, u).apply { clipData = android.content.ClipData.newRawUri(null, u) }
         if (!c.tryStart(Intent.createChooser(i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))) vm.message = R.string.error_no_app
     }
@@ -298,7 +308,7 @@ fun PhotoScreen(vm: AppViewModel, id: String) {
     Column(Modifier.fillMaxSize().background(Ink.photoGround).systemBarsPadding()) {
         Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().transformable(state), Alignment.Center) {
             if (f.mime == "application/pdf") Text("PDF", color = Color.White, style = MaterialTheme.typography.displayLarge)
-            else Photo(vm, id, 2200, Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = move.x; translationY = move.y }, ContentScale.Fit)
+            else Photo(vm, id, 2200, Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = move.x; translationY = move.y }, ContentScale.Fit) { Text(stringResource(R.string.error_open), Modifier.padding(24.dp), Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
         }
         Box(Modifier.padding(16.dp)) { Flow2 {
             SoftButton(stringResource(R.string.back), icon = R.drawable.ic_back, onClick = vm::back)
@@ -351,16 +361,18 @@ fun EditPaperScreen(vm: AppViewModel, id: String?, ownerId: String?, template: S
     fun nameOf(t: String?) = country?.papers?.firstOrNull { it.id == t }?.names?.inLanguage(say.lang)
     var tid by rememberSaveable { mutableStateOf(old?.templateId ?: template) }
     var name by rememberSaveable { mutableStateOf(old?.title(country, say.lang) ?: nameOf(template).orEmpty()) }
-    var expiry by rememberSaveable { mutableStateOf(old?.expiry?.toEpochDay()) }
-    var start by rememberSaveable { mutableStateOf(old?.start?.toEpochDay()) }
-    var cost by rememberSaveable { mutableStateOf(old?.cost?.let { say.plain(it / 100.0) }.orEmpty()) }
+    val expiryField = rememberSaveable { mutableStateOf(old?.expiry?.toEpochDay()) }; var expiry by expiryField
+    val startField = rememberSaveable { mutableStateOf(old?.start?.toEpochDay()) }; var start by startField
+    val shownCost = old?.cost?.let { say.plain(it / 100.0) }.orEmpty()
+    val costField = rememberSaveable { mutableStateOf(shownCost) }; var cost by costField
     var notes by rememberSaveable { mutableStateOf(old?.notes.orEmpty()) }
     val rule = if (v != null && country != null && tid != null) CountryRules.ruleFor(country, tid!!, v.facts()) else null
     var optional by rememberSaveable { mutableStateOf(old?.optional ?: (rule?.optional == true)) }
     var remind by rememberSaveable { mutableStateOf(old?.remind ?: true) }
     var pick by rememberSaveable { mutableStateOf(if (old == null && template == null) "paper" else "") }
     var custom by rememberSaveable { mutableStateOf(false) }
-    var finished by rememberSaveable { mutableStateOf(old?.finished ?: false) }
+    val finishedField = rememberSaveable { mutableStateOf(old?.finished ?: false) }; var finished by finishedField
+    if (old != null) { Follow(old.expiry?.toEpochDay(), expiryField); Follow(old.start?.toEpochDay(), startField); Follow(shownCost, costField); Follow(old.finished, finishedField) }
     val ask = rememberNotifyAsk()
     val templates = if (v != null && country != null) CountryRules.suggestions(country, v.facts()).map { it.template } else country?.papers.orEmpty().filter { it.owner == kind }
 
@@ -374,7 +386,7 @@ fun EditPaperScreen(vm: AppViewModel, id: String?, ownerId: String?, template: S
         "date" -> DateDialog(expiry?.let(LocalDate::ofEpochDay), { pick = "" }) { expiry = it.toEpochDay() }
         "days" -> OffsetsDialog(vm, prefs, say) { pick = "" }
     }
-    val money = if (cost.isBlank()) null else Units.parse(cost)
+    val money = if (cost.isBlank()) null else money(cost, prefs.currency)
     val costBad = cost.isNotBlank() && money == null
     Page(stringResource(if (old == null) R.string.add_paper else R.string.edit_paper), vm::back, bottom = {
         MainButton(stringResource(if (expiry == null) R.string.save_without_date else R.string.save), enabled = name.isNotBlank() && !costBad) {
@@ -395,6 +407,7 @@ fun EditPaperScreen(vm: AppViewModel, id: String?, ownerId: String?, template: S
         if (old == null) Quiet(stringResource(R.string.photos_after_save))
         if (old == null && expiry == null && rule != null && v != null) CountryRules.firstDue(rule, v.facts(), vm.today)?.let { Suggest(it, say) { expiry = it.toEpochDay() } }
         MoreDetails(old != null) {
+            if (old != null && expiry != null) DateRow(stringResource(R.string.expiry_date), expiry?.let(LocalDate::ofEpochDay), say, { expiry = null }) { expiry = it.toEpochDay() }
             DateRow(stringResource(R.string.start_date_optional), start?.let(LocalDate::ofEpochDay), say, { start = null }) { start = it.toEpochDay() }
             Field(cost, { cost = it }, stringResource(R.string.cost_optional), number = true, suffix = prefs.currency, errorText = if (costBad) stringResource(R.string.err_number) else null)
             Field(notes, { notes = it }, stringResource(R.string.notes_optional), lines = 2)
@@ -418,7 +431,7 @@ fun Suggest(date: LocalDate, say: Say, onUse: () -> Unit) = Panel(colour = Ink.y
 @Composable
 fun OffsetsDialog(vm: AppViewModel, prefs: Prefs, say: Say, onClose: () -> Unit) {
     var set by remember { mutableStateOf(prefs.offsets.toSet()) }
-    AlertDialog(onClose, confirmButton = { TextButton({ vm.settings { it.copy(offsets = set.sortedDescending()) }; onClose() }) { Text(stringResource(R.string.save)) } }, dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
+    AlertDialog(onClose, confirmButton = { TextButton({ vm.settings { it.copy(offsets = set.sortedDescending()) }; onClose() }, enabled = set.isNotEmpty()) { Text(stringResource(R.string.save)) } }, dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
         title = { Text(stringResource(R.string.reminder_days), style = MaterialTheme.typography.titleLarge) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.reminder_days_detail))
@@ -444,7 +457,7 @@ fun RenewScreen(vm: AppViewModel, id: String) {
     var start by rememberSaveable { mutableStateOf<Long?>(null) }
     var cost by rememberSaveable { mutableStateOf("") }
     var finish by rememberSaveable { mutableStateOf(last) }
-    val money = if (cost.isBlank()) null else Units.parse(cost); val bad = cost.isNotBlank() && money == null
+    val money = if (cost.isBlank()) null else money(cost, prefs.currency); val bad = cost.isNotBlank() && money == null
     val date = expiry?.let(LocalDate::ofEpochDay)
     Page(stringResource(R.string.renew_title, title), vm::back, bottom = {
         MainButton(stringResource(R.string.mark_renewed), enabled = (finish || date != null) && !bad, icon = R.drawable.ic_check) {
