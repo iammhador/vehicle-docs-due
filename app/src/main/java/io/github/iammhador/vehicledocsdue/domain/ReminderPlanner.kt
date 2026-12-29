@@ -60,8 +60,9 @@ object ReminderPlanner {
      * [booted]: when the phone was last switched on. A phone that was simply off is not to blame.
      * Many people switch the phone off every night. Then it counts that the app was not started with the phone:
      * [checked], the last check, is from before the start, although the phone has been on for a while.
+     * [restarted]: the check that Android starts together with the phone. Android 15 also sends it after a force stop, and that one does count.
      */
-    fun cameLate(planned: Long, booted: Long, now: Long, checked: Long, restarted: Boolean) = planned > 0 && !restarted &&
+    fun cameLate(planned: Long, booted: Long, now: Long, checked: Long, restarted: Boolean) = planned > 0 && !(restarted && checked < booted) &&
         (now - maxOf(planned, booted) > DAY || now - planned > DAY && checked < booted && now - booted > HOUR)
 
     /** The one alarm to set. A slot that was already announced, before the time of day was changed, is left out. */

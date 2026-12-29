@@ -20,9 +20,9 @@ A free, open-source Android app that reminds you before your vehicle papers expi
 ## What it does
 
 - **Reminds you** 30, 14, 7, 3 and 1 days before, on the day, and then every week until you renew. You can change the days and the time.
-- **Checks itself.** One page shows whether your phone's settings let reminders through, and how to fix it if not.
+- **Checks itself.** One page checks the main phone settings that can stop reminders, and gives tips for some phone makers.
 - **Keeps your papers together**, with photos and PDFs stored encrypted.
-- **Suggests the right papers** for your vehicle in 31 countries.
+- **Suggests common papers** for your vehicle in 31 countries. Please check them against your own.
 - **Tracks servicing and fuel**: by date, or by distance from the odometer readings you type in, with monthly cost and mileage, in km or miles.
 - **Keeps drivers too**, each with their own licence dates.
 - **Backs up** into one file locked with your password, for your own cloud or a new phone. It can also do this by itself, to a folder you choose.
@@ -43,6 +43,8 @@ The app only *suggests* a next date. The date printed on your paper always comes
 | Main rules read from official sources, with links | Australia, Bangladesh, Canada, France, Germany, India, Italy, Japan, Saudi Arabia, Singapore, South Africa, Spain, United Kingdom, United States, Vietnam |
 | Some rules still need checking | Brazil, Indonesia, Malaysia, Mexico, Nepal, Nigeria, Philippines, Qatar, Sri Lanka, Thailand, Turkey, United Arab Emirates |
 | Papers are listed, no dates suggested | Egypt, Kenya, Kuwait, Pakistan |
+
+In most countries a date is suggested only for the inspection. You type the other dates.
 
 Even in the first group, some rules come from second-hand sources or differ by state, as in the United States. The app says so beside each one. For Brazil, Mexico and Sri Lanka it does not suggest dates yet. Any other country works too: you type the dates yourself.
 

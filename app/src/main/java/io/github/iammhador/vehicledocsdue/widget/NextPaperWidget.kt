@@ -43,6 +43,7 @@ class NextPaperWidget : AppWidgetProvider() {
                     papers.isNotEmpty() -> c.getString(R.string.sign_all_valid)
                     else -> c.getString(R.string.sign_add_first) }); v.setTextViewText(R.id.detail, c.getString(R.string.app_name))
                 v.setInt(R.id.root, "setBackgroundResource", R.drawable.widget_blue)
+                v.setTextColor(R.id.title, 0xFFFFFFFF.toInt()); v.setTextColor(R.id.detail, 0xFFFFFFFF.toInt()) // the text was dark if the widget was yellow before
             } else {
                 val vehicle = app.db.dao().vehiclesNow().firstOrNull { it.id == p.ownerId }
                 val driver = app.db.dao().driversNow().firstOrNull { it.id == p.ownerId }
