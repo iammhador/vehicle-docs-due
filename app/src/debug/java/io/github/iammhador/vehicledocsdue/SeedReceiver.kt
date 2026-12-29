@@ -5,7 +5,7 @@ import io.github.iammhador.vehicledocsdue.data.*
 import kotlinx.coroutines.*
 import java.time.LocalDate
 
-/** Debug builds only: fills the app with invented vehicles. adb shell am broadcast -n <id>/<class> --es state valid|soon|expired */
+/** Debug builds only: fills the app with invented vehicles. adb shell am broadcast -n <id>/<class> --es state valid|soon|expired|many */
 class SeedReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val app = c.applicationContext as App; val done = goAsync()
@@ -27,6 +27,13 @@ class SeedReceiver : BroadcastReceiver() {
             d.save(Paper(ownerType = "driver", ownerId = r.id, templateId = "licence", name = "Driving licence", expiry = t.plusDays(400)))
             for (k in 0..11) d.save(FuelEntry(vehicleId = a.id, date = t.minusDays(k * 14L), odometer = 18_400_000L - k * 410_000, milli = 9_000L + k * 100, unit = "l", cost = 117_000L + k * 1_300, full = true))
             d.save(ServiceJob(vehicleId = a.id, name = "Engine oil", everyMonths = 6, everyMetres = 3_000_000, lastDate = t.minusMonths(2), lastOdometer = 15_700_000))
+            // A long list, to see whether the app stays quick: 15 more vehicles, 100 more papers and two years of fuel.
+            if (i.getStringExtra("state") == "many") {
+                val types = listOf("car", "bus", "truck", "motorcycle", "cng")
+                for (n in 1..15) { val v = Vehicle(type = types[n % 5], use = "commercial", fuel = "diesel", nickname = "Vehicle number $n", plate = "TEST $n", country = "BD", colour = n % 7, created = a.created + 10 + n); d.save(v)
+                    for (k in 0..6) d.save(Paper(ownerType = "vehicle", ownerId = v.id, templateId = null, name = "Paper $k of $n", expiry = t.plusDays((n * 13L + k * 29L) % 300 - 20))) }
+                for (k in 12..300) d.save(FuelEntry(vehicleId = a.id, date = t.minusDays(k * 2L + 160), odometer = 13_000_000L - k * 30_000, milli = 9_000, unit = "l", cost = 117_000, full = true))
+            }
             app.settings.update { it.copy(onboarded = true, country = "BD", currency = "BDT", distance = "km", volume = "l") }
             app.reminders.check(); done.finish()
         }

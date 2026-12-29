@@ -96,6 +96,18 @@ class DeviceTest {
         app.settings.update { it.copy(minuteOfDay = 540) }
     }
 
+    /** A notification nobody swiped away must not keep old words, and must go once the paper is renewed. */
+    @Test fun aNotificationInTheListStaysRight() = runBlocking {
+        app.settings.update { it.copy(minuteOfDay = 0) }
+        val (_, p, _) = fill(0); val m = app.getSystemService(NotificationManager::class.java)
+        fun words() = m.activeNotifications.singleOrNull()?.notification?.extras?.getCharSequence("android.title")?.toString()
+        suspend fun until(ok: () -> Boolean) { repeat(30) { if (ok()) return; kotlinx.coroutines.delay(100) }; fail("still: " + words()) }
+        dao.save(p.copy(name = "First", templateId = null)); app.reminders.check(); until { words()?.contains("First") == true }
+        dao.save(p.copy(name = "Second", templateId = null)); app.reminders.check(); until { words()?.contains("Second") == true }
+        dao.save(p.copy(name = "Second", templateId = null, expiry = p.expiry!!.plusYears(1))); app.reminders.check(); until { m.activeNotifications.isEmpty() }
+        app.settings.update { it.copy(minuteOfDay = 540) }
+    }
+
     @Test fun unreadablePhotoIsReportedNotHidden() {
         val (_, _, files) = fill(2); app.vault.file(files[0].first).writeBytes(ByteArray(50))
         val m = app.backups.make(pw.toCharArray()); assertEquals(1, m.missing); m.file.delete()

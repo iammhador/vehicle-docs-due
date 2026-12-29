@@ -15,6 +15,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -80,27 +81,34 @@ fun WalletScreen(vm: AppViewModel) {
     val today = vm.today
     val target = owner ?: vm.vehicleId ?: owners.firstOrNull()?.first
     val add = { if (target != null) vm.open(Go.newPaper(target)) else vm.open(Go.vehicle(null)) }
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-      Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(bottom = 24.dp)) {
-        TabTitle(stringResource(R.string.tab_papers), if (papers.isEmpty()) null else stringResource(R.string.add), Modifier.padding(start = 16.dp, end = 8.dp), add)
-        if (owners.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
-            Choice(stringResource(R.string.all), owner == null) { owner = null }
-            owners.forEach { (id, n) -> Choice(n, owner == id) { owner = id } }
-        }
-        Column(Modifier.padding(16.dp, 12.dp)) {
-            val states = papers.map { if (it.finished) PaperStatus.VALID else statusOf(it.expiry, today) }
-            WalletBand(papers.size, states.count { it == PaperStatus.EXPIRED }, states.count { it == PaperStatus.SOON }, Modifier.zIndex(1f))
-            if (papers.isEmpty()) EmptyState(R.drawable.ic_file, stringResource(R.string.wallet_empty), null) { MainButton(stringResource(if (target == null) R.string.add_vehicle else R.string.add_paper), icon = R.drawable.ic_plus, onClick = add) }
-            papers.forEachIndexed { i, p ->
-                val v = data.vehicles.firstOrNull { it.id == p.ownerId }; val d = data.drivers.firstOrNull { it.id == p.ownerId }
-                // The first cards come out of the wallet, once per visit to this page.
-                val slide = remember(p.id) { Animatable(if (moving && i < 5) 1f else 0f) }
-                LaunchedEffect(p.id) { if (slide.value > 0f) { delay(30L * i); slide.animateTo(0f, tween(240, easing = FastOutSlowInEasing)) } }
-                PaperCard(p, p.title(vm.app.countries[v?.country ?: d?.country], say.lang), v?.nickname ?: d?.name.orEmpty(), v?.plate.orEmpty(), say, states[i], today, CardColours[(p.templateId ?: p.name).hashCode().mod(CardColours.size)],
-                    Modifier.padding(8.dp, if (i == 0) 12.dp else 8.dp, 8.dp, 0.dp).graphicsLayer { translationY = -40.dp.toPx() * slide.value; alpha = 1f - slide.value }) { vm.open(Go.paper(p.id)) }
+    val states = papers.map { if (it.finished) PaperStatus.VALID else statusOf(it.expiry, today) }
+    val vehicles = remember(data) { data.vehicles.associateBy { it.id } }; val drivers = remember(data) { data.drivers.associateBy { it.id } }
+    // The first cards come out of the wallet, once per visit to this page.
+    var out by remember { mutableStateOf(!moving) }
+    LaunchedEffect(Unit) { delay(500); out = true }
+    val width = Modifier.widthIn(max = 640.dp).fillMaxWidth()
+    // Only the cards on the screen are built, so a fleet with a hundred papers opens quickly too.
+    LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)), contentPadding = PaddingValues(bottom = 36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        item("top") {
+            Column(width.zIndex(1f)) {
+                TabTitle(stringResource(R.string.tab_papers), if (papers.isEmpty()) null else stringResource(R.string.add), Modifier.padding(start = 16.dp, end = 8.dp), add)
+                if (owners.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
+                    Choice(stringResource(R.string.all), owner == null) { owner = null }
+                    owners.forEach { (id, n) -> Choice(n, owner == id) { owner = id } }
+                }
+                Column(Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp)) {
+                    WalletBand(papers.size, states.count { it == PaperStatus.EXPIRED }, states.count { it == PaperStatus.SOON })
+                    if (papers.isEmpty()) EmptyState(R.drawable.ic_file, stringResource(R.string.wallet_empty), null) { MainButton(stringResource(if (target == null) R.string.add_vehicle else R.string.add_paper), icon = R.drawable.ic_plus, onClick = add) }
+                }
             }
         }
-      }
+        itemsIndexed(papers, { _, p -> p.id }) { i, p ->
+            val v = vehicles[p.ownerId]; val d = drivers[p.ownerId]
+            val slide = remember { Animatable(if (!out && i < 5) 1f else 0f) }
+            LaunchedEffect(Unit) { if (slide.value > 0f) { delay(30L * i); slide.animateTo(0f, tween(240, easing = FastOutSlowInEasing)) } }
+            PaperCard(p, p.title(vm.app.countries[v?.country ?: d?.country], say.lang), v?.nickname ?: d?.name.orEmpty(), v?.plate.orEmpty(), say, states[i], today, CardColours[(p.templateId ?: p.name).hashCode().mod(CardColours.size)],
+                width.padding(24.dp, if (i == 0) 12.dp else 8.dp, 24.dp, 0.dp).graphicsLayer { translationY = -40.dp.toPx() * slide.value; alpha = 1f - slide.value }) { vm.open(Go.paper(p.id)) }
+        }
     }
 }
 

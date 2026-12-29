@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -92,13 +93,20 @@ class Reminders(private val app: App) {
         if (next == 0L) alarms.cancel(pi) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
         app.settings.update { it.copy(lastCheck = System.currentTimeMillis(), nextAlarm = next) }
         // When notifications are off, nothing is marked as shown, so it is caught up once they are on.
+        val today = now.toLocalDate()
+        fun tell(list: List<Entry>, quiet: Boolean) = show(context, list.sortedBy { it.item.due }.map { ReminderLine(line(context, it, today), it.item.due) }, list.singleOrNull()?.place ?: "wallet", list.map { it.item.key }, quiet)
+        // What a notification still in the list is about. A renewed paper has a new key, so it drops out.
+        val listed = app.getSystemService(NotificationManager::class.java).activeNotifications.firstOrNull { it.id == ID_DUE }?.notification?.extras?.getStringArray(KEYS)?.toSet()
         if (due.isNotEmpty() && canNotify(app)) {
-            val keys = due.map { it.item.key }.toSet()
-            val today = now.toLocalDate()
+            val keys = due.map { it.item.key }.toSet() + listed.orEmpty()
             // One notification replaces the last one, so it always lists everything that needs attention.
-            val shown = all.filter { it.item.key in keys || daysLeft(it.item.due, today) <= SOON_DAYS }.sortedBy { it.item.due }
-            show(context, shown.map { ReminderLine(line(context, it, today), it.item.due) }, shown.singleOrNull()?.place ?: "wallet")
+            val shown = all.filter { it.item.key in keys || daysLeft(it.item.due, today) <= SOON_DAYS }
+            tell(shown, false)
             app.db.dao().saveLog(due.map { ReminderLog(it.item.key, it.slot, System.currentTimeMillis()) })
+        } else if (listed != null) {
+            // Nothing new, but the days changed or something was done: no sound, only the right words.
+            val left = all.filter { it.item.key in listed }
+            if (left.isEmpty()) NotificationManagerCompat.from(app).cancel(ID_DUE) else tell(left, true)
         }
         NextPaperWidget.refresh(app)
     }
@@ -109,13 +117,13 @@ class Reminders(private val app: App) {
         return c.getString(R.string.notify_line, name, daysText(c, daysLeft(e.item.due, today)))
     }
 
-    private fun show(c: Context, lines: List<ReminderLine>, place: String) {
+    private fun show(c: Context, lines: List<ReminderLine>, place: String, keys: List<String>, quiet: Boolean) {
         val first = lines.first().text
         val title = if (lines.size == 1) first else c.resources.getQuantityString(R.plurals.notify_many, lines.size, lines.size)
         val text = if (lines.size == 1) c.getString(R.string.notify_open) else first
         val style = NotificationCompat.InboxStyle()
         lines.take(6).forEach { style.addLine(it.text) }
-        post(c, ID_DUE, title, text, if (lines.size > 1) style else null, place)
+        post(c, ID_DUE, title, text, if (lines.size > 1) style else null, place, keys, quiet)
     }
 
     fun sendTest() {
@@ -128,7 +136,7 @@ class Reminders(private val app: App) {
         post(c, ID_TEST, c.getString(R.string.notify_test_title), c.getString(R.string.notify_test_text), null)
     }
 
-    private fun post(c: Context, id: Int, title: String, text: String, style: NotificationCompat.Style?, place: String? = null) {
+    private fun post(c: Context, id: Int, title: String, text: String, style: NotificationCompat.Style?, place: String? = null, keys: List<String> = emptyList(), quiet: Boolean = false) {
         if (!canNotify(app)) return
         channel(c)
         val open = PendingIntent.getActivity(app, id, Intent(app, MainActivity::class.java).putExtra(PLACE, place).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -136,7 +144,8 @@ class Reminders(private val app: App) {
         val hidden = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(c.getString(R.string.app_name)).setContentText(c.getString(R.string.notify_private)).build()
         val n = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_notify).setColor(0xFFE8500F.toInt())
-            .setContentTitle(title).setContentText(text).setStyle(style).setContentIntent(open).setAutoCancel(true)
+            .setContentTitle(title).setContentText(text).setStyle(style).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(quiet)
+            .addExtras(Bundle().apply { putStringArray(KEYS, keys.toTypedArray()) })
             .setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(hidden).build()
         try { NotificationManagerCompat.from(app).notify(id, n) } catch (e: SecurityException) { /* permission was taken away just now */ }
@@ -148,6 +157,7 @@ class Reminders(private val app: App) {
         const val TEST = "io.github.iammhador.vehicledocsdue.TEST"
         private const val WIDGET = "io.github.iammhador.vehicledocsdue.WIDGET"
         const val PLACE = "place"
+        private const val KEYS = "keys"
         private const val ID_DUE = 1
         private const val ID_TEST = 2
 

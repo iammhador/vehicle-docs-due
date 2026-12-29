@@ -84,6 +84,7 @@ fun HomeScreen(vm: AppViewModel) {
     val worldLabel = stringResource(R.string.swipe_vehicle)
 
     val context = LocalContext.current; val canNotify = resumed(true) { Reminders.canNotify(context) }
+    var mayPause by remember { mutableStateOf(false) }; resumed(0) { unusedOff(context) { mayPause = it == false }; 0 }
     val world: @Composable (Modifier, Dp) -> Unit = { m, room ->
         Box(m.fillMaxWidth().pointerInput(rtl) {
             var sum = 0f
@@ -122,7 +123,7 @@ fun HomeScreen(vm: AppViewModel) {
                     val worst = data.papersOf(d.id).mostUrgent(today)
                     add { NoteRow(s, s.icon(), d.name, worst?.expiry?.let { worst.title(vm.app.countries[d.country], say.lang) + " · " + daysText(daysLeft(it, today)) }) { vm.open(Go.driver(d.id)) } }
                 }
-                if (makerTip() != null && !prefs.seenCheck && data.papers.any { it.expiry != null }) add { NoteRow(PaperStatus.SOON, R.drawable.ic_bell, stringResource(R.string.tip_title), null) { vm.open(Go.CHECK) } }
+                if ((makerTip() != null || mayPause) && !prefs.seenCheck && data.papers.any { it.expiry != null }) add { NoteRow(PaperStatus.SOON, R.drawable.ic_bell, stringResource(R.string.tip_title), null) { vm.open(Go.CHECK) } }
             }
             if (prefs.dataDamaged || warnings.isNotEmpty()) Column(side, Arrangement.spacedBy(8.dp)) {
                 if (prefs.dataDamaged) Panel(colour = Ink.redSoft) {
