@@ -61,6 +61,13 @@ class ReminderPlannerTest {
         }
     }
 
+    @Test fun alarmIsAheadInTheHourThatComesTwice() {
+        // New York, 1 November 2026: 1:00 to 2:00 comes twice.
+        val ny = ZoneId.of("America/New_York"); val time = LocalTime.of(1, 30); val item = Remindable("p1", d("2026-11-01"))
+        var now = at("2026-10-31T20:00", ny)
+        repeat(60) { assertTrue("$now", ReminderPlanner.nextFire(listOf(item), offsets, now, time)!! > now.toInstant()); now = now.plusMinutes(10) }
+    }
+
     @Test fun timeZoneChangeKeepsThePrintedDay() {
         val ny = ZoneId.of("America/New_York")
         assertEquals(at("2027-02-10T09:00", ny).toInstant(), ReminderPlanner.nextFire(listOf(paper), offsets, at("2027-01-01T12:00", ny), nine))

@@ -161,7 +161,7 @@ fun ServiceScreen(vm: AppViewModel, vehicleId: String, id: String?) {
         if (old == null) MainButton(stringResource(R.string.save), enabled = ok, onClick = save) else if (ok && listOf(name, months, far, date, odo).toString() != start) SoftButton(stringResource(R.string.save_changes), Modifier.fillMaxWidth(), onClick = save)
     }) {
         if (old == null) { val ideas = listOf(R.string.job_oil, R.string.job_tyres, R.string.job_brakes, R.string.job_filter, R.string.job_chain, R.string.job_general).map { stringResource(it) }; Choices(ideas, name, { it }) { name = it } }
-        else Group({ ServiceRow(old, v, prefs, say, vm.today) { doing = true } })
+        else Group({ ServiceRow(old, v, prefs, say, vm.today) { if (listOf(name, months, far, date, odo).toString() == start) doing = true } })
         Field(name, { name = it.take(60) }, stringResource(R.string.service_name))
         Head(stringResource(R.string.repeat_every)); Quiet(stringResource(R.string.whichever_first))
         Field(months, { months = it }, stringResource(R.string.months), number = true, errorText = if (months.isNotBlank() && m == null) stringResource(R.string.err_number) else null)

@@ -32,8 +32,9 @@ import java.util.Currency
 @Composable
 fun ago(at: Long, say: Say): String {
     if (at == 0L) return stringResource(R.string.never)
-    val d = LocalDate.now().toEpochDay() - Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
-    return if (d <= 0) stringResource(R.string.today) else pluralStringResource(R.plurals.days_ago, d.toInt(), d.toInt())
+    val day = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate(); val d = LocalDate.now().toEpochDay() - day.toEpochDay()
+    // In the future: it was noted while the phone's clock was wrong.
+    return if (d < 0) say.date(day) else if (d == 0L) stringResource(R.string.today) else pluralStringResource(R.plurals.days_ago, d.toInt(), d.toInt())
 }
 private fun whenText(at: Long, c: Context) = android.text.format.DateUtils.formatDateTime(c, at, android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or android.text.format.DateUtils.FORMAT_ABBREV_MONTH)
 

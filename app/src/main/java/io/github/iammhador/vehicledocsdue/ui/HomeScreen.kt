@@ -163,7 +163,7 @@ fun HomeScreen(vm: AppViewModel) {
                     GroupRow(d.name, null, { Tile(R.drawable.ic_person) }, { vm.open(Go.driver(d.id)) }, minHeight = 64.dp) { StatusPill(s, statusWord(s)) }
                 } }.toTypedArray(), inset = 68.dp)
                 // Photos and dates live only on this phone until they are backed up.
-                if (data.papers.size > 1 && prefs.changedSinceBackup && prefs.autoFolder == null && System.currentTimeMillis() - prefs.lastBackup > 30L * 86_400_000)
+                if (data.papers.size > 1 && prefs.changedSinceBackup && prefs.autoFolder == null && System.currentTimeMillis() - prefs.lastBackup !in 0L..30L * 86_400_000)
                     Box(Modifier.padding(top = 12.dp)) { NoteRow(PaperStatus.SOON, R.drawable.ic_cloud, stringResource(R.string.save_cloud), stringResource(R.string.last_backup, ago(prefs.lastBackup, say))) { vm.open(Go.BACKUP) } }
             }
         }
@@ -205,7 +205,7 @@ fun PaperRow(p: Paper, title: String, say: Say, today: java.time.LocalDate, onCl
     val undated = p.expiry == null && !p.finished
     val words = p.expiry?.takeIf { !p.finished }?.let { daysText(daysLeft(it, today)) }.orEmpty()
     // Neither a long word such as "certificate" nor the date may be broken to make room for the days.
-    val under = words.length + maxOf(title.split(" ").maxOf { it.length } + 2, p.expiry?.let { say.date(it).length } ?: 0) > 26 + (LocalConfiguration.current.screenWidthDp.coerceAtMost(640) - 360) / 8
+    val under = words.length + maxOf(title.split(" ").maxOf { it.length } + 2, p.expiry?.let { say.date(it).length } ?: 0) > (26 + (LocalConfiguration.current.screenWidthDp.coerceAtMost(640) - 360) / 8) / LocalDensity.current.fontScale
     GroupRow(title, if (p.finished) stringResource(R.string.finished) else p.expiry?.let(say::date) ?: stringResource(R.string.add_date),
         { Tile(if (undated) R.drawable.ic_calendar else s.icon(), s.soft(), s.softText()) }, onClick, if (undated) Ink.orange else Ink.quiet,
         endUnder = under, end = if (words.isEmpty()) null else { { StatusPill(s, words) } })

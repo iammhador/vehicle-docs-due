@@ -50,7 +50,7 @@ Even in the first group, some rules come from second-hand sources. The app says 
 - The app has **no internet permission**, so it cannot send your data anywhere.
 - Photos and PDFs are encrypted (AES-GCM), with a key protected by Android Keystore.
 - Dates, names and plate numbers sit in the app's private storage, which Android protects. They are not encrypted a second time.
-- Notifications hide paper names on the lock screen.
+- Notifications hide paper names on the lock screen, if your phone is set to hide sensitive notifications.
 - A backup is locked with your password. If you forget it, nobody can open the file, including us.
 
 To report a security problem, see [SECURITY.md](SECURITY.md).

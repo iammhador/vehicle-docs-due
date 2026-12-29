@@ -54,6 +54,26 @@
         {
           "when": {
             "vehicles": [
+              "car",
+              "suv",
+              "microbus",
+              "van",
+              "pickup",
+              "motorhome"
+            ],
+            "uses": [
+              "private",
+              "rental"
+            ]
+          },
+          "grade": "C",
+          "note": {
+            "en": "Punjab: news reports say older private cars now need this. Ask your transport office."
+          }
+        },
+        {
+          "when": {
+            "vehicles": [
               "motorcycle",
               "scooter",
               "moped",
@@ -79,32 +99,13 @@
             ],
             "uses": [
               "commercial",
-              "public"
-            ]
-          },
-          "grade": "C",
-          "note": {
-            "en": "Enter the date printed on your paper."
-          }
-        },
-        {
-          "when": {
-            "vehicles": [
-              "car",
-              "suv",
-              "microbus",
-              "van",
-              "pickup",
-              "motorhome"
-            ],
-            "uses": [
-              "private",
+              "public",
               "rental"
             ]
           },
           "grade": "C",
           "note": {
-            "en": "Punjab: news reports say older private cars now need this. Ask your transport office."
+            "en": "Enter the date printed on your paper."
           }
         }
       ]

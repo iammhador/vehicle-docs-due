@@ -41,8 +41,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun hideFromRecents(on: Boolean) = if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
 
+    private val clock = object : android.content.BroadcastReceiver() { override fun onReceive(c: android.content.Context, i: Intent) = vm.newDay() }
+
     override fun onStart() {
         super.onStart()
+        androidx.core.content.ContextCompat.registerReceiver(this, clock, android.content.IntentFilter(Intent.ACTION_DATE_CHANGED).apply { addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(Intent.ACTION_TIME_CHANGED) },
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         vm.opened()
         hideFromRecents(vm.prefs.value.appLock)
         if (vm.locked) askUnlock()
@@ -50,6 +54,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        unregisterReceiver(clock)
         if (!isChangingConfigurations && !asking) vm.wentAway()
     }
 

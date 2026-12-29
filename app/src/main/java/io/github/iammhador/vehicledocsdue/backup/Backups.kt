@@ -250,15 +250,16 @@ class Backups(private val app: App) {
     }
 
     /** Makes a new file, checks its size, and only then removes older ones. See [toDelete].
+     * Gives null when nothing was saved.
      * Only files made by this installation are ever removed: the folder may hold another phone's backups. */
-    fun runAuto(): Int {
+    fun runAuto(): Int? {
         val tree = Uri.parse(app.settings.now.autoFolder ?: return 0)
         val r = app.contentResolver
         val made = make(app.vault.unseal(secret.readBytes()).decodeToString().toCharArray()); val f = made.file
         val mark = AUTO + app.settings.installId + "-"
         try {
             // Reading the data may be what finds the damage. An almost empty copy must not push out a good one.
-            if (app.settings.now.dataDamaged) return 0
+            if (app.settings.now.dataDamaged) return null
             val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
             val part = made.missing > 0
             val name = mark + (if (part) PART else "") + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss", java.util.Locale.ROOT)) + ".vddbackup"

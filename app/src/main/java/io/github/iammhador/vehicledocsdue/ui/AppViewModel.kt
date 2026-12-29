@@ -91,6 +91,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             try { val ids = dao.attachmentIds().toSet(); if (ids.isNotEmpty() && !prefs.value.dataDamaged) app.vault.sweep(ids) } catch (e: Exception) { }
         }
     }
+    /** Midnight passed, or the clock or time zone was changed, while the app is open. */
+    fun newDay() { today = LocalDate.now() }
     fun wentAway() { leftAt = SystemClock.elapsedRealtime() }
 
     private var saving = false
@@ -152,15 +154,17 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     // ---- Fuel and servicing ----
     private suspend fun withOdometer(vehicleId: String, metres: Long?, date: LocalDate): Vehicle? {
         val v = dao.vehiclesNow().firstOrNull { it.id == vehicleId } ?: return null
-        val newer = metres != null && (v.odometer == null || (metres > v.odometer && (v.odometerDate == null || date >= v.odometerDate)))
-        return if (newer) v.copy(odometer = metres, odometerDate = date, updatedAt = System.currentTimeMillis()) else null
+        val now = LocalDate.now()
+        val newer = metres != null && (v.odometer == null || (metres > v.odometer && (v.odometerDate == null || date >= minOf(v.odometerDate, now))))
+        // A date in the future is a mistake, and it would hold back later readings and reminders.
+        return if (newer) v.copy(odometer = metres, odometerDate = minOf(date, now), updatedAt = System.currentTimeMillis()) else null
     }
     fun saveFuel(f: FuelEntry, then: () -> Unit) = change(then) { dao.fill(f, withOdometer(f.vehicleId, f.odometer, f.date)) }
     fun deleteFuel(id: String) = always {
         val f = dao.fuelNow().firstOrNull { it.id == id }; dao.deleteFuel(id)
         // A mistyped reading must not stay on the vehicle after its entry is gone.
         val v = dao.vehiclesNow().firstOrNull { it.id == f?.vehicleId }
-        if (f?.odometer != null && v != null && v.odometer == f.odometer && v.odometerDate == f.date) {
+        if (f?.odometer != null && v != null && v.odometer == f.odometer && (v.odometerDate == null || v.odometerDate <= f.date)) {
             val rest = dao.fuelNow().filter { it.vehicleId == v.id && it.odometer != null }.map { it.odometer!! to it.date } +
                 dao.servicesNow().filter { it.vehicleId == v.id && it.lastOdometer != null }.map { it.lastOdometer!! to it.lastDate }
             val top = rest.maxByOrNull { it.first }
@@ -194,7 +198,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         try { val (i, missing) = withContext(Dispatchers.IO) { app.backups.shareIntent(pw.toCharArray()) }; if (missing > 0) message = R.string.backup_missing; start(i) }
         catch (e: Exception) { if (e is CancellationException) throw e; message = if (full(e)) R.string.error_storage else R.string.error_backup } finally { busy = false }
     }
-    fun setAuto(folder: Uri?, pw: String?) = backupWork { app.backups.setAuto(folder, pw?.toCharArray())?.let(::result) }
+    fun setAuto(folder: Uri?, pw: String?) = backupWork { app.backups.setAuto(folder, pw?.toCharArray())?.let(::result) ?: if (folder != null && prefs.value.dataDamaged) R.string.data_damaged else null }
     fun export(uri: Uri) = backupWork { if (app.backups.exportPlain(uri) > 0) R.string.export_missing else R.string.export_done }
     fun openBackup(uri: Uri, pw: String) = viewModelScope.launch {
         restore = RestoreState.Working

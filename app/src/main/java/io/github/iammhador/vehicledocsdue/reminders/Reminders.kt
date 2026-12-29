@@ -49,7 +49,7 @@ class Reminders(private val app: App) {
                 due.date?.takeIf { !far }?.let { Remindable("service:${s.id}:${it.toEpochDay()}", it) },
                 // Distance has no calendar date, so the day the distance was noted is used.
                 if (far)
-                    Remindable("distance:${s.id}:${s.lastOdometer}", v?.odometerDate ?: today) else null,
+                    Remindable("distance:${s.id}:${s.lastOdometer}", v?.odometerDate?.let { minOf(it, today) } ?: today) else null,
             ).map { Entry(it, s.name, v?.nickname.orEmpty(), "service/${s.vehicleId}/${s.id}", due.overdue) }
         }
         return papers + jobs

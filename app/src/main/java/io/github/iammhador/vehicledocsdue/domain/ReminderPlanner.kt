@@ -57,6 +57,10 @@ object ReminderPlanner {
     fun nextFire(items: List<Remindable>, offsets: List<Int>, now: ZonedDateTime, time: LocalTime): Instant? {
         val zone: ZoneId = now.zone
         val from = countedDay(now, time)
-        return items.minOfOrNull { nextSlot(it.due, offsets, from) }?.let { ZonedDateTime.of(it, time, zone).toInstant() }
+        return items.minOfOrNull { nextSlot(it.due, offsets, from) }?.let {
+            val at = ZonedDateTime.of(it, time, zone)
+            // When summer time ends, one hour comes twice. In the second one, the first is already over.
+            (if (at.isAfter(now)) at else at.withLaterOffsetAtOverlap()).toInstant()
+        }
     }
 }
