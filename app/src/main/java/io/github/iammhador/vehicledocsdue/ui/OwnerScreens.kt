@@ -74,18 +74,23 @@ fun TypeGrid(chosen: VehicleType?, onPick: (VehicleType) -> Unit) {
 }
 
 /** Uses the SIM or phone settings only. Nothing is looked up. */
-fun guessCountry(c: Context, known: Set<String>): String {
+fun guessCountry(c: Context, known: Set<String>): String = pickCountry(phoneCountries(c), known)
+/** The SIM comes first and decides. Many phones outside the US are set to American English, so the language must not overrule it. */
+fun pickCountry(found: List<String>, known: Set<String>): String = found.firstOrNull()?.takeIf { it in known } ?: "XX"
+/** For a country without a rules file. */
+private fun phoneCurrency(c: Context): String = phoneCountries(c).firstNotNullOfOrNull { try { java.util.Currency.getInstance(java.util.Locale("", it))?.currencyCode } catch (e: IllegalArgumentException) { null } } ?: "USD"
+private fun phoneCountries(c: Context): List<String> {
     val t = c.getSystemService(TelephonyManager::class.java)
-    return listOfNotNull(t?.simCountryIso, t?.networkCountryIso, c.resources.configuration.locales[0].country, java.util.Locale.getDefault().country).map { it.uppercase(java.util.Locale.ROOT) }.firstOrNull { it in known } ?: "BD"
+    return listOfNotNull(t?.simCountryIso, t?.networkCountryIso, c.resources.configuration.locales[0].country, java.util.Locale.getDefault().country).map { it.uppercase(java.util.Locale.ROOT) }.filter { it.length == 2 }
 }
 
 @Composable
-fun CountryPick(vm: AppViewModel, code: String, region: String?, say: Say, onChange: (String, String?) -> Unit) {
+fun CountryPick(vm: AppViewModel, code: String, region: String?, say: Say, askRegion: Boolean = true, onChange: (String, String?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val k = vm.app.countries[code]
     if (open) PickDialog(stringResource(R.string.country), remember(say.lang) { vm.app.countries.all.values.map { it.code to countryName(it, say) }.sortedWith(compareBy(java.text.Collator.getInstance(say.locale)) { it.second }) } + ("XX" to stringResource(R.string.other_country)), true, { open = false }) { onChange(it, null) }
     PickRow(stringResource(R.string.country), k?.let { countryName(it, say) } ?: stringResource(R.string.other_country)) { open = true }
-    if (k != null && k.regions.isNotEmpty()) { Quiet(stringResource(R.string.region)); Choices(k.regions + "", region ?: "", { if (it.isEmpty()) stringResource(R.string.other_region) else regionNames[it] ?: it }) { onChange(code, it.ifEmpty { null }) } }
+    if (askRegion && k != null && k.regions.isNotEmpty()) { Quiet(stringResource(R.string.region)); Choices(k.regions + "", region ?: "", { if (it.isEmpty()) stringResource(R.string.other_region) else regionNames[it] ?: it }) { onChange(code, it.ifEmpty { null }) } }
     if (k == null) Quiet(stringResource(R.string.other_country_detail)) else if (k.status != "ready") Quiet(stringResource(if (k.status == "none") R.string.country_none else R.string.country_confirm))
 }
 fun countryName(k: Country, say: Say): String = java.util.Locale("", k.code).getDisplayCountry(say.locale).ifBlank { k.names.inLanguage(say.lang) }
@@ -129,7 +134,7 @@ fun Onboarding(vm: AppViewModel) {
     fun finish(p: Paper?) {
         val k = vm.app.countries[code]
         vm.saveVehicle(v, listOfNotNull(p)) {
-            vm.settings { it.copy(onboarded = true, country = code, currency = k?.currency ?: it.currency, distance = k?.distance ?: "km", volume = k?.volume ?: "l") }
+            vm.settings { it.copy(onboarded = true, country = code, currency = k?.currency ?: phoneCurrency(c), distance = k?.distance ?: "km", volume = k?.volume ?: "l") }
             vm.tab(Go.HOME)
             if (p != null && io.github.iammhador.vehicledocsdue.reminders.Reminders.canNotify(c)) vm.message = R.string.reminder_set
         }
@@ -143,7 +148,7 @@ fun Onboarding(vm: AppViewModel) {
         else -> {
             val k = vm.app.countries[code]
             val options = k?.let { CountryRules.suggestions(it, v.facts()) }.orEmpty().sortedBy { it.rule.optional }
-            val id = paper ?: options.firstOrNull()?.template?.id ?: ""
+            val id = paper?.takeIf { p -> p.isEmpty() || options.any { it.template.id == p } } ?: options.firstOrNull()?.template?.id ?: ""
             var open by remember { mutableStateOf("") }
             val own = stringResource(R.string.my_paper)
             val name = options.firstOrNull { it.template.id == id }?.template?.names?.inLanguage(say.lang) ?: own
@@ -176,12 +181,13 @@ fun VehicleScreen(vm: AppViewModel, id: String?) {
     var plate by rememberSaveable { mutableStateOf(old?.plate.orEmpty()) }; var code by rememberSaveable { mutableStateOf(old?.country ?: prefs.country) }
     var region by rememberSaveable { mutableStateOf(old?.region) }; var reg by rememberSaveable { mutableStateOf(old?.registered?.toEpochDay()) }
     var year by rememberSaveable { mutableStateOf(old?.manufactureYear?.toString().orEmpty()) }; var colour by rememberSaveable { mutableIntStateOf(old?.colour ?: data.vehicles.size) }
-    var odo by rememberSaveable { mutableStateOf(old?.odometer?.let { say.plain(Units.fromMetres(it, prefs.distance), 0) }.orEmpty()) }
+    val shownOdo = old?.odometer?.let { say.plain(Units.fromMetres(it, prefs.distance), 0) }.orEmpty(); var odo by rememberSaveable { mutableStateOf(shownOdo) }
     var pick by rememberSaveable { mutableStateOf("") }; var remove by remember { mutableStateOf(false) }
     if (remove) Confirm(stringResource(R.string.delete_vehicle), stringResource(R.string.delete_vehicle_detail), stringResource(R.string.delete), { remove = false }) { vm.deleteVehicle(id!!) { vm.tab(Go.HOME) } }
     val y = if (year.isBlank()) null else Units.parse(year)?.toInt()
     val yearBad = year.isNotBlank() && (y == null || y !in 1900..vm.today.year + 1)
-    val metres = if (odo.isBlank()) null else Units.parseDistance(odo)?.let { Units.toMetres(it, prefs.distance) }; val odoBad = odo.isNotBlank() && metres == null
+    // The field shows whole numbers. If it was not touched, the exact reading and its date stay.
+    val metres = if (odo.isBlank()) null else if (odo == shownOdo) old?.odometer else Units.parseDistance(odo)?.let { Units.toMetres(it, prefs.distance) }; val odoBad = odo.isNotBlank() && metres == null
     val typeName = typeNames[VehicleType.of(type)]?.let { stringResource(it) }.orEmpty()
     Page(stringResource(if (old == null) R.string.add_vehicle else R.string.edit_vehicle), vm::back, bottom = {
         MainButton(stringResource(R.string.save), enabled = type.isNotEmpty() && !yearBad && !odoBad) {
@@ -232,7 +238,7 @@ fun DriverScreen(vm: AppViewModel, id: String?) {
         }
         val fields: @Composable ColumnScope.() -> Unit = {
             Field(name, { name = it.take(60) }, stringResource(R.string.driver_name)); Field(notes, { notes = it }, stringResource(R.string.notes_optional), lines = 2)
-            CountryPick(vm, code, null, say) { a, _ -> code = a }
+            CountryPick(vm, code, null, say, false) { a, _ -> code = a }
             if (old != null) DeleteButton(stringResource(R.string.delete_driver).trimEnd('?', '؟')) { remove = true }
         }
         if (old == null) fields() else MoreDetails(false, fields)

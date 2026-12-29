@@ -131,7 +131,7 @@ fun HomeScreen(vm: AppViewModel) {
                     MainButton(stringResource(R.string.restore), Modifier.padding(top = 12.dp)) { vm.restore = RestoreState.Idle; vm.open(Go.RESTORE) }
                     WordButton(stringResource(R.string.start_again), colour = Ink.text) { vm.settings { it.copy(dataDamaged = false) } }
                 }
-                warnings.take(2).forEach { it() }
+                warnings.take(3).forEach { it() }
             }
             if (vehicle == null) Box(side) { EmptyState(R.drawable.ic_car, stringResource(R.string.add_vehicle), stringResource(R.string.need_vehicle)) { MainButton(stringResource(R.string.add_vehicle), icon = R.drawable.ic_plus) { vm.open(Go.vehicle(null)) } } }
             else {

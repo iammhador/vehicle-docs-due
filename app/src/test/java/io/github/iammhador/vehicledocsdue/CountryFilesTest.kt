@@ -74,4 +74,11 @@ class CountryFilesTest {
         assertEquals(36, CountryRules.ruleFor(gb, "mot", v("car", region = "GB"))!!.firstMonths)
         assertEquals(48, CountryRules.ruleFor(gb, "mot", v("car", region = "NI"))!!.firstMonths)
     }
+
+    @org.junit.Test fun theSimDecidesTheCountry() {
+        val known = setOf("BD", "US")
+        org.junit.Assert.assertEquals("BD", io.github.iammhador.vehicledocsdue.ui.pickCountry(listOf("BD", "US"), known))
+        org.junit.Assert.assertEquals("a Finnish SIM in a phone set to American English", "XX", io.github.iammhador.vehicledocsdue.ui.pickCountry(listOf("FI", "US"), known))
+        org.junit.Assert.assertEquals("XX", io.github.iammhador.vehicledocsdue.ui.pickCountry(emptyList(), known))
+    }
 }

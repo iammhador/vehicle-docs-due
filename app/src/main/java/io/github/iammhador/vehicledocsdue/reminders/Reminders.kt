@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -31,6 +32,9 @@ data class ReminderLine(val text: String, val due: LocalDate)
 /** One alarm for the next reminder, a daily safety check, and a check each time the app opens. */
 class Reminders(private val app: App) {
     private val lock = Mutex()
+    @Volatile private var tappedAt = -60_000L
+    /** Android takes a tapped notification away a moment later. Until then the check must not put it back. */
+    fun tapped() { tappedAt = SystemClock.elapsedRealtime() }
 
     private class Entry(val item: Remindable, val name: String, val owner: String, val place: String, val late: Boolean = false)
 
@@ -96,7 +100,7 @@ class Reminders(private val app: App) {
         val today = now.toLocalDate()
         fun tell(list: List<Entry>, quiet: Boolean) = show(context, list.sortedBy { it.item.due }.map { ReminderLine(line(context, it, today), it.item.due) }, list.singleOrNull()?.place ?: "wallet", list.map { it.item.key }, quiet)
         // What a notification still in the list is about. A renewed paper has a new key, so it drops out.
-        val listed = app.getSystemService(NotificationManager::class.java).activeNotifications.firstOrNull { it.id == ID_DUE }?.notification?.extras?.getStringArray(KEYS)?.toSet()
+        val listed = if (SystemClock.elapsedRealtime() - tappedAt < 5_000) null else app.getSystemService(NotificationManager::class.java).activeNotifications.firstOrNull { it.id == ID_DUE }?.notification?.extras?.getStringArray(KEYS)?.toSet()
         if (due.isNotEmpty() && canNotify(app)) {
             val keys = due.map { it.item.key }.toSet() + listed.orEmpty()
             // One notification replaces the last one, so it always lists everything that needs attention.
@@ -139,7 +143,7 @@ class Reminders(private val app: App) {
     private fun post(c: Context, id: Int, title: String, text: String, style: NotificationCompat.Style?, place: String? = null, keys: List<String> = emptyList(), quiet: Boolean = false) {
         if (!canNotify(app)) return
         channel(c)
-        val open = PendingIntent.getActivity(app, id, Intent(app, MainActivity::class.java).putExtra(PLACE, place).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        val open = PendingIntent.getActivity(app, id, Intent(app, MainActivity::class.java).putExtra(PLACE, place).apply { if (id == ID_DUE) putExtra(TAPPED, true) }.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val hidden = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(c.getString(R.string.app_name)).setContentText(c.getString(R.string.notify_private)).build()
@@ -157,6 +161,7 @@ class Reminders(private val app: App) {
         const val TEST = "io.github.iammhador.vehicledocsdue.TEST"
         private const val WIDGET = "io.github.iammhador.vehicledocsdue.WIDGET"
         const val PLACE = "place"
+        const val TAPPED = "tapped"
         private const val KEYS = "keys"
         private const val ID_DUE = 1
         private const val ID_TEST = 2

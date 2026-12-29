@@ -70,16 +70,17 @@ class Backups(private val app: App) {
                 if (papers != expected || photos != written) throw IOException("backup check failed")
             }
             return MadeBackup(out, missing)
-        } catch (e: Exception) { out.delete(); throw e }
+        } catch (e: Throwable) { out.delete(); throw e }
     }
 
     /** Returns how many photos could not be read. */
     fun saveTo(uri: Uri, password: CharArray): Int {
-        val made = make(password); val f = made.file; var opened = false
+        val made = try { make(password) } catch (e: Throwable) { removeEmpty(uri); throw e }
+        val f = made.file; var opened = false
         try {
             try {
                 app.contentResolver.openOutputStream(uri, "wt")!!.also { opened = true }.use { o -> f.inputStream().use { if (it.copyTo(o) != f.length()) throw IOException("short copy") } }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 // Do not leave a half-written file that looks like a good backup.
                 // If it was never opened, it may be an older, good backup: leave it.
                 if (opened) remove(uri) else removeEmpty(uri)
@@ -99,7 +100,8 @@ class Backups(private val app: App) {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = android.content.ClipData.newRawUri(null, uri) } to made.missing
     }
 
-    private fun saved(missing: Int) = app.settings.update { it.copy(photosMissing = missing > 0, lastBackup = System.currentTimeMillis(), changedSinceBackup = false, autoError = false) }
+    /** A copy saved by hand does not repair the automatic one, so its warning stays. */
+    private fun saved(missing: Int, auto: Boolean = false) = app.settings.update { it.copy(photosMissing = missing > 0, lastBackup = System.currentTimeMillis(), changedSinceBackup = false, autoError = it.autoError && !auto) }
 
     /** Reads and checks the whole file. Nothing on the phone changes yet. */
     @Synchronized fun open(uri: Uri, password: CharArray): BackupPreview {
@@ -202,7 +204,7 @@ class Backups(private val app: App) {
     fun exportPlain(uri: Uri): Int {
         var opened = false
         // Half an export looks like a whole one, and it is not encrypted.
-        return try { writePlain(uri) { opened = true } } catch (e: Exception) { if (opened) remove(uri) else removeEmpty(uri); throw e }
+        return try { writePlain(uri) { opened = true } } catch (e: Throwable) { if (opened) remove(uri) else removeEmpty(uri); throw e }
     }
 
     private fun remove(uri: Uri) { try { DocumentsContract.deleteDocument(app.contentResolver, uri) } catch (e: Exception) { } }
@@ -276,7 +278,7 @@ class Backups(private val app: App) {
                 r.openOutputStream(doc, "w")!!.use { o -> f.inputStream().use { it.copyTo(o) } }
                 val back = r.openInputStream(doc)!!.use { i -> i.copyTo(Sink) }
                 if (back != f.length()) throw IOException("short copy")
-            } catch (e: Exception) { try { DocumentsContract.deleteDocument(r, doc) } catch (x: Exception) { }; throw e }
+            } catch (e: Throwable) { try { DocumentsContract.deleteDocument(r, doc) } catch (x: Exception) { }; throw e }
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
             val mine = mutableListOf<Pair<String, String>>()
             r.query(children, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { c ->
@@ -287,7 +289,7 @@ class Backups(private val app: App) {
             val fresh = DocumentsContract.getDocumentId(doc) // never remove the one just made, also after a wrong clock
             // A folder that refuses a delete does not make the new backup a bad one.
             mine.filter { it.first in old && it.second != fresh }.forEach { try { DocumentsContract.deleteDocument(r, DocumentsContract.buildDocumentUriUsingTree(tree, it.second)) } catch (e: Exception) { } }
-            saved(made.missing); return made.missing
+            saved(made.missing, true); return made.missing
         } finally { f.delete() }
     }
 

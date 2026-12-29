@@ -6,13 +6,18 @@ Test version 0.1.0. The source code is public. There is no release.
 On virtual phones only. No real phone yet.
 
 - Logic tests on the computer: dates, reminders, country rules, fuel maths and backup encryption.
-- 19 tests on Android 7 and Android 16: backup and restore (replace, merge, wrong password, cut file, partial backup, lost files), photo encryption, a lost key, a damaged database, reminders, deleting and plain export.
+- 20 tests on Android 7 and Android 16: backup and restore (replace, merge, wrong password, cut file, partial backup, lost files), photo encryption, a lost key, a damaged database, reminders, deleting and plain export.
 - By hand on Android 16: a reminder arrives by itself and comes back after a restart, notifications refused and allowed again, camera, app lock. After the new design, the main screens were looked at again in light and dark, in four languages, at 200% text, on a small phone, at tablet size and sideways. The main screens were also looked at on Android 7.
 - The home screen widget: it shows the most urgent paper, and a tap opens it.
 - An automatic backup whose folder was deleted: after four tries, about 11 minutes, the app shows a warning.
 - The app left open over midnight: the days change by themselves.
 - A long list (19 vehicles or more, 110 papers): the Papers page opens and scrolls smoothly.
 - A notification left in the list: its words are updated without a sound, and it goes away once the paper is renewed.
+- A reminder tapped while a form is half filled in: the reminder opens, and Back returns to the form.
+- The phone turned while the password is typed, or while the file picker is open: the backup is still saved.
+- A reminder after a restart, without opening the app.
+- A country that is not in the list: "Another country", with the currency of the SIM's country.
+- 300 fuel entries: the Fuel page opens and scrolls smoothly.
 - A phone with no free space: a photo is refused with a clear message, and the app goes on working.
 - A backup saved with the file picker and restored after the app was wiped, also with a wrong password first.
 - Automatic backup into a folder on the phone: the first copy, and a second one by itself some minutes after a change.

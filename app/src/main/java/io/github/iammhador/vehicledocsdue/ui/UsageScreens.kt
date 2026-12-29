@@ -143,6 +143,8 @@ fun ServiceScreen(vm: AppViewModel, vehicleId: String, id: String?) {
     val old = data.services.firstOrNull { it.id == id }
     if (id != null && old == null) return Gone(vm)
     fun dist(m: Long?) = m?.let { say.plain(Units.fromMetres(it, prefs.distance), 0) }.orEmpty()
+    // The fields show whole numbers. A field nobody touched keeps the exact distance.
+    fun metres(text: String, was: Long?) = if (was != null && text == dist(was)) was else Units.parseDistance(text)?.let { Units.toMetres(it, prefs.distance) }
     var name by rememberSaveable { mutableStateOf(old?.name.orEmpty()) }; var months by rememberSaveable { mutableStateOf(old?.everyMonths?.let { say.plain(it.toDouble(), 0) }.orEmpty()) }
     var far by rememberSaveable { mutableStateOf(dist(old?.everyMetres)) }; var date by rememberSaveable { mutableStateOf((old?.lastDate ?: vm.today).toEpochDay()) }
     var odo by rememberSaveable { mutableStateOf(dist(old?.lastOdometer ?: v.odometer)) }
@@ -150,7 +152,7 @@ fun ServiceScreen(vm: AppViewModel, vehicleId: String, id: String?) {
     var remove by remember { mutableStateOf(false) }; var doing by rememberSaveable { mutableStateOf(false) }
     if (remove) Confirm(stringResource(R.string.delete_service), stringResource(R.string.cannot_undo), stringResource(R.string.delete), { remove = false }) { vm.deleteService(id!!) {} }
     if (doing && old != null) DoneDialog(vm, old, v, prefs, say) { doing = false }
-    val m = Units.parse(months)?.toInt()?.takeIf { it in 1..240 }; val f = Units.parseDistance(far)?.takeIf { it > 0 }?.let { Units.toMetres(it, prefs.distance) }; val o = Units.parseDistance(odo)?.let { Units.toMetres(it, prefs.distance) }
+    val m = Units.parse(months)?.toInt()?.takeIf { it in 1..240 }; val f = metres(far, old?.everyMetres)?.takeIf { it > 0 }; val o = metres(odo, old?.lastOdometer ?: v.odometer)
     val bad = (months.isNotBlank() && m == null) || (far.isNotBlank() && f == null) || (odo.isNotBlank() && o == null) ||
         (f != null && o == null) // a distance can only be counted from a known odometer
     Page(old?.name ?: stringResource(R.string.add_service), vm::back, form = listOf(name, months, far, date, odo), bottom = {
@@ -177,9 +179,9 @@ fun ServiceScreen(vm: AppViewModel, vehicleId: String, id: String?) {
 
 @Composable
 private fun DoneDialog(vm: AppViewModel, s: ServiceJob, v: Vehicle, prefs: Prefs, say: Say, onClose: () -> Unit) {
-    var date by rememberSaveable { mutableStateOf(vm.today.toEpochDay()) }; var odo by rememberSaveable { mutableStateOf(v.odometer?.let { say.plain(Units.fromMetres(it, prefs.distance), 0) }.orEmpty()) }; var cost by rememberSaveable { mutableStateOf("") }
+    var date by rememberSaveable { mutableStateOf(vm.today.toEpochDay()) }; val shownOdo = v.odometer?.let { say.plain(Units.fromMetres(it, prefs.distance), 0) }.orEmpty(); var odo by rememberSaveable { mutableStateOf(shownOdo) }; var cost by rememberSaveable { mutableStateOf("") }
     val o = Units.parseDistance(odo); val c = Units.parse(cost)
-    AlertDialog(onClose, confirmButton = { TextButton({ onClose(); vm.serviceDone(s, LocalDate.ofEpochDay(date), o?.let { Units.toMetres(it, prefs.distance) }, c?.let { Math.round(it * 100) }) { vm.back() } }, enabled = (odo.isBlank() || o != null) && (cost.isBlank() || c != null)) { Text(stringResource(R.string.save)) } },
+    AlertDialog(onClose, confirmButton = { TextButton({ onClose(); vm.serviceDone(s, LocalDate.ofEpochDay(date), if (odo == shownOdo) v.odometer else o?.let { Units.toMetres(it, prefs.distance) }, c?.let { Math.round(it * 100) }) { vm.back() } }, enabled = (odo.isBlank() || o != null) && (cost.isBlank() || c != null)) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } }, title = { Text(stringResource(R.string.service_done), style = MaterialTheme.typography.headlineSmall) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
                 DateRow(stringResource(R.string.date), LocalDate.ofEpochDay(date), say) { date = it.toEpochDay() }

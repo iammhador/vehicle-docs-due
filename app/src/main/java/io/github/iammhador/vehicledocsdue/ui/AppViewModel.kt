@@ -52,6 +52,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     var today by mutableStateOf(LocalDate.now()); private set
     var locked by mutableStateOf(prefs.value.appLock)
+    /** The phone's own PIN screen is open. Kept here, so turning the phone does not open a second one. */
+    var asking = false
     private var leftAt = 0L
     var message by mutableStateOf<Int?>(null)
     var busy by mutableStateOf(false); private set
@@ -65,12 +67,14 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun back() {
         if (stack.last() == Go.RESTORE) {
             if (restore is RestoreState.Working) return // leaving now would remove files that are still being used
-            restore = RestoreState.Idle; viewModelScope.launch(Dispatchers.IO) { app.backups.discard() }
+            restore = RestoreState.Idle; secrets.clear(); viewModelScope.launch(Dispatchers.IO) { app.backups.discard() }
         }
         if (stack.size > 1) { stack.removeAt(stack.lastIndex); keep() }
     }
     /** From a notification or the widget. */
-    fun openFrom(place: String?) { if (place != null && FROM.matches(place)) { tab(Go.HOME); if (place in Go.TABS) tab(place) else open(place)
+    fun openFrom(place: String?) { if (place != null && prefs.value.onboarded && FROM.matches(place)) {
+        // A form may be half filled in: put the new page on top, so that going back returns to the form.
+        if (stack.any { it.substringBefore('/') in FORMS }) open(place) else { tab(Go.HOME); if (place in Go.TABS) tab(place) else open(place) }
         // So that going back shows the vehicle this is about.
         val (kind, id) = place.split("/") + ""
         viewModelScope.launch {
@@ -117,7 +121,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         withContext(Dispatchers.Main) { selectVehicle(v.id) }
     }
     fun deleteVehicle(id: String, then: () -> Unit) = always(then) { val f = filesOf(id); dao.deleteVehicle(id); f.forEach(app.vault::delete) }
-    fun saveDriver(d: Driver, then: () -> Unit) = change(then) { dao.save(d.copy(updatedAt = System.currentTimeMillis())) }
+    fun saveDriver(d: Driver, then: () -> Unit) = change(then) {
+        dao.save(d.copy(updatedAt = System.currentTimeMillis()))
+        withTimeoutOrNull(3_000) { data.first { s -> s.drivers.any { it.id == d.id } } } // the driver's page opens next and needs it
+    }
     fun deleteDriver(id: String, then: () -> Unit) = always(then) { val f = filesOf(id); dao.deleteDriver(id); f.forEach(app.vault::delete) }
     private suspend fun filesOf(owner: String): List<String> { val p = dao.paperIdsOf(owner).toSet(); return dao.attachmentsNow().filter { it.paperId in p }.map { it.id } }
 
@@ -202,6 +209,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
     fun setAuto(folder: Uri?, pw: String?) = backupWork { app.backups.setAuto(folder, pw?.toCharArray())?.let(::result) ?: if (folder != null && prefs.value.dataDamaged) R.string.data_damaged else null }
     fun export(uri: Uri) = backupWork { if (app.backups.exportPlain(uri) > 0) R.string.export_missing else R.string.export_done }
+    /** Passwords being typed, or waiting for the file picker. In memory only: they outlive turning the phone, and are never written down. */
+    val secrets = mutableStateMapOf<String, String>()
     fun openBackup(uri: Uri, pw: String) = viewModelScope.launch {
         restore = RestoreState.Working
         restore = try { RestoreState.Ready(withContext(Dispatchers.IO) { app.backups.open(uri, pw.toCharArray()) }) }
@@ -215,9 +224,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         restore = RestoreState.Working
         restore = try {
             withContext(Dispatchers.IO + NonCancellable) { app.backups.apply(replace); app.reminders.check() }
-            selectVehicle(null); RestoreState.Done
+            selectVehicle(null); secrets.clear(); RestoreState.Done
         } catch (e: Exception) { if (e is CancellationException) throw e; RestoreState.Failed(if (full(e)) R.string.error_storage else R.string.error_open) }
     }
 
-    private companion object { val FROM = "[0-9a-fA-F-]{36}".let { Regex("home|wallet|paper/$it|service/$it/$it") } }
+    private companion object { val FORMS = setOf("edit", "new", "renew", "vehicle", "driver", "fill", "service", Go.BACKUP, Go.RESTORE)
+        val FROM = "[0-9a-fA-F-]{36}".let { Regex("home|wallet|paper/$it|service/$it/$it") } }
 }

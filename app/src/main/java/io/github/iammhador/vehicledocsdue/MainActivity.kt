@@ -18,9 +18,8 @@ import io.github.iammhador.vehicledocsdue.ui.*
 
 class MainActivity : AppCompatActivity() {
     private val vm: AppViewModel by viewModels()
-    private var asking = false
     private val unlock = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        asking = false
+        vm.asking = false
         if (it.resultCode == RESULT_OK) vm.locked = false
     }
 
@@ -37,7 +36,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); follow(intent) }
-    private fun follow(i: Intent) { if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) vm.openFrom(i.getStringExtra(Reminders.PLACE)) }
+    private fun follow(i: Intent) { if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) { if (i.hasExtra(Reminders.TAPPED)) vm.app.reminders.tapped(); vm.openFrom(i.getStringExtra(Reminders.PLACE)) } }
 
     private fun hideFromRecents(on: Boolean) = if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
 
@@ -55,18 +54,18 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         unregisterReceiver(clock)
-        if (!isChangingConfigurations && !asking) vm.wentAway()
+        if (!isChangingConfigurations && !vm.asking) vm.wentAway()
     }
 
     /** Uses the phone's own PIN, pattern or fingerprint. */
     @Suppress("DEPRECATION")
     private fun askUnlock() {
-        if (asking) return
+        if (vm.asking) return
         val i = getSystemService(KeyguardManager::class.java)
             .createConfirmDeviceCredentialIntent(getString(R.string.app_name), getString(R.string.lock_reason))
         // The phone's screen lock was removed: there is nothing left to ask for.
         if (i == null) { vm.locked = false; return }
-        asking = true
+        vm.asking = true
         unlock.launch(i)
     }
 }

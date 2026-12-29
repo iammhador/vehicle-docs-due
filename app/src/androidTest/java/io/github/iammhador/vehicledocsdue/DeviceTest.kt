@@ -120,6 +120,12 @@ class DeviceTest {
         files.forEach { (id, b) -> assertArrayEquals(b, app.vault.get(id)) }
     }
 
+    @Test fun aCopyByHandKeepsTheAutomaticWarning() {
+        fill(0); app.settings.update { it.copy(autoError = true) }
+        try { app.backups.saveTo(Uri.fromFile(out), pw.toCharArray()); assertTrue(app.settings.now.autoError); assertFalse(app.settings.now.changedSinceBackup) }
+        finally { app.settings.update { it.copy(autoError = false) } }
+    }
+
     @Test fun twoBackupsAtOnceDoNotShareAFile() {
         fill(3); val made = java.util.Collections.synchronizedList(mutableListOf<File>())
         List(2) { Thread { made += app.backups.make(pw.toCharArray()).file }.apply { start() } }.forEach { it.join() }

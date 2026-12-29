@@ -128,11 +128,12 @@ fun CheckScreen(vm: AppViewModel) {
 }
 
 @Composable
-private fun PasswordDialog(onClose: () -> Unit, onOk: (String) -> Unit) {
-    var a by remember { mutableStateOf("") }; var b by remember { mutableStateOf("") }; var show by remember { mutableStateOf(false) }
+private fun PasswordDialog(vm: AppViewModel, close: () -> Unit, onOk: (String) -> Unit) {
+    val a = vm.secrets["new"].orEmpty(); val b = vm.secrets["again"].orEmpty(); val onClose = { vm.secrets.remove("new"); vm.secrets.remove("again"); close() }
+    var show by remember { mutableStateOf(false) }
     AlertDialog(onClose, confirmButton = { TextButton({ onClose(); onOk(a) }, enabled = a.length >= 8 && a == b) { Text(stringResource(R.string.next)) } }, dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
         title = { Text(stringResource(R.string.choose_password), style = MaterialTheme.typography.headlineSmall) }, text = { Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.password_warning)); Field(a, { a = it }, stringResource(R.string.password_new), password = !show, errorText = if (a.isNotEmpty() && a.length < 8) stringResource(R.string.err_password_short) else null); Field(b, { b = it }, stringResource(R.string.password_again), password = !show, errorText = if (b.isNotEmpty() && a != b) stringResource(R.string.err_password_differ) else null); Toggle(stringResource(R.string.show_password), show) { show = it }
+            Text(stringResource(R.string.password_warning)); Field(a, { vm.secrets["new"] = it }, stringResource(R.string.password_new), password = !show, errorText = if (a.isNotEmpty() && a.length < 8) stringResource(R.string.err_password_short) else null); Field(b, { vm.secrets["again"] = it }, stringResource(R.string.password_again), password = !show, errorText = if (b.isNotEmpty() && a != b) stringResource(R.string.err_password_differ) else null); Toggle(stringResource(R.string.show_password), show) { show = it }
         } })
 }
 
@@ -141,13 +142,13 @@ fun BackupScreen(vm: AppViewModel) {
     val p by vm.prefs.collectAsStateWithLifecycle(); val c = LocalContext.current; val say = rememberSay()
     var ask by rememberSaveable { mutableStateOf("") }
     // Kept in memory only. If Android closes the app meanwhile, the person is asked again.
-    var pw by remember { mutableStateOf<String?>(null) }
+    fun taken() = vm.secrets.remove("waiting")
     var plain by remember { mutableStateOf(false) }; var auto by rememberSaveable { mutableStateOf(false) }
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { u -> val x = pw; pw = null; if (u != null) { if (x != null) vm.saveBackup(u, x) else vm.backupLost(u) } }
-    val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { u -> val x = pw; pw = null; if (u != null) { if (x != null) vm.setAuto(u, x) else vm.message = R.string.error_backup } }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { u -> val x = taken(); if (u != null) { if (x != null) vm.saveBackup(u, x) else vm.backupLost(u) } }
+    val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { u -> val x = taken(); if (u != null) { if (x != null) vm.setAuto(u, x) else vm.message = R.string.error_backup } }
     val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { it?.let(vm::export) }
     fun <T> androidx.activity.result.ActivityResultLauncher<T>.go(x: T) = try { launch(x) } catch (e: ActivityNotFoundException) { vm.message = R.string.error_no_app }
-    if (ask.isNotEmpty()) { val what = ask; PasswordDialog({ ask = "" }) { x -> when (what) { "save" -> { pw = x; save.go(vm.app.backups.fileName()) }; "auto" -> { pw = x; folder.go(null) }; else -> vm.shareBackup(x) { i -> c.tryStart(Intent.createChooser(i, null)) } } } }
+    if (ask.isNotEmpty()) { val what = ask; PasswordDialog(vm, { ask = "" }) { x -> when (what) { "save" -> { vm.secrets["waiting"] = x; save.go(vm.app.backups.fileName()) }; "auto" -> { vm.secrets["waiting"] = x; folder.go(null) }; else -> vm.shareBackup(x) { i -> c.tryStart(Intent.createChooser(i, null)) } } } }
     if (auto) Confirm(stringResource(R.string.auto_backup), stringResource(R.string.auto_detail), stringResource(if (p.autoFolder == null) R.string.choose_folder else R.string.turn_off), { auto = false }, danger = p.autoFolder != null) { if (p.autoFolder == null) ask = "auto" else vm.setAuto(null, null) }
     if (plain) Confirm(stringResource(R.string.export), stringResource(R.string.export_detail) + "\n\n" + stringResource(R.string.export_warning), stringResource(R.string.next), { plain = false }, danger = false) { csv.go("vehicle-docs-export.zip") }
     Page(stringResource(R.string.backup), vm::back) {
@@ -164,7 +165,7 @@ fun BackupScreen(vm: AppViewModel) {
 @Composable
 fun RestoreScreen(vm: AppViewModel) {
     val say = rememberSay(); val data by vm.data.collectAsStateWithLifecycle(); val ask = rememberNotifyAsk()
-    var uri by rememberSaveable { mutableStateOf<String?>(null) }; var pw by remember { mutableStateOf("") }; var sure by remember { mutableStateOf(false) }; var show by remember { mutableStateOf(false) }
+    var uri by rememberSaveable { mutableStateOf<String?>(null) }; val pw = vm.secrets["open"].orEmpty(); var sure by remember { mutableStateOf(false) }; var show by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) { uri = it.toString(); vm.restore = RestoreState.Idle } }
     if (sure) Confirm(stringResource(R.string.replace_title), stringResource(R.string.replace_detail), stringResource(R.string.replace), { sure = false }) { vm.applyBackup(true) }
     val s = vm.restore
@@ -184,7 +185,7 @@ fun RestoreScreen(vm: AppViewModel) {
             else -> {
                 Text(stringResource(R.string.restore_detail), style = MaterialTheme.typography.bodyLarge)
                 SoftButton(stringResource(if (uri == null) R.string.choose_backup else R.string.choose_other), Modifier.fillMaxWidth(), R.drawable.ic_cloud) { try { pick.launch(arrayOf("*/*")) } catch (e: ActivityNotFoundException) { vm.message = R.string.error_no_app } }
-                if (uri != null) { Text(stringResource(R.string.file_chosen)); Field(pw, { pw = it }, stringResource(R.string.password), password = !show); Toggle(stringResource(R.string.show_password), show) { show = it }; MainButton(stringResource(R.string.open_backup), enabled = pw.isNotEmpty()) { vm.openBackup(Uri.parse(uri), pw) } }
+                if (uri != null) { Text(stringResource(R.string.file_chosen)); Field(pw, { vm.secrets["open"] = it }, stringResource(R.string.password), password = !show); Toggle(stringResource(R.string.show_password), show) { show = it }; MainButton(stringResource(R.string.open_backup), enabled = pw.isNotEmpty()) { vm.openBackup(Uri.parse(uri), pw) } }
                 if (s is RestoreState.Failed) Panel(colour = Ink.redSoft) { Text(stringResource(s.message), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.nothing_changed)) }
             }
         }
@@ -195,7 +196,7 @@ fun RestoreScreen(vm: AppViewModel) {
 fun RulesScreen(vm: AppViewModel) {
     val p by vm.prefs.collectAsStateWithLifecycle(); val say = rememberSay(); var code by rememberSaveable { mutableStateOf(p.country) }
     Page(stringResource(R.string.country_rules), vm::back) {
-        Text(stringResource(R.string.rules_intro), style = MaterialTheme.typography.bodyLarge); CountryPick(vm, code, null, say) { a, _ -> code = a }
+        Text(stringResource(R.string.rules_intro), style = MaterialTheme.typography.bodyLarge); CountryPick(vm, code, null, say, false) { a, _ -> code = a }
         val k = vm.app.countries[code]
         k?.papers?.forEach { t ->
             Head(t.names.inLanguage(say.lang))
