@@ -9,10 +9,11 @@ A free, open-source Android app that reminds you before your vehicle papers expi
 ![Android 7 and newer](https://img.shields.io/badge/Android-7%20and%20newer-3DDC84)
 
 <p>
-  <img src="docs/screenshots/01-home-valid.png" width="24%" alt="Home, all papers valid">
-  <img src="docs/screenshots/03-home-expired.png" width="24%" alt="Home, one paper expired">
-  <img src="docs/screenshots/04-papers.png" width="24%" alt="All papers in one list">
-  <img src="docs/screenshots/11-dark.png" width="24%" alt="Home in the dark theme">
+  <img src="docs/screenshots/01-home-valid.png" width="19%" alt="Home, all papers valid">
+  <img src="docs/screenshots/03-home-expired.png" width="19%" alt="Home, one paper expired">
+  <img src="docs/screenshots/04-papers.png" width="19%" alt="All papers in one list">
+  <img src="docs/screenshots/07-fuel.png" width="19%" alt="Fuel, with the distance and mileage of each fill-up">
+  <img src="docs/screenshots/11-dark.png" width="19%" alt="Home in the dark theme">
 </p>
 
 > **Test version 0.1.0.** [Download the APK](https://github.com/iammhador/vehicle-docs-due/releases). It has been tested on virtual phones only, so do not make it your only reminder. See [what is tested and what is not](docs/STATUS.md).
