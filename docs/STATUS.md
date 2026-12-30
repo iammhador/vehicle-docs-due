@@ -1,6 +1,6 @@
 # Status, 30 December 2026
 
-Test version 0.1.0. The source code is public. There is no release.
+Test version 0.1.0. The source code is public, and the APK is on [the releases page](https://github.com/iammhador/vehicle-docs-due/releases) as a test version. It is in no store.
 
 ## Tested
 On virtual phones only. No real phone yet.
@@ -48,9 +48,10 @@ On virtual phones only. No real phone yet.
 - An entry in the phone's calendar does not change when the paper is renewed.
 - Old photos stay with a renewed paper. Each photo shows the day it was added.
 
-## Needs a person before a release
+## Needs a person before a store
 - Native speakers to check the Bangla, Hindi and Arabic texts.
 - Tests on real phones.
 - A search for the name in the official trademark registers.
-- A last look at the app ID `io.github.iammhador.vehicledocsdue`, which can never change after the first release.
-- A signing key, kept outside this repository. Test persons need it too: a build with another key cannot be updated, and removing the app deletes their papers. See also [the page for test persons](TESTERS.md).
+- A safe second copy of the signing key, which is kept outside this repository. Without it no update is possible.
+
+See also [the page for test persons](TESTERS.md).

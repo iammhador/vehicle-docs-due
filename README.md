@@ -15,7 +15,7 @@ A free, open-source Android app that reminds you before your vehicle papers expi
   <img src="docs/screenshots/11-dark.png" width="24%" alt="Home in the dark theme">
 </p>
 
-> **Test version 0.1.0.** There is no release yet. It has been tested on virtual phones only, so do not make it your only reminder. See [what is tested and what is not](docs/STATUS.md).
+> **Test version 0.1.0.** [Download the APK](https://github.com/iammhador/vehicle-docs-due/releases). It has been tested on virtual phones only, so do not make it your only reminder. See [what is tested and what is not](docs/STATUS.md).
 
 ## What it does
 
