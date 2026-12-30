@@ -24,7 +24,7 @@ On virtual phones only. No real phone yet.
 - Rule notes in Hindi (India) and Arabic (Egypt, Kuwait, Qatar, Saudi Arabia, United Arab Emirates). A test checks that a translation keeps the same numbers. A native speaker has not checked the words yet.
 - Battery use set to "Restricted": Home and the check page say that reminders may not arrive.
 - A reminder tapped while the file picker is open: the same app comes to the front, and Back returns to the page before.
-- The small release build (2.9 MB, signed with a test key only): first setup, backup, wipe and restore.
+- The small release build (2.9 MB, signed with a test key only): first setup, backup, wipe and restore. A newer build installed over an older one keeps the data.
 - Very long names on Home, Papers, Servicing and the page of a paper.
 - The 129 libraries of the release build against the public OSV list of security problems: none known (30 December 2026).
 - Damaged data: a new backup is refused, the older file stays, and a restore brings everything back. A form that was open before the restore is closed.
