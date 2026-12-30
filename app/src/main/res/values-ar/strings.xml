@@ -141,6 +141,7 @@
     <string name="fuel_petrol">بنزين</string>
     <string name="fuel_type">الوقود</string>
     <string name="full_charge">شحن كامل</string>
+    <string name="fuel_unit">وحدة الوقود</string>
     <string name="full_detail">لازم لحساب الاستهلاك</string>
     <string name="full_tank">تعبئة كاملة</string>
     <string name="have_backup">لدي نسخة احتياطية</string>
@@ -499,4 +500,9 @@
     <string name="photo_added">أُضيفت %1$s</string>
     <string name="add">إضافة</string>
     <string name="add_photo">إضافة صورة</string>
+    <string name="since_last">%1$s منذ القراءة السابقة</string>
+    <string name="last_reading">آخر قراءة: %1$s</string>
+    <string name="fuel_cng_long">غاز طبيعي (CNG)</string>
+    <string name="fuel_lpg_long">غاز مسال (LPG)</string>
+    <string name="amount_jump">هذه كمية كبيرة لتعبئة واحدة. يرجى التحقق منها.</string>
 </resources>

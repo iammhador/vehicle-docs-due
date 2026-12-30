@@ -27,7 +27,7 @@ object Go {
     fun photo(id: String) = "photo/$id"
     fun vehicle(id: String?) = "vehicle/${id ?: ""}"
     fun driver(id: String?) = "driver/${id ?: ""}"
-    fun fill(vehicle: String) = "fill/$vehicle"
+    fun fill(vehicle: String, id: String? = null) = "fill/$vehicle/${id ?: ""}"
     fun service(vehicle: String, id: String?) = "service/$vehicle/${id ?: ""}"
 }
 
@@ -153,7 +153,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         dao.save((if (typed) v.copy(typedOdometer = v.odometer, typedDate = v.odometerDate) else v).copy(updatedAt = System.currentTimeMillis())); dao.savePapers(papers); app.reminders.markSeen(papers)
         withContext(Dispatchers.Main) { selectVehicle(v.id) }
     }
-    fun deleteVehicle(id: String, then: () -> Unit) { val gone = mutableListOf(id); always({ forget(gone); then() }) { gone += dao.paperIdsOf(id); val f = filesOf(id); dao.deleteVehicle(id); f.forEach(app.vault::delete) } }
+    fun deleteVehicle(id: String, then: () -> Unit) { val gone = mutableListOf(id); always({ forget(gone); then() }) { gone += dao.paperIdsOf(id); val f = filesOf(id); dao.deleteVehicle(id); f.forEach(app.vault::delete)
+        withContext(Dispatchers.Main) { if (vehicleId == id) selectVehicle(null) } } }
     fun saveDriver(d: Driver, then: () -> Unit) = change(then) {
         dao.save(d.copy(updatedAt = System.currentTimeMillis()))
         withTimeoutOrNull(3_000) { data.first { s -> s.drivers.any { it.id == d.id } } } // the driver's page opens next and needs it
@@ -166,6 +167,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         val old = dao.papersNow().firstOrNull { it.id == p.id }
         dao.save(p.copy(updatedAt = System.currentTimeMillis()))
         if (old?.expiry != p.expiry) app.reminders.markSeen(listOf(p))
+        withTimeoutOrNull(3_000) { data.first { s -> s.papers.any { it.id == p.id } } } // its page opens next and needs it
     }
     fun deletePaper(id: String, then: () -> Unit) = always({ forget(listOf(id)); then() }) {
         val f = dao.attachmentsNow().filter { it.paperId == id }.map { it.id }; dao.deletePaper(id); f.forEach(app.vault::delete)
@@ -207,7 +209,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         // A date in the future is a mistake, and it would hold back later readings and reminders.
         return if (newer) v.copy(odometer = metres, odometerDate = minOf(date, now), updatedAt = System.currentTimeMillis()) else null
     }
-    fun saveFuel(f: FuelEntry, then: () -> Unit) = change(then) { dao.fill(f, withOdometer(f.vehicleId, f.odometer, f.date)) }
+    fun saveFuel(f: FuelEntry, then: () -> Unit) = change(then) {
+        val was = dao.fuelNow().firstOrNull { it.id == f.id }; val v = dao.vehiclesNow().firstOrNull { it.id == f.vehicleId }
+        // A corrected reading must not stay on the vehicle, just as when its entry is deleted.
+        if (was?.odometer != null && (was.odometer != f.odometer || was.date != f.date) && v?.odometer == was.odometer && (v.odometerDate == null || v.odometerDate <= was.date)) { dao.save(f); readAgain(v) }
+        else dao.fill(f, withOdometer(f.vehicleId, f.odometer, f.date))
+    }
     fun deleteFuel(id: String) = always {
         val f = dao.fuelNow().firstOrNull { it.id == id }; dao.deleteFuel(id)
         // A mistyped reading must not stay on the vehicle after its entry is gone.

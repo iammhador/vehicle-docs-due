@@ -62,7 +62,10 @@ object Units {
 }
 
 /** [at] is when it was typed in. [missed]: a fill-up before this one was never written down. */
-data class Fill(val date: LocalDate, val odometer: Long?, val milli: Long, val cost: Long, val full: Boolean, val unit: String, val at: Long = 0, val missed: Boolean = false)
+data class Fill(val date: LocalDate, val odometer: Long?, val milli: Long, val cost: Long, val full: Boolean, val unit: String, val at: Long = 0, val missed: Boolean = false, val id: String = "")
+
+/** What one fill-up tells: how far since the reading before it, and how far each unit went if both tanks were full. */
+data class Trip(val metres: Long, val metresPerMilli: Double?)
 
 data class FuelSummary(
     val monthCost: Long, val costPerMetre: Double?, val metresPerMilli: Double?, val economyUnit: String?, val mixed: Boolean = false,
@@ -106,9 +109,10 @@ object FuelMath {
      */
     fun summary(fills: List<Fill>, month: YearMonth): FuelSummary {
         val monthCost = fills.filter { YearMonth.from(it.date) == month }.sumOf { it.cost }
-        val kind = fills.groupingBy { it.unit }.eachCount().maxByOrNull { it.value }?.key
         val mixed = fills.map { it.unit }.distinct().size > 1
         val ordered = withoutLeaps(withoutSlips(inOrder(fills)))
+        // The fuel of today: a car changed to gas must not wait for its old petrol entries, and one petrol fill-up must not hide the mileage for good.
+        val kind = ordered.lastOrNull()?.unit
 
         // The money of one fill is for the driving that comes after it.
         var far = 0L; var money = 0L; var from: Long? = null; var since = 0L
@@ -122,15 +126,32 @@ object FuelMath {
         }
 
         var metres = 0L; var milli = 0L; var start: Long? = null; var pending = 0L
+        var pure = false // only stretches driven on one fuel count, from the first full tank to the last
         for (f in ordered) {
             if (f.missed) start = null
-            if (start != null) pending += f.milli
+            if (start != null) { pending += f.milli; if (f.unit != kind) pure = false }
             if (f.full && f.odometer != null && f.odometer != start) {
-                start?.let { if (f.odometer > it) { metres += f.odometer - it; milli += pending } }
-                start = f.odometer; pending = 0
+                start?.let { if (f.odometer > it && pure) { metres += f.odometer - it; milli += pending } }
+                start = f.odometer; pending = 0; pure = f.unit == kind
             }
         }
-        return FuelSummary(monthCost, if (far > 0) money.toDouble() / far else null, if (!mixed && metres > 0 && milli > 0) metres.toDouble() / milli else null, kind, mixed)
+        return FuelSummary(monthCost, if (far > 0) money.toDouble() / far else null, if (metres > 0 && milli > 0) metres.toDouble() / milli else null, kind, mixed)
+    }
+
+    /** By [Fill.id]. The same rules as [summary], so a single line never disagrees with the average. */
+    fun trips(fills: List<Fill>): Map<String, Trip> {
+        val out = mutableMapOf<String, Trip>()
+        var from: Long? = null; var start: Long? = null; var used = 0L; var unit = ""; var pure = true
+        for (f in withoutLeaps(withoutSlips(inOrder(fills)))) {
+            if (f.missed) { from = null; start = null }
+            if (start != null) { used += f.milli; if (f.unit != unit) pure = false }
+            val far = f.odometer ?: continue
+            val whole = start?.takeIf { f.full && pure && used > 0 && far > it }?.let { (far - it).toDouble() / used }
+            from?.let { if (far > it) out[f.id] = Trip(far - it, whole) }
+            from = far
+            if (f.full && far != start) { start = far; used = 0; unit = f.unit; pure = true }
+        }
+        return out
     }
 
     fun monthly(fills: List<Fill>, last: YearMonth, count: Int): List<Pair<YearMonth, Long>> {
@@ -144,6 +165,9 @@ data class ServiceDue(val date: LocalDate?, val metresLeft: Long?, val overdue: 
 
 object ServiceMath {
     private const val SOON_METRES = 500_000L
+    // At most a fifth of the interval, or a monthly service would be "due soon" on the day after it was done.
+    private fun soonMetres(every: Long) = minOf(SOON_METRES, every / 5)
+    private fun soonDays(months: Int) = minOf(SOON_DAYS, months * 6)
 
     /** Due by date or distance, whichever comes first. */
     fun due(lastDate: LocalDate, lastOdometer: Long?, everyMonths: Int?, everyMetres: Long?,
@@ -152,7 +176,7 @@ object ServiceMath {
         val ask = everyMetres != null && lastOdometer != null && odometer != null && odometer < lastOdometer && odometerDate != null && odometerDate > lastDate
         val left = if (!ask && everyMetres != null && lastOdometer != null) lastOdometer + everyMetres - maxOf(odometer ?: 0L, lastOdometer) else null // the service itself is a reading too
         val overdue = (date != null && date < today) || (left != null && left <= 0)
-        val soon = !overdue && ((date != null && daysLeft(date, today) <= SOON_DAYS) || (left != null && left <= SOON_METRES))
+        val soon = !overdue && ((date != null && daysLeft(date, today) <= soonDays(everyMonths)) || (left != null && left <= soonMetres(everyMetres!!)))
         return ServiceDue(date, left, overdue, soon, ask)
     }
 }

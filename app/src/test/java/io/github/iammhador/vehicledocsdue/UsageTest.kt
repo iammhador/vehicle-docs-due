@@ -113,6 +113,36 @@ class UsageTest {
         assertTrue(soon.soon && !soon.overdue)
     }
 
+    /** A chain every 500 km, or a check every month, must not stay "due soon" for ever. */
+    @Test fun aShortServiceIntervalIsNotAlwaysSoon() {
+        val t = d("2026-12-30")
+        fun far(now: Long) = ServiceMath.due(t, 10_000_000, null, 500_000, now, t)
+        assertFalse(far(10_000_000).soon); assertFalse(far(10_300_000).soon); assertTrue(far(10_400_000).soon); assertTrue(far(10_500_000).overdue)
+        fun month(day: String) = ServiceMath.due(d("2026-12-01"), null, 1, null, null, d(day))
+        assertFalse(month("2026-12-01").soon); assertFalse(month("2026-12-25").soon); assertTrue(month("2026-12-26").soon); assertTrue(month("2027-01-02").overdue)
+        assertTrue("half a year: still 30 days", ServiceMath.due(d("2026-07-29"), null, 6, null, null, t).soon)
+    }
+
+    /** 10 litres at 450 km, the next 10 at 900 km: 450 km since last time, 45 km per litre. */
+    @Test fun eachFillUpTellsHowFar() {
+        fun f(id: String, day: Int, km: Int?, litres: Int, unit: String = "l", full: Boolean = true, missed: Boolean = false) = Fill(d("2026-12-01").plusDays(day.toLong()), km?.let { it * 1000L }, litres * 1000L, 100, full, unit, day.toLong(), missed, id)
+        val t = FuelMath.trips(listOf(f("b", 9, 900, 10), f("a", 1, 450, 10)))
+        assertNull("nothing before the first", t["a"]); assertEquals(450_000L, t["b"]!!.metres); assertEquals(45.0, t["b"]!!.metresPerMilli!!, 1e-9)
+        val part = FuelMath.trips(listOf(f("a", 1, 450, 10), f("b", 2, 600, 3, full = false), f("c", 3, 900, 7)))
+        assertEquals(150_000L, part["b"]!!.metres); assertNull("the tank was not full", part["b"]!!.metresPerMilli); assertEquals(300_000L, part["c"]!!.metres); assertEquals(45.0, part["c"]!!.metresPerMilli!!, 1e-9)
+        val gas = FuelMath.trips(listOf(f("a", 1, 450, 10, "lpg"), f("b", 2, 700, 5, "l"), f("c", 3, 900, 10, "lpg")))
+        assertEquals("distance also with two fuels", 200_000L, gas["c"]!!.metres); assertNull("but no mileage", gas["c"]!!.metresPerMilli)
+        // Changed from petrol to gas: the change itself proves nothing, after that the gas has its own mileage.
+        val changed = listOf(f("a", 1, 1000, 10), f("b", 2, 1400, 10), f("c", 3, 1700, 10, "lpg"), f("d", 4, 2000, 10, "lpg"))
+        val c = FuelMath.trips(changed); assertEquals(40.0, c["b"]!!.metresPerMilli!!, 1e-9); assertNull(c["c"]!!.metresPerMilli); assertEquals(30.0, c["d"]!!.metresPerMilli!!, 1e-9)
+        FuelMath.summary(changed, YearMonth.of(2026, 12)).let { assertEquals("lpg", it.economyUnit); assertEquals(30.0, it.metresPerMilli!!, 1e-9) }
+        // One petrol fill-up between the gas does not hide the mileage for good.
+        val once = listOf(f("a", 1, 1000, 10, "m3"), f("b", 2, 1200, 10, "m3"), f("c", 3, 1300, 5), f("d", 4, 1500, 10, "m3"), f("e", 5, 1700, 10, "m3"))
+        assertEquals(20.0, FuelMath.summary(once, YearMonth.of(2026, 12)).metresPerMilli!!, 1e-9)
+        assertTrue(FuelMath.trips(listOf(f("a", 1, 450, 10), f("b", 2, 900, 10, missed = true))).isEmpty())
+        assertTrue("no reading", FuelMath.trips(listOf(f("a", 1, 450, 10), f("b", 2, null, 10))).isEmpty())
+    }
+
     @Test fun moneyWithThousandsMarks() {
         for ((t, x) in listOf("150.000" to 150000.0, "1.250.000" to 1250000.0, "1,250" to 1250.0, "1.250,50" to 1250.5, "1,234.5" to 1234.5, "12.50" to 12.5, "12,5" to 12.5, "0.125" to 0.125, "১৫০.০০০" to 150000.0, "1250" to 1250.0))
             assertEquals(t, x, Units.parseMoney(t)!!, 0.0)

@@ -62,13 +62,16 @@ private fun DrawScope.arch(x: Float, r: Float) { drawArc(Color(0xFF14181B), 180f
 fun DrawScope.vehicle(art: Art, colour: Color, turn: Float, lights: Boolean) {
     drawOval(Color(0x1F000000), Offset(-79f, -5.5f), Size(158f, 11f)); drawOval(Color(0x59000000), Offset(-65f, -2.5f), Size(130f, 5f))
     if (lights) {
-        val (x, y) = when (art) { Art.CAR -> 73f to -27f; Art.MOTORCYCLE -> 46f to -52f; Art.CNG -> 63f to -27f; Art.BUS -> 78f to -24f; Art.TRUCK -> 77f to -27f }
+        val (x, y) = when (art) { Art.CAR -> 73f to -27f; Art.MOTORCYCLE -> 46f to -52f; Art.CNG -> 52f to -33f; Art.SCOOTER -> 41f to -62f; Art.VAN -> 75f to -29f; Art.PICKUP -> 75f to -30f; Art.BUS -> 78f to -24f; Art.TRUCK -> 77f to -27f }
         drawPath(Path().apply { moveTo(x, y - 2.5f); lineTo(x + 70, y - 10); lineTo(x + 70, y + 17); lineTo(x, y + 2.5f); close() }, Brush.horizontalGradient(listOf(Color(0x73FFF1C2), Color(0x00FFF1C2)), x, x + 70))
     }
     when (art) {
         Art.CAR -> car(colour, turn, lights)
         Art.MOTORCYCLE -> motorcycle(colour, turn)
+        Art.SCOOTER -> scooter(colour, turn)
         Art.CNG -> cng(colour, turn, lights)
+        Art.VAN -> van(colour, turn, lights)
+        Art.PICKUP -> pickup(colour, turn, lights)
         Art.BUS -> bus(colour, turn, lights)
         Art.TRUCK -> truck(colour, turn, lights)
     }
@@ -121,29 +124,89 @@ private fun DrawScope.motorcycle(c: Color, turn: Float) {
     box(Rear, -61.5f, -55f, -56f, -49.5f, 1.6f); line(frame, 1.4f, -56f, -51f, -50f, -50f)
 }
 
+/** The front mudguard of small vehicles, over a wheel of radius 13 at [x]. */
+private fun DrawScope.mudguard(c: Color, x: Float) = translate(x - 44f, 0f) {
+    shape(body(c, -31f, -14f)) { moveTo(28f, -17f); quadraticTo(31f, -30f, 44f, -30f); quadraticTo(57f, -30f, 60f, -17f); quadraticTo(54f, -25.5f, 44f, -25.5f); quadraticTo(34f, -25.5f, 28f, -17f); close() }
+    curve(Edge, 1f) { moveTo(32f, -23f); quadraticTo(37f, -29.2f, 44f, -29.2f); quadraticTo(52f, -29.2f, 56f, -23f) }
+}
+
+private fun DrawScope.scooter(c: Color, turn: Float) {
+    line(MetalDark, 5f, -40f, -13f, -20f, -15.5f); wheel(-40f, 13f, turn, Rim.CAR)
+    line(Metal, 4f, 46f, -13f, 32f, -56f); wheel(46f, 13f, turn, Rim.CAR)
+    shape(body(c, -46f, -14f)) {
+        moveTo(-60f, -40f); quadraticTo(-40f, -47f, -8f, -44f); lineTo(-2f, -21f); lineTo(20f, -21f); lineTo(27f, -56f); lineTo(35f, -57f)
+        quadraticTo(37f, -36f, 29f, -17f); quadraticTo(27f, -13f, 20f, -13f); lineTo(-18f, -13f); quadraticTo(-26f, -30f, -42f, -30f); quadraticTo(-54f, -30f, -60f, -40f); close()
+    }
+    curve(Edge, 1.2f) { moveTo(-56f, -40.6f); quadraticTo(-38f, -45.4f, -10f, -43f) }; curve(c.darker(0.6f), 0.9f) { moveTo(-50f, -35f); quadraticTo(-28f, -38f, -8f, -30f) }
+    line(Dark, 2.8f, -0.5f, -21.4f, 20f, -21.4f)
+    shape(Color(0xFF26221F)) { moveTo(-58f, -42f); quadraticTo(-56f, -51f, -44f, -50f); quadraticTo(-24f, -47f, -6f, -50f); quadraticTo(0f, -49f, -3f, -43f); quadraticTo(-30f, -47f, -58f, -42f); close() }
+    curve(Color(0x4DFFFFFF), 1f) { moveTo(-52f, -48.4f); quadraticTo(-46f, -49.4f, -40f, -48.6f) }
+    shape(body(c, -72f, -54f)) { moveTo(22f, -57f); quadraticTo(23f, -70f, 32f, -70f); quadraticTo(41f, -68f, 40f, -57f); close() }; curve(Edge, 1.1f) { moveTo(25.5f, -63f); quadraticTo(27f, -69f, 32f, -69.2f) }
+    lamp(37.5f, -62f, 4.6f); line(MetalDark, 1.4f, 27f, -69f, 24f, -80f); line(Color(0xFF14181B), 3.6f, 27.5f, -68f, 18f, -70.2f); drawOval(Dark, Offset(17f, -86f), Size(12f, 7.4f)); drawOval(Color(0x4DFFFFFF), Offset(19f, -85f), Size(6f, 2.4f))
+    box(Rear, -65f, -41.5f, -60f, -36f, 1.4f); mudguard(c, 46f)
+}
+
 private fun DrawScope.cng(c: Color, turn: Float, night: Boolean) {
     val seam = c.darker(0.6f)
     shape(body(c, -46f, -10f)) {
-        moveTo(-60f, -12f); lineTo(-62f, -44f); lineTo(-56f, -46f); lineTo(20f, -46f); quadraticTo(42f, -44f, 54f, -32f)
-        quadraticTo(66f, -26f, 65f, -14f); lineTo(58f, -10f); lineTo(-56f, -10f); close()
+        moveTo(-60f, -12f); lineTo(-62f, -44f); lineTo(-56f, -46f); lineTo(34f, -46f); quadraticTo(46f, -45f, 49f, -36f)
+        lineTo(53f, -20f); quadraticTo(53f, -14f, 46f, -10f); lineTo(-56f, -10f); close()
     }
     box(Color(0xFF2B2624), -46f, -71f, 12f, -20f, 2f); box(Color(0xFF3A322E), -46f, -24f, 18f, -19f, 1f)
     box(Color(0xFF7A5038), -43f, -52f, -36f, -25f, 2.5f); box(Color(0xFF8A5E43), -43f, -31f, -18f, -24f, 2.5f); box(Color(0xFF7A5038), 0f, -31f, 12f, -24f, 2.5f)
     for (i in 0..3) line(Color(0x80A9B3B8), 0.9f, -43f + i * 8.5f, -70f, -43f + i * 8.5f, -21f)
     line(Color(0x80A9B3B8), 0.9f, -46f, -46f, -14f, -46f)
-    pane(glass(-76f, -44f, night)) { moveTo(20f, -45f); lineTo(11f, -76f); lineTo(20f, -76f); quadraticTo(32f, -66f, 41f, -42f); close() }
-    if (!night) shape(Color(0x38FFFFFF)) { moveTo(27f, -45f); lineTo(18f, -74f); lineTo(21f, -74f); lineTo(32f, -44.5f); close() }
-    line(seam, 2.4f, 11.5f, -76f, 19f, -46f); line(seam, 2.4f, -58f, -46f, -57f, -74f); line(seam, 2f, -13f, -74f, -13f, -21f)
+    pane(glass(-76f, -44f, night)) { moveTo(20f, -45f); lineTo(15f, -75f); lineTo(21f, -75f); quadraticTo(33f, -63f, 38f, -45f); close() }
+    if (!night) shape(Color(0x38FFFFFF)) { moveTo(26f, -45.5f); lineTo(20f, -74.5f); lineTo(23f, -74.5f); lineTo(31f, -45.5f); close() }
+    line(seam, 2.4f, 15f, -76f, 19.5f, -46f); line(seam, 2.4f, -58f, -46f, -57f, -74f); line(seam, 2f, -13f, -74f, -13f, -21f)
     shape(Brush.verticalGradient(listOf(Color(0xFF4A5650), Color(0xFF28302C)), -85f, -46f)) { moveTo(-63f, -70f); quadraticTo(-62f, -84f, -48f, -85f); lineTo(4f, -85f); quadraticTo(18f, -84f, 25f, -73f); lineTo(22f, -71f); lineTo(-56f, -71f); lineTo(-57f, -46f); lineTo(-64f, -46f); close() }
     curve(Edge, 1.2f) { moveTo(-60f, -76f); quadraticTo(-57f, -83.6f, -47f, -84.2f); lineTo(4f, -84.2f); quadraticTo(13f, -83.6f, 19f, -78f) }
     for (x in listOf(-34f, -8f)) line(Color(0xFF1C2320), 0.9f, x, -84f, x, -72f)
-    curve(Edge, 1.2f) { moveTo(22f, -45.2f); quadraticTo(42f, -43f, 53f, -31.6f) }
+    curve(Edge, 1.2f) { moveTo(36f, -45.2f); quadraticTo(45f, -44f, 48.4f, -35f) }
     curve(seam, 0.9f) { moveTo(-60f, -19f); lineTo(30f, -19f) }; curve(seam, 0.9f) { moveTo(20f, -44f); quadraticTo(24f, -28f, 22f, -12f) }; line(seam, 1f, -56f, -12.5f, 30f, -12.5f)
-    lamp(60f, -27f, 4.6f)
+    lamp(48.5f, -33f, 4.6f)
     box(Color(0xFFE2A32A), -62.5f, -41f, -58.5f, -34f, 1.2f); box(Rear, -62f, -32f, -58f, -25f, 1.2f)
-    arch(-38f, 13f); wheel(-38f, 13f, turn, Rim.CAR); wheel(48f, 13f, turn, Rim.CAR)
-    shape(body(c, -30f, -12f)) { moveTo(33f, -15f); quadraticTo(36f, -29f, 49f, -29f); quadraticTo(62f, -28f, 64f, -14f); quadraticTo(58f, -24.5f, 48f, -24.5f); quadraticTo(39f, -24.5f, 33f, -15f); close() }
-    curve(Edge, 1f) { moveTo(37f, -21f); quadraticTo(41f, -28f, 49f, -28.2f); quadraticTo(57f, -27.6f, 61f, -21f) }
+    arch(-38f, 13f); wheel(-38f, 13f, turn, Rim.CAR); wheel(44f, 13f, turn, Rim.CAR)
+    mudguard(c, 44f)
+}
+
+private fun DrawScope.van(c: Color, turn: Float, night: Boolean) {
+    val seam = c.darker(0.6f)
+    shape(body(c, -74f, -10f)) {
+        moveTo(-76f, -15f); lineTo(-77f, -60f); quadraticTo(-77f, -73f, -65f, -74f); lineTo(24f, -74f); quadraticTo(35f, -73f, 43f, -62f)
+        lineTo(56f, -44f); lineTo(69f, -38.5f); quadraticTo(77f, -35f, 77f, -24f); lineTo(77f, -15f); quadraticTo(77f, -10f, 71f, -10f); lineTo(-71f, -10f); quadraticTo(-76f, -10f, -76f, -15f); close()
+    }
+    curve(Edge, 1.2f) { moveTo(-74f, -67f); quadraticTo(-72f, -73f, -64f, -73.2f); lineTo(24f, -73.2f); quadraticTo(32f, -72.6f, 38f, -66f) }; curve(Edge, 1.1f) { moveTo(57f, -43f); lineTo(68f, -38f); quadraticTo(72f, -36f, 74f, -32f) }
+    val g = glass(-67f, -45f, night)
+    pane(g) { addRoundRect(RoundRect(-70f, -66f, -43f, -45f, CornerRadius(2.5f))) }; pane(g) { addRoundRect(RoundRect(-38f, -66f, -9f, -45f, CornerRadius(2.5f))) }
+    pane(g) { moveTo(-3f, -45f); lineTo(-3f, -66f); lineTo(23f, -66f); quadraticTo(31f, -65f, 37f, -57f); lineTo(46f, -45f); close() }
+    if (!night) shape(Color(0x38FFFFFF)) { moveTo(14f, -45.5f); lineTo(21f, -65.5f); lineTo(26f, -65f); lineTo(21f, -45.5f); close() }
+    curve(seam, 0.9f) { moveTo(-6f, -70f); lineTo(-6f, -14f) }; curve(seam, 0.9f) { moveTo(-40.5f, -70f); lineTo(-40.5f, -30f) }; curve(seam, 0.9f) { moveTo(48f, -43f); quadraticTo(46f, -28f, 32f, -14f) }
+    line(seam, 1f, -28f, -13f, 30f, -13f); curve(seam.copy(alpha = 0.5f), 0.9f) { moveTo(-75f, -35f); lineTo(74f, -32f) }; line(seam, 1.2f, -72f, -40f, -9f, -40f)
+    line(Dark, 1.8f, 0f, -38.5f, 7f, -38.5f); line(Dark, 1.8f, -17f, -38f, -10f, -38f)
+    shape(Dark) { moveTo(39f, -44f); lineTo(39f, -51f); quadraticTo(46f, -53f, 47f, -47f); lineTo(45f, -44f); close() }
+    shape(Color(0xFFF7F8F4)) { moveTo(66f, -36f); quadraticTo(75f, -33f, 76.6f, -25f); lineTo(69f, -26f); close() }; box(Color(0xFFE2A32A), -77.2f, -54f, -73.6f, -47f, 1.2f); box(Rear, -77.2f, -45f, -73.4f, -33f, 1.2f)
+    box(Dark, 67f, -16f, 78.5f, -11f, 1.5f); box(Dark, -78f, -16f, -68f, -11f, 1.5f)
+    for (x in listOf(-46f, 47f)) { arch(x, 14f); wheel(x, 14f, turn, Rim.CAR) }
+}
+
+private fun DrawScope.pickup(c: Color, turn: Float, night: Boolean) {
+    val seam = c.darker(0.6f)
+    shape(body(c, -67f, -12f)) {
+        moveTo(-76f, -16f); lineTo(-77f, -41f); lineTo(-17f, -42f); lineTo(-14f, -63f); quadraticTo(-13f, -68f, -7f, -68f); lineTo(18f, -68f); quadraticTo(27f, -67f, 33f, -58f)
+        lineTo(42f, -44f); lineTo(64f, -40f); quadraticTo(77f, -37f, 77f, -25f); lineTo(77f, -16f); quadraticTo(77f, -12f, 71f, -12f); lineTo(-71f, -12f); quadraticTo(-76f, -12f, -76f, -16f); close()
+    }
+    line(Dark, 2.6f, -77f, -41.6f, -17.5f, -42.4f); curve(Edge, 1.1f) { moveTo(-75f, -39.4f); lineTo(-18f, -40f) }
+    curve(Edge, 1.2f) { moveTo(-12.6f, -63f); quadraticTo(-12f, -67.2f, -7f, -67.2f); lineTo(18f, -67.2f); quadraticTo(24f, -66.6f, 29f, -61f) }; curve(Edge, 1.1f) { moveTo(43f, -43.4f); lineTo(64f, -39.4f); quadraticTo(71f, -37.6f, 74f, -33f) }
+    val g = glass(-62f, -44f, night)
+    pane(g) { moveTo(-10f, -44f); lineTo(-8.4f, -62f); lineTo(5f, -62f); lineTo(5f, -44f); close() }; pane(g) { moveTo(9f, -44f); lineTo(9f, -62f); lineTo(17f, -62f); quadraticTo(24f, -61f, 28f, -54f); lineTo(34f, -44f); close() }
+    if (!night) shape(Color(0x38FFFFFF)) { moveTo(13f, -44.5f); lineTo(17f, -61.5f); lineTo(21f, -60.4f); lineTo(18f, -44.5f); close() }
+    curve(seam, 0.9f) { moveTo(-17f, -41f); lineTo(-17f, -15f); moveTo(7f, -42f); lineTo(7f, -15f) }; curve(seam, 0.9f) { moveTo(36f, -42f); quadraticTo(35f, -28f, 28f, -16f) }
+    line(seam, 1f, -28f, -15f, 28f, -15f); curve(seam.copy(alpha = 0.5f), 0.9f) { moveTo(-75f, -32f); lineTo(74f, -31f) }; line(Dark, 1.8f, -4f, -38f, 3f, -38f); line(Dark, 1.8f, 11f, -38f, 18f, -38f)
+    shape(Dark) { moveTo(30f, -45f); lineTo(30f, -51f); quadraticTo(37f, -53f, 38f, -47f); lineTo(36f, -45f); close() }
+    shape(Color(0xFFF7F8F4)) { moveTo(65f, -37.5f); quadraticTo(74.6f, -35f, 76.6f, -27f); lineTo(68f, -28f); close() }; box(Rear, -77.4f, -38f, -73.4f, -27f, 1.2f)
+    box(Dark, 67f, -18f, 78.5f, -12.6f, 1.5f); box(Dark, -78.5f, -18f, -68f, -13f, 1.5f)
+    for (x in listOf(-47f, 47f)) { arch(x, 15f); wheel(x, 15f, turn, Rim.CAR) }
 }
 
 private fun DrawScope.bus(c: Color, turn: Float, night: Boolean) {

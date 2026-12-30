@@ -83,7 +83,7 @@ class DeviceTest {
         val m = app.getSystemService(NotificationManager::class.java)
         app.reminders.check(); Thread.sleep(700)
         val n = m.activeNotifications.single()
-        assertTrue(n.notification.extras.getCharSequence("android.title").toString().contains("Fitness"))
+        assertTrue(n.notification.extras.getCharSequence("android.title").toString().let { "Fitness" in it || "ফিটনেস" in it })
         assertNotNull("lock screen version", n.notification.publicVersion)
         assertFalse(n.notification.publicVersion.extras.toString().contains(v.plate))
         assertTrue(app.settings.now.nextAlarm > System.currentTimeMillis())
@@ -168,10 +168,43 @@ class DeviceTest {
         app.settings.update { it.copy(minuteOfDay = 540) }
     }
 
+    /** Late by distance: the next fill-ups must not ring again on the same day. */
+    @Test fun aHigherReadingDoesNotRingAgain() = runBlocking {
+        app.settings.update { it.copy(minuteOfDay = 0) }; val today = LocalDate.now(); val m = app.getSystemService(NotificationManager::class.java)
+        val v = Vehicle(type = "car", use = "private", fuel = "petrol", nickname = "V", plate = "", country = "BD", odometer = 9_000_000, odometerDate = today.minusDays(3)); dao.save(v)
+        dao.save(ServiceJob(vehicleId = v.id, name = "Oil", everyMonths = null, everyMetres = 5_000_000, lastDate = today.minusDays(90), lastOdometer = 1_000_000))
+        app.reminders.check(); until("not shown") { m.activeNotifications.isNotEmpty() }; m.cancelAll(); until("still there") { m.activeNotifications.isEmpty() }
+        dao.save(v.copy(odometer = 9_400_000, odometerDate = today)); app.reminders.check(); kotlinx.coroutines.delay(500)
+        assertEquals("rang again", 0, m.activeNotifications.size); assertTrue(app.settings.now.nextAlarm > System.currentTimeMillis())
+        // The readings were wrong. When the service is really late, it must ring at once.
+        dao.save(v.copy(odometer = 3_000_000, odometerDate = today)); app.reminders.check()
+        dao.save(v.copy(odometer = 6_100_000, odometerDate = today)); app.reminders.check(); until("silent when really late") { m.activeNotifications.isNotEmpty() }
+        app.settings.update { it.copy(minuteOfDay = 540) }
+    }
+
+    @Test fun aFillUpCanBeCorrected() = runBlocking {
+        val today = LocalDate.now(); val vm = onMain { screen() }
+        val v = Vehicle(type = "car", use = "private", fuel = "petrol", nickname = "V", plate = "", country = "BD", odometer = 99_000_000, odometerDate = today); dao.save(v)
+        dao.save(FuelEntry(vehicleId = v.id, date = today.minusDays(9), odometer = 9_000_000, milli = 9_000, unit = "l", cost = 100, full = true))
+        val wrong = FuelEntry(vehicleId = v.id, date = today, odometer = 99_000_000, milli = 9_000, unit = "l", cost = 100, full = true); dao.save(wrong)
+        val moved = wrong.copy(date = today.minusDays(1)); var done = false; onMain { vm.saveFuel(moved) { done = true } } // first only the day, then the reading
+        until("day not moved") { done && dao.vehiclesNow().single().odometerDate == today.minusDays(1) }
+        kotlinx.coroutines.delay(500) // a second tap right after a save is ignored on purpose
+        onMain { vm.saveFuel(moved.copy(odometer = 9_900_000, cost = 250)) { } }
+        until("not saved") { dao.fuelNow().any { it.cost == 250L } && dao.vehiclesNow().single().odometer == 9_900_000L }
+        assertEquals("corrected, not added", 2, dao.fuelNow().size)
+    }
+
+    @Test fun aDeletedVehicleIsNoLongerChosen() = runBlocking {
+        val (v, _, _) = fill(0); val vm = onMain { screen() }
+        onMain { vm.selectVehicle(v.id); vm.deleteVehicle(v.id) { } }
+        until("still chosen") { vm.vehicleId == null && dao.vehiclesNow().isEmpty() }
+    }
+
     @Test fun damagedDataIsToldOnceFromTheBackground() = runBlocking {
         val m = app.getSystemService(NotificationManager::class.java); app.settings.update { it.copy(dataDamaged = true) }
         try {
-            app.reminders.check(); Thread.sleep(600); assertEquals(app.getString(R.string.data_damaged), m.activeNotifications.single().notification.extras.getCharSequence("android.title").toString())
+            app.reminders.check(); Thread.sleep(600); assertEquals(androidx.core.content.ContextCompat.getContextForLanguage(app).getString(R.string.data_damaged), m.activeNotifications.single().notification.extras.getCharSequence("android.title").toString())
             m.cancelAll(); Thread.sleep(300); app.reminders.check(); Thread.sleep(600); assertEquals(0, m.activeNotifications.size)
             app.settings.update { it.copy(dataDamaged = true) }; app.db.openHelper.writableDatabase.execSQL("DELETE FROM reminder_log"); app.reminders.check(); Thread.sleep(600); assertEquals(1, m.activeNotifications.size)
             app.settings.update { it.copy(dataDamaged = false) }; app.reminders.check(); Thread.sleep(600); assertEquals("gone once the data is back", 0, m.activeNotifications.size)
@@ -199,8 +232,8 @@ class DeviceTest {
 
     @Test fun aRenewalCanBeTakenBack() = runBlocking {
         val (_, p, _) = fill(1); val before = counts(); val vm = onMain { screen() }
-        onMain { vm.renew(p, null, p.expiry!!.plusYears(1), null) {} }
-        until("not renewed") { dao.papersNow().single().renewals == 1 && vm.beforeRenewal != null }
+        var done = false; onMain { vm.renew(p, null, p.expiry!!.plusYears(1), null) { done = true } }
+        until("not renewed") { done && dao.papersNow().single().renewals == 1 && vm.beforeRenewal != null }
         kotlinx.coroutines.delay(500) // a second tap right after a save is ignored on purpose
         dao.save(dao.papersNow().single().copy(notes = "written meanwhile"))
         onMain { vm.undoRenewal {} }

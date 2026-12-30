@@ -84,7 +84,7 @@ fun WalletScreen(vm: AppViewModel) {
     val papers = data.papers.filter { p -> (owner == null || p.ownerId == owner) && (q.isEmpty() || vehicles[p.ownerId].let { v -> val d = drivers[p.ownerId]; fits(p.title(vm.app.countries[v?.country ?: d?.country], say.lang)) || fits(v?.label ?: d?.name.orEmpty()) || fits(v?.plate.orEmpty()) }) }
 
     val today = vm.today
-    val target = owner ?: vm.vehicleId ?: owners.firstOrNull()?.first
+    val target = owner ?: vm.vehicleId?.takeIf { x -> owners.any { it.first == x } } ?: owners.firstOrNull()?.first
     val add = { if (target == null) vm.open(Go.vehicle(null)) else if (owner == null && owners.size > 1) asking = true else vm.open(Go.newPaper(target)) }
     if (asking) PickDialog(stringResource(R.string.whose_paper), data.vehicles.map { it.id to it.label } + data.drivers.map { it.id to it.name }, owners.size > 10, { asking = false }) { vm.open(Go.newPaper(it)) }
     val list = rememberLazyListState()
@@ -114,21 +114,26 @@ fun WalletScreen(vm: AppViewModel) {
                 }
             }
         }
+        // The most urgent things first: late servicing, then papers that need attention, then other servicing, then the rest.
+        val urgent = papers.indices.filter { states[it] == PaperStatus.EXPIRED || states[it] == PaperStatus.SOON }; val rest = papers.indices - urgent.toSet()
+        val late = jobs.any { (s, v) -> s.dueState(v, today).overdue }
+        fun cards(which: List<Int>, from: Int = 0) = itemsIndexed(which, { _, k -> papers[k].id }) { n, k ->
+            val i = from + n; val p = papers[k]; val v = vehicles[p.ownerId]; val d = drivers[p.ownerId]
+            val slide = remember { Animatable(if (!out && i < 5) 1f else 0f) }
+            LaunchedEffect(Unit) { if (slide.value > 0f) { delay(30L * i); slide.animateTo(0f, tween(240, easing = FastOutSlowInEasing)) } }
+            PaperCard(p, p.title(vm.app.countries[v?.country ?: d?.country], say.lang), v?.nickname ?: d?.name.orEmpty(), v?.plate.orEmpty(), say, states[k], today, CardColours[(p.templateId ?: p.name).hashCode().mod(CardColours.size)],
+                width.padding(24.dp, if (n == 0) 12.dp else 8.dp, 24.dp, 0.dp).graphicsLayer { translationY = -40.dp.toPx() * slide.value; alpha = 1f - slide.value }) { vm.open(Go.paper(p.id)) }
+        }
+        if (jobs.isNotEmpty() && !late) cards(urgent)
         if (jobs.isNotEmpty()) item("services") {
             Column(width.padding(16.dp, 12.dp, 16.dp, 0.dp), Arrangement.spacedBy(8.dp)) {
                 Head(stringResource(R.string.servicing))
                 Group(*(if (allJobs) jobs else jobs.take(3)).map<Pair<ServiceJob, Vehicle>, @Composable () -> Unit> { (s, v) -> { ServiceRow(s, v, prefs, say, today, v.label) { vm.open(Go.service(v.id, s.id)) } } }.toTypedArray(), inset = 68.dp)
                 if (jobs.size > 3 && !allJobs) WordButton(stringResource(R.string.show_more)) { allJobs = true }
-                if (papers.isNotEmpty()) Head(stringResource(R.string.tab_papers))
+                if (if (late) papers.isNotEmpty() else rest.isNotEmpty()) Head(stringResource(R.string.tab_papers))
             }
         }
-        itemsIndexed(papers, { _, p -> p.id }) { i, p ->
-            val v = vehicles[p.ownerId]; val d = drivers[p.ownerId]
-            val slide = remember { Animatable(if (!out && i < 5) 1f else 0f) }
-            LaunchedEffect(Unit) { if (slide.value > 0f) { delay(30L * i); slide.animateTo(0f, tween(240, easing = FastOutSlowInEasing)) } }
-            PaperCard(p, p.title(vm.app.countries[v?.country ?: d?.country], say.lang), v?.nickname ?: d?.name.orEmpty(), v?.plate.orEmpty(), say, states[i], today, CardColours[(p.templateId ?: p.name).hashCode().mod(CardColours.size)],
-                width.padding(24.dp, if (i == 0) 12.dp else 8.dp, 24.dp, 0.dp).graphicsLayer { translationY = -40.dp.toPx() * slide.value; alpha = 1f - slide.value }) { vm.open(Go.paper(p.id)) }
-        }
+        if (jobs.isNotEmpty() && !late) cards(rest, urgent.size) else cards(papers.indices.toList())
     }
 }
 
@@ -141,15 +146,15 @@ private fun PaperCard(p: Paper, title: String, owner: String, plate: String, say
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 4, overflow = TextOverflow.Ellipsis); Quiet(owner)
             if (plate.isNotBlank()) Text(plate, color = Ink.quiet, style = MaterialTheme.typography.bodySmall)
-            if (!side || left == null) StatusPill(s, if (p.finished) stringResource(R.string.finished) else left?.let { daysText(it) } ?: stringResource(R.string.no_date), Modifier.padding(top = 6.dp))
+            if (!side || left == null || left < 0) StatusPill(s, if (p.finished) stringResource(R.string.finished) else left?.let { daysText(it) } ?: stringResource(R.string.no_date), Modifier.padding(top = 6.dp))
         }
-        if (side && left != null) {
+        if (side && left != null && left >= 0) { // a big "3" on an expired paper reads like 3 days left
             val c = if (s == PaperStatus.VALID) Ink.text else s.softText(); val words = daysText(left)
             Column(Modifier.widthIn(max = 124.dp).clearAndSetSemantics { contentDescription = words }, horizontalAlignment = Alignment.End) {
                 if (left == 0) Text(words, color = c, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.End)
                 else {
-                    Text(say.number(kotlin.math.abs(left)), color = c, style = MaterialTheme.typography.displaySmall.tabular(), maxLines = 1)
-                    Text(pluralStringResource(if (left > 0) R.plurals.days_left_word else R.plurals.days_over_word, kotlin.math.abs(left)), color = if (s == PaperStatus.VALID) Ink.quiet else c, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End)
+                    Text(say.number(left), color = c, style = MaterialTheme.typography.displaySmall.tabular(), maxLines = 1)
+                    Text(pluralStringResource(R.plurals.days_left_word, left), color = if (s == PaperStatus.VALID) Ink.quiet else c, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End)
                 }
             }
         }
@@ -193,11 +198,11 @@ fun PaperScreen(vm: AppViewModel, id: String) {
             Text(v?.nickname ?: d?.name.orEmpty(), style = MaterialTheme.typography.bodyLarge)
             if (!v?.plate.isNullOrBlank()) Quiet(v!!.plate)
         }
-        val left = p.expiry?.let { daysLeft(it, vm.today) }; val big = !p.finished && left != null && left != 0
-        val number: @Composable () -> Unit = { if (big) Rolling(say.number(kotlin.math.abs(left!!)), MaterialTheme.typography.displayLarge, s.on()) else Ic(s.icon(), s.on(), 32.dp) }
+        val left = p.expiry?.let { daysLeft(it, vm.today) }; val big = !p.finished && left != null && left > 0
+        val number: @Composable () -> Unit = { if (big) Rolling(say.number(left!!), MaterialTheme.typography.displayLarge, s.on()) else Ic(s.icon(), s.on(), 32.dp) }
         val words: @Composable () -> Unit = {
-            if (big) Text(pluralStringResource(if (left!! > 0) R.plurals.days_left_word else R.plurals.days_over_word, kotlin.math.abs(left)), color = s.on(), style = MaterialTheme.typography.titleLarge)
-            else Text(stringResource(if (p.finished) R.string.finished else if (left == null) R.string.no_date else R.string.due_today), color = s.on(), style = MaterialTheme.typography.headlineLarge)
+            if (big) Text(pluralStringResource(R.plurals.days_left_word, left!!), color = s.on(), style = MaterialTheme.typography.titleLarge)
+            else Text(if (p.finished) stringResource(R.string.finished) else if (left == null) stringResource(R.string.no_date) else daysText(left), color = s.on(), style = MaterialTheme.typography.headlineLarge)
             if (p.expiry != null && !p.finished) Text(say.date(p.expiry), color = s.on(), style = MaterialTheme.typography.bodyLarge)
         }
         val panel = Modifier.fillMaxWidth().clip(R16).background(s.colour()).heightIn(min = 112.dp).padding(20.dp, 12.dp).semantics(mergeDescendants = true) { }
@@ -414,9 +419,8 @@ fun EditPaperScreen(vm: AppViewModel, id: String?, ownerId: String?, template: S
         "licence" -> PickDialog(stringResource(R.string.whose_paper), data.drivers.map { it.id to it.name } + ("" to stringResource(R.string.add_driver)), data.drivers.size > 10, { pick = "" }) { t ->
             val x = data.drivers.firstOrNull { it.id == t }; vm.back(); vm.open(if (x == null) Go.driver(null) else Go.newPaper(x.id, "licence".takeIf { vm.app.countries[x.country] != null }))
         }
-        "owner" -> PickDialog(stringResource(R.string.whose_paper), data.vehicles.map { it.id to it.label } + data.drivers.map { it.id to it.name }, data.vehicles.size + data.drivers.size > 10, { pick = "" }) { if (it != owner) { owner = it; val n = data.vehicles.any { x -> x.id == it }; if ((v != null) != n) { tid = null; custom = true } } }
+        "owner" -> PickDialog(stringResource(R.string.whose_paper), data.vehicles.map { it.id to it.label } + data.drivers.map { it.id to it.name }, data.vehicles.size + data.drivers.size > 10, { pick = "" }, owner) { if (it != owner) { owner = it; val n = data.vehicles.any { x -> x.id == it }; if ((v != null) != n) { tid = null; custom = true } } }
         "date" -> DateDialog(expiry?.let(LocalDate::ofEpochDay), { pick = "" }) { expiry = it.toEpochDay() }
-        "days" -> OffsetsDialog(vm, prefs, say) { pick = "" }
     }
     val money = if (cost.isBlank()) null else money(cost, prefs.currency)
     val costBad = cost.isNotBlank() && money == null
@@ -433,13 +437,14 @@ fun EditPaperScreen(vm: AppViewModel, id: String?, ownerId: String?, template: S
             { Slot(name.ifBlank { stringResource(R.string.slot_paper) }, name.isNotBlank(), stringResource(R.string.which_paper)) { pick = "paper" } },
             { Slot(v?.nickname ?: d!!.name, true, stringResource(R.string.whose_paper)) { pick = "owner" } },
             { Slot(expiry?.let { say.date(LocalDate.ofEpochDay(it)) } ?: stringResource(R.string.slot_date), expiry != null, stringResource(R.string.expiry_date)) { pick = "date" } },
-            { Slot(offsetsText(prefs.offsets, say), true, stringResource(R.string.reminder_days)) { pick = "days" } },
+            // Only words: these days are the same for all papers, and are changed in More.
+            { Text(offsetsText(prefs.offsets, say), Modifier.heightIn(min = 48.dp).wrapContentHeight(), Ink.text, style = MaterialTheme.typography.headlineMedium) },
         ))
         if (custom || (tid == null && name.isNotBlank())) Field(name, { name = it; tid = null }, stringResource(R.string.paper_name))
         if (expiry != null && expiry != old?.expiry?.toEpochDay() && expiry!! < vm.today.toEpochDay()) Warn(stringResource(R.string.date_past))
         if (old == null) Quiet(stringResource(R.string.photos_after_save))
         if (old == null && expiry == null && rule != null && v != null) CountryRules.firstDue(rule, v.facts(), vm.today)?.let { Suggest(it, say) { expiry = it.toEpochDay() } }
-        MoreDetails(old != null) {
+        MoreDetails(old != null, costBad) {
             if (old != null && expiry != null) DateRow(stringResource(R.string.expiry_date), expiry?.let(LocalDate::ofEpochDay), say, { expiry = null }) { expiry = it.toEpochDay() }
             DateRow(stringResource(R.string.start_date_optional), start?.let(LocalDate::ofEpochDay), say, { start = null }) { start = it.toEpochDay() }
             Field(cost, { cost = it }, stringResource(R.string.cost_optional), number = true, suffix = prefs.currency, errorText = if (costBad) stringResource(R.string.err_number) else null)
@@ -493,6 +498,7 @@ fun RenewScreen(vm: AppViewModel, id: String) {
     val money = if (cost.isBlank()) null else money(cost, prefs.currency); val bad = cost.isNotBlank() && money == null
     val date = expiry?.let(LocalDate::ofEpochDay)
     Page(stringResource(R.string.renew_title, title), vm::back, about = v?.label ?: d?.name, bottom = {
+        if (!finish && date == null) Quiet(stringResource(R.string.choose_date))
         MainButton(stringResource(R.string.mark_renewed), enabled = (finish || date != null) && !bad, icon = R.drawable.ic_check) {
             vm.renew(p, start?.let(LocalDate::ofEpochDay), if (finish) null else date, money?.let { Math.round(it * 100) }) { done = true }
         }
@@ -508,7 +514,7 @@ fun RenewScreen(vm: AppViewModel, id: String) {
             if (date != null && date < vm.today) Warn(stringResource(R.string.date_past))
             else if (date != null && date <= from) Warn(stringResource(R.string.date_not_later))
         }
-        MoreDetails(last) {
+        MoreDetails(last, bad) {
         Toggle(stringResource(R.string.no_more), finish, stringResource(R.string.no_more_detail)) { finish = it }
         DateRow(stringResource(R.string.start_date_optional), start?.let(LocalDate::ofEpochDay), say, { start = null }) { start = it.toEpochDay() }
         Field(cost, { cost = it }, stringResource(R.string.cost_optional), number = true, suffix = prefs.currency, errorText = if (bad) stringResource(R.string.err_number) else null)

@@ -6,7 +6,11 @@ Test version 0.1.0. The source code is public, and the APK is on [the releases p
 On virtual phones only. No real phone yet.
 
 - Logic tests on the computer: dates, reminders, country rules, fuel maths and backup encryption.
-- 33 tests on Android 7 and Android 16: backup and restore (replace, merge, wrong password, cut file, partial backup, lost files), photo encryption, a lost key, a damaged database, reminders, deleting and plain export.
+- 36 tests on Android 7, 10, 13 and 16: backup and restore (replace, merge, wrong password, cut file, partial backup, lost files), photo encryption, a lost key, a damaged database, reminders, corrected fuel entries, deleting and plain export.
+- Eight screen sizes, from a very small phone (480 × 800) to a tablet, an open foldable, half a split screen and a phone on its side.
+- About 10,000 random taps on the four Android versions, without a crash.
+- The app closed by Android in the middle of a form: the form comes back with what was typed.
+- Another time zone, midnight and a corrected clock: the reminder stays at the right local time.
 - By hand on Android 16: a reminder arrives by itself and comes back after a restart, notifications refused and allowed again, camera, app lock. After the new design, the main screens were looked at again in light and dark, in four languages, at 200% text, on a small phone, at tablet size and sideways. The main screens were also looked at on Android 7.
 - The home screen widget: it shows the most urgent paper with its date, and a tap opens it. Also with no dates, with finished papers and with large text.
 - An automatic backup whose folder was deleted: after four tries, about 11 minutes, the app shows a warning.
@@ -24,7 +28,7 @@ On virtual phones only. No real phone yet.
 - Rule notes in Hindi (India) and Arabic (Egypt, Kuwait, Qatar, Saudi Arabia, United Arab Emirates). A test checks that a translation keeps the same numbers. A native speaker has not checked the words yet.
 - Battery use set to "Restricted": Home and the check page say that reminders may not arrive.
 - A reminder tapped while the file picker is open: the same app comes to the front, and Back returns to the page before.
-- The small release build (2.9 MB, signed with a test key only): first setup, backup, wipe and restore. A newer build installed over an older one keeps the data and the photos.
+- The small release build (2.9 MB, first signed with a test key): first setup, backup, wipe and restore. A newer build installed over an older one keeps the data and the photos.
 - Very long names on Home, Papers, Servicing and the page of a paper.
 - The 129 libraries of the release build against the public OSV list of security problems: none known (30 December 2026).
 - Damaged data: a new backup is refused, the older file stays, and a restore brings everything back. A form that was open before the restore is closed.
@@ -43,7 +47,7 @@ On virtual phones only. No real phone yet.
 - Dates and names are not encrypted a second time. Photos and backups are.
 - Google Drive may not offer a folder for automatic backup. Use "Save to cloud or phone".
 - Money is kept with two decimals, so the third one is rounded in Kuwait.
-- Mileage is not shown for a vehicle with two kinds of fuel. Litres per 100 km is not offered.
+- With two kinds of fuel (petrol and gas), mileage counts only the distance between two full tanks of the same fuel. For a car that uses both in turn it is a rough value or missing. Litres per 100 km is not offered.
 - When a fill-up in the middle is deleted, mileage looks too good, unless the next one is typed again with "I missed a fill-up".
 - An entry in the phone's calendar does not change when the paper is renewed.
 - Old photos stay with a renewed paper. Each photo shows the day it was added.
@@ -52,6 +56,7 @@ On virtual phones only. No real phone yet.
 - Native speakers to check the Bangla, Hindi and Arabic texts.
 - Tests on real phones.
 - A search for the name in the official trademark registers.
+- Registration as a developer with Google. Since 30 September 2026, Android phones in Brazil, Indonesia, Singapore and Thailand need it for a normal installation, and Google plans the same for all countries in 2027 ([Google's guide](https://developer.android.com/developer-verification/guides)).
 - A safe second copy of the signing key, which is kept outside this repository. Without it no update is possible.
 
 See also [the page for test persons](TESTERS.md).

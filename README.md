@@ -23,7 +23,7 @@ A free, open-source Android app that reminds you before your vehicle papers expi
 - **Checks itself.** One page checks the main phone settings that can stop reminders, and gives tips for some phone makers.
 - **Keeps your papers together**, with photos and PDFs stored encrypted.
 - **Suggests common papers** for your vehicle in 31 countries. Please check them against your own.
-- **Tracks servicing and fuel**: by date, or by distance from the odometer readings you type in, with monthly cost and mileage, in km or miles.
+- **Tracks servicing and fuel**: by date, or by distance from the odometer readings you type in, with monthly cost, the distance since the last reading and mileage, in km or miles. Petrol, diesel, CNG, LPG and electric.
 - **Keeps drivers too**, each with their own licence dates.
 - **Backs up** into one file locked with your password, for your own cloud or a new phone. It can also do this by itself, to a folder you choose.
 - **Works for one motorcycle or a small fleet.** All papers are in one list, the most urgent first, with search when there are many.

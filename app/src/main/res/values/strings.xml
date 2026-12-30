@@ -143,6 +143,7 @@
     <string name="fuel_petrol">Petrol</string>
     <string name="fuel_type">Fuel</string>
     <string name="full_charge">Charged to full</string>
+    <string name="fuel_unit">Fuel unit</string>
     <string name="full_detail">Needed to work out mileage</string>
     <string name="full_tank">Filled to full</string>
     <string name="have_backup">I have a backup</string>
@@ -449,4 +450,9 @@
     <string name="photo_added">Added %1$s</string>
     <string name="add">Add</string>
     <string name="add_photo">Add a photo</string>
+    <string name="since_last">%1$s since the last reading</string>
+    <string name="last_reading">Last reading: %1$s</string>
+    <string name="fuel_cng_long">CNG (gas)</string>
+    <string name="fuel_lpg_long">LPG (gas)</string>
+    <string name="amount_jump">This is a lot for one fill-up. Please check it.</string>
 </resources>

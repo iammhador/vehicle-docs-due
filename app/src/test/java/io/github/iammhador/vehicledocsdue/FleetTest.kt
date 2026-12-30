@@ -13,7 +13,7 @@ class FleetTest {
     private val today = LocalDate.of(2026, 12, 30)
     private fun bus(id: String, name: String = id, plate: String = "") = Vehicle(id = id, type = "bus", use = "commercial", fuel = "diesel", nickname = name, plate = plate, country = "BD")
     private fun paper(owner: String, days: Long, optional: Boolean = false) = Paper(ownerType = "vehicle", ownerId = owner, name = "p", expiry = today.plusDays(days), optional = optional)
-    private fun job(owner: String, dueIn: Long, name: String) = ServiceJob(vehicleId = owner, name = name, everyMonths = 1, everyMetres = null, lastDate = today.plusDays(dueIn).minusMonths(1), lastOdometer = null)
+    private fun job(owner: String, dueIn: Long, name: String) = ServiceJob(vehicleId = owner, name = name, everyMonths = 12, everyMetres = null, lastDate = today.plusDays(dueIn).minusMonths(12), lastOdometer = null)
 
     @Test fun marksCountPapersAndServices() {
         val s = Snapshot(vehicles = listOf(bus("a"), bus("b"), bus("c"), bus("d")), papers = listOf(paper("a", 100), paper("b", -1), paper("c", 200)), services = listOf(job("a", -5, "late"), job("c", 10, "soon")))

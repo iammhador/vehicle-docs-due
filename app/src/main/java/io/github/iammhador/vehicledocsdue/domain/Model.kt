@@ -5,21 +5,21 @@ import java.time.temporal.ChronoUnit
 
 /** Keys match docs/COUNTRY_FILES.md. [art] is the drawing used until a type has its own. */
 enum class VehicleType(val key: String, val art: Art) {
-    MOTORCYCLE("motorcycle", Art.MOTORCYCLE), SCOOTER("scooter", Art.MOTORCYCLE),
-    MOPED("moped", Art.MOTORCYCLE), EBIKE("ebike", Art.MOTORCYCLE),
+    MOTORCYCLE("motorcycle", Art.MOTORCYCLE), SCOOTER("scooter", Art.SCOOTER),
+    MOPED("moped", Art.SCOOTER), EBIKE("ebike", Art.SCOOTER),
     CNG("cng", Art.CNG), AUTORICKSHAW("autorickshaw", Art.CNG),
     ERICKSHAW("erickshaw", Art.CNG), CARGO3W("cargo3w", Art.CNG),
     CAR("car", Art.CAR), SUV("suv", Art.CAR), TAXI("taxi", Art.CAR),
-    MICROBUS("microbus", Art.BUS), VAN("van", Art.BUS), PICKUP("pickup", Art.TRUCK),
-    AMBULANCE("ambulance", Art.BUS), BUS("bus", Art.BUS), SCHOOLBUS("schoolbus", Art.BUS),
+    MICROBUS("microbus", Art.VAN), VAN("van", Art.VAN), PICKUP("pickup", Art.PICKUP),
+    AMBULANCE("ambulance", Art.VAN), BUS("bus", Art.BUS), SCHOOLBUS("schoolbus", Art.BUS),
     TRUCK("truck", Art.TRUCK), TANKER("tanker", Art.TRUCK), TRAILER("trailer", Art.TRUCK),
-    MOTORHOME("motorhome", Art.BUS), TRACTOR("tractor", Art.TRUCK),
+    MOTORHOME("motorhome", Art.VAN), TRACTOR("tractor", Art.TRUCK),
     CONSTRUCTION("construction", Art.TRUCK), OTHER("other", Art.CAR);
 
     companion object { fun of(key: String) = entries.firstOrNull { it.key == key } ?: OTHER }
 }
 
-enum class Art { MOTORCYCLE, CNG, CAR, BUS, TRUCK }
+enum class Art { MOTORCYCLE, SCOOTER, CNG, CAR, VAN, PICKUP, BUS, TRUCK }
 
 enum class VehicleUse(val key: String) {
     PRIVATE("private"), COMMERCIAL("commercial"), RENTAL("rental"), PUBLIC("public");

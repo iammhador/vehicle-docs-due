@@ -1,6 +1,6 @@
 # For test persons
 
-Thank you for trying Vehicle Docs Due. This is a test version. Please read this first. Download the APK from [the releases page](https://github.com/iammhador/vehicle-docs-due/releases) and open it on your phone. Android asks you to allow the installation, because the app does not come from a store.
+Thank you for trying Vehicle Docs Due. This is a test version. Please read this first. Download the APK from [the releases page](https://github.com/iammhador/vehicle-docs-due/releases) and open it on your phone. Android asks you to allow the installation, because the app does not come from a store. In Brazil, Indonesia, Singapore and Thailand, Android may ask for extra steps or refuse, because the developer is not registered with Google yet.
 
 1. **Keep your other reminder too.** Do not let this app be your only one yet.
 2. **Make a backup** (More, then Backup) and remember the password. Nobody can open the backup without it.

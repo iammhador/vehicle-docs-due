@@ -114,6 +114,7 @@ interface AppDao {
     @Upsert suspend fun save(s: ServiceLog)
     @Upsert suspend fun save(f: FuelEntry)
     @Query("DELETE FROM reminder_log WHERE slot > :today") suspend fun forgetFuture(today: LocalDate)
+    @Query("DELETE FROM reminder_log WHERE `key` IN (:keys)") suspend fun forgetLog(keys: List<String>)
     @Upsert suspend fun saveLog(l: List<ReminderLog>)
 
     @Query("DELETE FROM history WHERE id = :id") suspend fun deleteHistory(id: String)

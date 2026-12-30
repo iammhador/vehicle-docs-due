@@ -129,10 +129,12 @@ fun HeadAdd(text: String, action: String, spoken: String = action, onAction: () 
 
 /** Closed until asked for. */
 @Composable
-fun MoreDetails(startOpen: Boolean, content: @Composable ColumnScope.() -> Unit) {
-    var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(startOpen) }
+fun MoreDetails(startOpen: Boolean, mistake: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    var wanted by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(startOpen) }
+    val open = wanted || mistake // a mistake inside must not be hidden, because it blocks the Save button
+    LaunchedEffect(mistake) { if (mistake) wanted = true } // and it stays open once it is corrected
     Column {
-        Row(Modifier.fillMaxWidth().clip(R12).clickable { open = !open }.then(if (open) Modifier.semantics { collapse { open = false; true } } else Modifier.semantics { expand { open = true; true } }).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clip(R12).clickable { wanted = !open }.then(if (open) Modifier.semantics { collapse { wanted = false; true } } else Modifier.semantics { expand { wanted = true; true } }).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.more_details), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl // the arrow itself is mirrored there
             Box(Modifier.graphicsLayer { rotationZ = if (open != rtl) -90f else 90f }) { Ic(R.drawable.ic_next, Ink.quiet, 20.dp) }
@@ -177,6 +179,9 @@ fun Page(title: String, onBack: () -> Unit, bottom: (@Composable ColumnScope.() 
     }
 }
 
+/** A phone on its side: low, but wide enough for two halves. A very small phone, or half a split screen, is only low. */
+@Composable fun onItsSide() = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenHeightDp < 480 && it.screenWidthDp >= 520 }
+
 /** A warning about what was just filled in. A screen reader says it when it appears. */
 @Composable fun Warn(text: String) = Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, Ink.alarm)
 @Composable fun Head(text: String, modifier: Modifier = Modifier) =
@@ -218,9 +223,9 @@ fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Mo
         colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Ink.card, unfocusedContainerColor = Ink.card))
 
 @Composable
-fun StatusPill(s: PaperStatus, text: String, modifier: Modifier = Modifier) =
+fun StatusPill(s: PaperStatus, text: String, modifier: Modifier = Modifier, icon: Boolean = true) =
     Row(modifier.clip(R8).background(s.soft()).heightIn(min = 28.dp).padding(8.dp, 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-        Ic(s.icon(), s.softText(), 16.dp); Text(text, color = s.softText(), style = MaterialTheme.typography.labelMedium.tabular())
+        if (icon) Ic(s.icon(), s.softText(), 16.dp); Text(text, color = s.softText(), style = MaterialTheme.typography.labelMedium.tabular())
     }
 
 /** The small round mark on vehicle chips and the wallet. */
@@ -229,7 +234,7 @@ fun StatusMark(s: PaperStatus) = Box(Modifier.size(20.dp).clip(CircleShape).back
 
 @Composable
 fun Plate(text: String, modifier: Modifier = Modifier) =
-    Box(modifier.clip(R8).background(Color.White).border(1.5.dp, Ink.plate, R8).padding(10.dp, 3.dp)) {
+    Box(modifier.clip(R8).background(Color.White).padding(2.dp).border(1.5.dp, Ink.plate, androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).padding(9.dp, 2.5.dp)) {
         Text(text, color = Ink.plate, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 
@@ -295,9 +300,9 @@ fun Confirm(title: String, text: String, yes: String, onClose: () -> Unit, dange
     confirmButton = { TextButton({ onClose(); onYes() }) { Text(yes, color = if (danger) Ink.alarm else Ink.orange) } }, dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
     title = { Text(title, style = MaterialTheme.typography.headlineSmall) }, text = { Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { if (what != null) Text(what, color = Ink.text, style = MaterialTheme.typography.titleMedium); Text(text) } })
 
-/** A long list to pick from, with a search box. */
+/** A long list to pick from, with a search box. [chosen] gets a tick. */
 @Composable
-fun <T> PickDialog(title: String, items: List<Pair<T, String>>, search: Boolean, onClose: () -> Unit, onPick: (T) -> Unit) {
+fun <T> PickDialog(title: String, items: List<Pair<T, String>>, search: Boolean, onClose: () -> Unit, chosen: T? = null, onPick: (T) -> Unit) {
     var q by remember { mutableStateOf("") }
     AlertDialog(onClose, confirmButton = {}, dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
         title = { Text(title, style = MaterialTheme.typography.headlineSmall) }, text = {
@@ -305,7 +310,10 @@ fun <T> PickDialog(title: String, items: List<Pair<T, String>>, search: Boolean,
                 if (search) { Field(q, { q = it }, stringResource(R.string.search)); Spacer(Modifier.height(8.dp)) }
                 Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState())) {
                     items.filter { it.second.contains(q.trim(), true) }.forEach { (v, t) ->
-                        Text(t, Modifier.fillMaxWidth().clip(R12).clickable { onClose(); onPick(v) }.heightIn(min = 48.dp).padding(8.dp, 13.dp), Ink.text, style = MaterialTheme.typography.bodyLarge)
+                        val on = chosen != null && v == chosen
+                        Row(Modifier.fillMaxWidth().clip(R12).background(if (on) Ink.orangeSoft else Color.Transparent).clickable { onClose(); onPick(v) }.semantics { if (chosen != null) selected = on }.heightIn(min = 48.dp).padding(8.dp, 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(t, Modifier.weight(1f), if (on) Ink.orangeText else Ink.text, style = MaterialTheme.typography.bodyLarge); if (on) Ic(R.drawable.ic_check, Ink.orangeText, 20.dp)
+                        }
                     }
                 }
             }
@@ -331,8 +339,9 @@ val typeNames = mapOf(
     VehicleType.TRACTOR to R.string.type_tractor, VehicleType.CONSTRUCTION to R.string.type_construction, VehicleType.OTHER to R.string.type_other,
 )
 val useNames = mapOf(VehicleUse.PRIVATE to R.string.use_private, VehicleUse.COMMERCIAL to R.string.use_commercial, VehicleUse.RENTAL to R.string.use_rental, VehicleUse.PUBLIC to R.string.use_public)
-val fuelNames = mapOf(Fuel.PETROL to R.string.fuel_petrol, Fuel.DIESEL to R.string.fuel_diesel, Fuel.CNG to R.string.fuel_cng, Fuel.LPG to R.string.fuel_lpg, Fuel.ELECTRIC to R.string.fuel_electric, Fuel.HYBRID to R.string.fuel_hybrid)
+val fuelNames = mapOf(Fuel.PETROL to R.string.fuel_petrol, Fuel.DIESEL to R.string.fuel_diesel, Fuel.CNG to R.string.fuel_cng_long, Fuel.LPG to R.string.fuel_lpg_long, Fuel.ELECTRIC to R.string.fuel_electric, Fuel.HYBRID to R.string.fuel_hybrid)
 val regionNames = mapOf("NSW" to "New South Wales", "GB" to "England, Scotland, Wales", "NI" to "Northern Ireland", "ON" to "Ontario", "AB" to "Alberta", "CDMX" to "Ciudad de México")
-val unitNames = mapOf("l" to R.string.unit_l, "gal_us" to R.string.unit_gal, "gal_uk" to R.string.unit_gal, "kwh" to R.string.unit_kwh, "m3" to R.string.unit_m3, "kg" to R.string.unit_kg)
+/** "lpg" is a litre of gas. "l" is always petrol or diesel, also in a car that was changed to gas later. */
+val unitNames = mapOf("l" to R.string.unit_l, "lpg" to R.string.unit_l, "gal_us" to R.string.unit_gal, "gal_uk" to R.string.unit_gal, "kwh" to R.string.unit_kwh, "m3" to R.string.unit_m3, "kg" to R.string.unit_kg)
 
 @Composable fun distanceUnit(u: String) = stringResource(if (u == "mi") R.string.unit_mi else R.string.unit_km)

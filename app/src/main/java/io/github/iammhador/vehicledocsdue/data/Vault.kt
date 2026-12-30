@@ -37,6 +37,8 @@ class Vault(private val context: Context) {
     private fun keystoreKey(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
+        // Photos were locked with a key before. Some phones say "no key" for a moment, and a new one would shut the old photos for ever.
+        if (keyFile.exists()) repeat(5) { Thread.sleep(200); (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it } }
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
             init(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)

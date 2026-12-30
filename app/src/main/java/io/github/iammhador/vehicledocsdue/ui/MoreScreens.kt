@@ -45,10 +45,10 @@ fun MoreScreen(vm: AppViewModel) {
     var pick by remember { mutableStateOf("") }
     val heldBack = resumed(false) { Reminders.isHeldBack(c) }; val notify = resumed(true) { Reminders.canNotify(c) }
     when (pick) {
-        "language" -> PickDialog(stringResource(R.string.language), languages, false, { pick = "" }) { setLanguage(it, p.country) }
-        "volume" -> PickDialog(stringResource(R.string.units), listOf("l", "gal_us", "gal_uk").map { it to stringResource(volumeName(it)) }, false, { pick = "" }) { x -> vm.settings { it.copy(volume = x) } }
+        "language" -> PickDialog(stringResource(R.string.language), languages, false, { pick = "" }, say.lang) { setLanguage(it, p.country) }
+        "volume" -> PickDialog(stringResource(R.string.fuel_unit), listOf("l", "gal_us", "gal_uk").map { it to stringResource(volumeName(it)) }, false, { pick = "" }, p.volume) { x -> vm.settings { it.copy(volume = x) } }
         "days" -> OffsetsDialog(vm, p, say) { pick = "" }
-        "currency" -> PickDialog(stringResource(R.string.currency), remember(say.lang) { Currency.getAvailableCurrencies().map { it.currencyCode to it.currencyCode + " · " + it.getDisplayName(say.locale) }.sortedBy { it.first } }, true, { pick = "" }) { x -> vm.settings { it.copy(currency = x) } }
+        "currency" -> PickDialog(stringResource(R.string.currency), remember(say.lang) { Currency.getAvailableCurrencies().map { it.currencyCode to it.currencyCode + " · " + it.getDisplayName(say.locale) }.sortedBy { it.first } }, true, { pick = "" }, p.currency) { x -> vm.settings { it.copy(currency = x) } }
         "time" -> { val t = rememberTimePickerState(p.minuteOfDay / 60, p.minuteOfDay % 60, android.text.format.DateFormat.is24HourFormat(c))
             AlertDialog({ pick = "" }, confirmButton = { TextButton({ vm.settings { it.copy(minuteOfDay = t.hour * 60 + t.minute) }; pick = "" }) { Text(stringResource(R.string.ok)) } }, dismissButton = { TextButton({ pick = "" }) { Text(stringResource(R.string.cancel)) } }, text = { Column(Modifier.verticalScroll(rememberScrollState())) { TimeInput(t) } }) }
     }
@@ -65,8 +65,8 @@ fun MoreScreen(vm: AppViewModel) {
         if (say.lang != "en") Quiet(stringResource(R.string.translation_note))
         Head(stringResource(R.string.units))
         Group({ SettingRow(stringResource(R.string.currency), p.currency) { pick = "currency" } },
-            { Box(Modifier.padding(16.dp, 10.dp)) { Segments(listOf("km", "mi"), p.distance, { distanceUnit(it) }) { x -> vm.settings { it.copy(distance = x) } } } },
-            { SettingRow(stringResource(volumeName(p.volume)), null) { pick = "volume" } })
+            { Column(Modifier.padding(16.dp, 10.dp), Arrangement.spacedBy(8.dp)) { Text(stringResource(R.string.distance), style = MaterialTheme.typography.titleMedium); Segments(listOf("km", "mi"), p.distance, { distanceUnit(it) }) { x -> vm.settings { it.copy(distance = x) } } } },
+            { SettingRow(stringResource(R.string.fuel_unit), stringResource(volumeName(p.volume))) { pick = "volume" } })
         Quiet(stringResource(R.string.currency_note))
         Head(stringResource(R.string.privacy_look))
         Group({ Box(Modifier.padding(horizontal = 16.dp)) { Toggle(stringResource(R.string.app_lock), p.appLock, stringResource(R.string.app_lock_detail)) { on -> if (on && !c.getSystemService(KeyguardManager::class.java).isDeviceSecure) vm.message = R.string.error_no_lock else vm.settings { it.copy(appLock = on) } } } },
@@ -194,7 +194,7 @@ fun RestoreScreen(vm: AppViewModel) {
                 Text(stringResource(R.string.restore_detail), style = MaterialTheme.typography.bodyLarge)
                 SoftButton(stringResource(if (uri == null) R.string.choose_backup else R.string.choose_other), Modifier.fillMaxWidth(), R.drawable.ic_cloud) { try { pick.launch(arrayOf("*/*")) } catch (e: ActivityNotFoundException) { vm.message = R.string.error_no_app } }
                 if (uri != null) { Text(stringResource(R.string.file_chosen)); Field(pw, { vm.secrets["open"] = it }, stringResource(R.string.password), password = !show); Toggle(stringResource(R.string.show_password), show) { show = it }; MainButton(stringResource(R.string.open_backup), enabled = pw.isNotEmpty()) { vm.openBackup(Uri.parse(uri), pw) } }
-                if (s is RestoreState.Failed) Panel(colour = Ink.redSoft) { Text(stringResource(s.message), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.nothing_changed)) }
+                if (s is RestoreState.Failed) Panel(Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, colour = Ink.redSoft) { Text(stringResource(s.message), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.nothing_changed)) }
             }
         }
     }

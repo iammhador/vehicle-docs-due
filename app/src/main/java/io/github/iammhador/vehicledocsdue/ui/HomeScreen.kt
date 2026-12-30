@@ -79,7 +79,7 @@ fun HomeScreen(vm: AppViewModel) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val list by rememberUpdatedState(data.vehicles); val current by rememberUpdatedState(vehicle)
     val scroll = rememberScrollState(); val skyEnd = with(LocalDensity.current) { 210.dp.toPx() }
-    val low = LocalConfiguration.current.screenHeightDp < 480 // a phone on its side: two panes
+    val low = onItsSide() // two panes
     val wide = LocalConfiguration.current.screenWidthDp >= 600
     val past by remember { derivedStateOf { scroll.value > skyEnd } } // the sky has moved away behind the clock
     DarkBars(if (!past || low) sky(status).dark else Ink.dark)
@@ -187,7 +187,7 @@ fun HomeScreen(vm: AppViewModel) {
         Column(Modifier.weight(0.56f).fillMaxHeight().statusBarsPadding().background(Ink.paper).verticalScroll(rememberScrollState())) { sheet() }
     } } else Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
-            world(Modifier, if (wide) 220.dp else 164.dp)
+            world(Modifier, if (LocalConfiguration.current.screenHeightDp < 480) 120.dp else if (wide) 220.dp else 164.dp)
             Column(Modifier.offset(y = (-20).dp).clip(RoundedCornerShape(24.dp, 24.dp)).background(Ink.paper).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { sheet() }
         }
         if (past) Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Ink.paper))
@@ -221,7 +221,7 @@ fun PaperRow(p: Paper, title: String, say: Say, today: java.time.LocalDate, onCl
     val under = words.length + maxOf(title.split(" ").maxOf { it.length } + 2, p.expiry?.let { say.date(it).length } ?: 0) > (26 + (LocalConfiguration.current.screenWidthDp.coerceAtMost(640) - 360) / 8) / LocalDensity.current.fontScale
     GroupRow(title, if (p.finished) stringResource(R.string.finished) else p.expiry?.let(say::date) ?: stringResource(R.string.add_date),
         { Tile(if (undated) R.drawable.ic_calendar else s.icon(), s.soft(), s.softText()) }, onClick, if (undated) Ink.orange else Ink.quiet, titleLines = 4,
-        endUnder = under, end = if (words.isEmpty()) null else { { StatusPill(s, words) } })
+        endUnder = under, end = if (words.isEmpty()) null else { { StatusPill(s, words, icon = undated) } }) // the tile at the start already shows the icon
 }
 
 @Composable

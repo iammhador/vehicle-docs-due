@@ -10,6 +10,9 @@ import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.Offset
@@ -115,21 +118,33 @@ fun Onboarding(vm: AppViewModel) {
     var expiry by rememberSaveable { mutableStateOf<Long?>(null) }
     BackHandler(step > 0) { step-- }
     if (step == 0) DarkBars(false)
-    if (step == 0) return Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            LittleWorld(PaperStatus.VALID, Art.MOTORCYCLE, BodyColours[0], rememberMoving(false), Modifier.fillMaxSize(), 200.dp)
-            Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp, 24.dp, 24.dp, 190.dp)) {
-                Text(stringResource(R.string.app_name), Modifier.semantics { heading() }, color = Ink.plate, style = MaterialTheme.typography.displayMedium)
+    if (step == 0) {
+        val picture: @Composable (Modifier) -> Unit = { m -> BoxWithConstraints(m) {
+            // The motorcycle gets the room the words leave free, on every size of screen and text. Without room it stays away.
+            var words by remember { mutableIntStateOf(0) }; val d = LocalDensity.current
+            val room = maxHeight - with(d) { (words + WindowInsets.statusBars.getTop(d)).toDp() }
+            if (room < 24.dp) Box(Modifier.fillMaxSize().background(sky(PaperStatus.VALID).middle)) // only the sky, so the words stay easy to read
+            else LittleWorld(PaperStatus.VALID, Art.MOTORCYCLE, BodyColours[0], rememberMoving(false), Modifier.fillMaxSize(), room.coerceIn(80.dp, 200.dp), empty = room < 80.dp)
+            Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) { Column(Modifier.onSizeChanged { words = it.height }.padding(24.dp, 24.dp, 24.dp, 8.dp)) {
+                Text(stringResource(R.string.app_name), Modifier.semantics { heading() }, color = Ink.plate, style = if (LocalConfiguration.current.screenHeightDp < 560) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayMedium)
                 Text(stringResource(R.string.welcome), Modifier.padding(top = 4.dp), Ink.plate, style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { languages.forEach { (t, n) -> Choice(n, say.lang == t) { setLanguage(t, code) } } }
-            }
-        }
-        Column(Modifier.fillMaxWidth().background(Ink.paper).navigationBarsPadding().padding(16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+            } }
+        } }
+        val start: @Composable ColumnScope.() -> Unit = {
             MainButton(stringResource(R.string.im_new), Modifier.widthIn(max = 640.dp)) { step = 1 }
             SoftButton(stringResource(R.string.have_backup), Modifier.widthIn(max = 640.dp).fillMaxWidth(), R.drawable.ic_restore) { vm.restore = RestoreState.Idle; vm.open(Go.RESTORE) }
             Text(stringResource(R.string.welcome_private), Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(vertical = 4.dp), Ink.quiet, style = MaterialTheme.typography.bodySmall)
         }
+        if (onItsSide()) Row(Modifier.fillMaxSize().background(Ink.paper)) {
+            picture(Modifier.weight(0.56f).fillMaxHeight())
+            Column(Modifier.weight(0.44f).fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)).verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally, start)
+        } else Column(Modifier.fillMaxSize()) {
+            picture(Modifier.weight(1f).fillMaxWidth())
+            Column(Modifier.fillMaxWidth().background(Ink.paper).navigationBarsPadding().padding(16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally, start)
+        }
+        return
     }
     val typeName = typeNames[VehicleType.of(type)]?.let { stringResource(it) }.orEmpty()
     val v = Vehicle(id = rememberSaveable { newId() }, type = type, use = usualUse(type), fuel = usualFuel(type),
@@ -176,7 +191,7 @@ fun Onboarding(vm: AppViewModel) {
 
 @Composable
 fun VehicleScreen(vm: AppViewModel, id: String?) {
-    val data by vm.data.collectAsStateWithLifecycle(); val prefs by vm.prefs.collectAsStateWithLifecycle()
+    val data by vm.data.collectAsStateWithLifecycle(); val prefs = unitsOfForm(vm)
     val old = data.vehicles.firstOrNull { it.id == id }
     if (id != null && old == null) return Gone(vm)
     val say = rememberSay()
@@ -214,8 +229,8 @@ fun VehicleScreen(vm: AppViewModel, id: String?) {
         }
         when (pick) {
             "type" -> AlertDialog({ pick = "" }, confirmButton = {}, dismissButton = { TextButton({ pick = "" }) { Text(stringResource(R.string.cancel)) } }, text = { Column(Modifier.verticalScroll(rememberScrollState())) { TypeGrid(VehicleType.of(type), pickType) } })
-            "use" -> PickDialog(stringResource(R.string.used_for), VehicleUse.entries.map { it.key to stringResource(useNames.getValue(it)) }, false, { pick = "" }) { use = it }
-            "fuel" -> PickDialog(stringResource(R.string.fuel_type), Fuel.entries.map { it.key to stringResource(fuelNames.getValue(it)) }, false, { pick = "" }) { fuel = it }
+            "use" -> PickDialog(stringResource(R.string.used_for), VehicleUse.entries.map { it.key to stringResource(useNames.getValue(it)) }, false, { pick = "" }, use) { use = it }
+            "fuel" -> PickDialog(stringResource(R.string.fuel_type), Fuel.entries.map { it.key to stringResource(fuelNames.getValue(it)) }, false, { pick = "" }, fuel) { fuel = it }
         }
         if (old == null) TypeGrid(type.ifEmpty { null }?.let(VehicleType::of), pickType)
         else Group({ GroupRow(typeName, null, { ArtPicture(VehicleType.of(type).art, BodyColours[colour.mod(BodyColours.size)], Modifier.size(56.dp, 40.dp)) }, { pick = "type" }, minHeight = 64.dp) { Text(stringResource(R.string.edit), color = Ink.orange, style = MaterialTheme.typography.labelLarge) } })
@@ -258,6 +273,6 @@ fun DriverScreen(vm: AppViewModel, id: String?) {
             CountryPick(vm, code, null, say, false) { a, _ -> code = a }
             if (old != null) DeleteButton(stringResource(R.string.delete_driver).trimEnd('?', '؟')) { remove = true }
         }
-        if (old == null) { Quiet(stringResource(R.string.drivers_empty)); fields() } else MoreDetails(false, fields)
+        if (old == null) { Quiet(stringResource(R.string.drivers_empty)); fields() } else MoreDetails(false, content = fields)
     }
 }

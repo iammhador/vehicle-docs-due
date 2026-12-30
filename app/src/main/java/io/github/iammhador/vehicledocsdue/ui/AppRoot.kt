@@ -91,7 +91,7 @@ private fun Place(vm: AppViewModel, p: String) {
         "photo" -> PhotoScreen(vm, arg(1)!!)
         "vehicle" -> VehicleScreen(vm, arg(1))
         "driver" -> DriverScreen(vm, arg(1))
-        "fill" -> FillScreen(vm, arg(1)!!)
+        "fill" -> FillScreen(vm, arg(1)!!, arg(2))
         "service" -> ServiceScreen(vm, arg(1)!!, arg(2))
     }
 }

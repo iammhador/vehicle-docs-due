@@ -37,7 +37,7 @@ private const val VEHICLE = 1.36f
  * [room] is the height kept free for the vehicle, so it also fits on a phone lying on its side.
  */
 @Composable
-fun LittleWorld(status: PaperStatus, art: Art, colour: Color, moving: Boolean, modifier: Modifier = Modifier, room: Dp = 164.dp) {
+fun LittleWorld(status: PaperStatus, art: Art, colour: Color, moving: Boolean, modifier: Modifier = Modifier, room: Dp = 164.dp, empty: Boolean = false) {
     val s = sky(status); val time = if (moving) 600 else 0
     val spec = tween<Color>(time, easing = LinearOutSlowInEasing)
     val top by animateColorAsState(s.top, spec, label = "top"); val middle by animateColorAsState(s.middle, spec, label = "middle"); val bottom by animateColorAsState(s.bottom, spec, label = "bottom")
@@ -51,7 +51,7 @@ fun LittleWorld(status: PaperStatus, art: Art, colour: Color, moving: Boolean, m
 
     Canvas(modifier.clipToBounds().clearAndSetSemantics { }) {
         drawRect(Brush.verticalGradient(0f to top, 0.55f to middle, 1f to bottom))
-        val u = minOf(size.width / 400f, room.toPx() / 176f) // 176: the tallest vehicle and the road under its wheels
+        val u = minOf(size.width / 400f, room.toPx() / 190f) // 190: the tallest vehicle, the road under its wheels, and some air below the sign
         val travel = travelled.value
         scale(u, u, Offset.Zero) {
             val w = size.width / u; val h = size.height / u
@@ -67,8 +67,8 @@ fun LittleWorld(status: PaperStatus, art: Art, colour: Color, moving: Boolean, m
             drawCircle(Color(0xFFE9ECE8), r - 2.5f, c, style = Stroke(1.2f)); drawCircle(Color(0xFFE9ECE8), r - 23.5f, c, style = Stroke(1.2f))
             drawCircle(Color(0xFFE9ECE8), r - 13f, c, style = Stroke(1.8f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 18f), travel)))
             drawCircle(landDark, r - 26f, c)
-            val wheel = if (art == Art.MOTORCYCLE) 20f else 14f
-            translate(w / 2, h - 56f) { scale(VEHICLE, VEHICLE, Offset.Zero) { vehicle(art, colour, travel / (wheel * VEHICLE) * DEG, night > 0.5f) } }
+            val wheel = when (art) { Art.MOTORCYCLE -> 20f; Art.SCOOTER, Art.CNG -> 13f; Art.PICKUP -> 15f; else -> 14f }
+            if (!empty) translate(w / 2, h - 56f) { scale(VEHICLE, VEHICLE, Offset.Zero) { vehicle(art, colour, travel / (wheel * VEHICLE) * DEG, night > 0.5f) } }
         }
     }
 }

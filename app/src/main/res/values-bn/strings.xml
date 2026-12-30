@@ -141,6 +141,7 @@
     <string name="fuel_petrol">পেট্রোল</string>
     <string name="fuel_type">জ্বালানি</string>
     <string name="full_charge">ফুল চার্জ করেছি</string>
+    <string name="fuel_unit">জ্বালানির একক</string>
     <string name="full_detail">মাইলেজ হিসাব করতে এটি লাগে</string>
     <string name="full_tank">ট্যাংক ফুল করেছি</string>
     <string name="have_backup">আমার ব্যাকআপ আছে</string>
@@ -447,4 +448,9 @@
     <string name="photo_added">যোগ: %1$s</string>
     <string name="add">যোগ করুন</string>
     <string name="add_photo">ছবি যোগ করুন</string>
+    <string name="since_last">আগের রিডিং থেকে %1$s</string>
+    <string name="last_reading">শেষ রিডিং: %1$s</string>
+    <string name="fuel_cng_long">সিএনজি (গ্যাস)</string>
+    <string name="fuel_lpg_long">এলপিজি (গ্যাস)</string>
+    <string name="amount_jump">একবারে এটি অনেক বেশি। আবার দেখে নিন।</string>
 </resources>

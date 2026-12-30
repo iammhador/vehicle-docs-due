@@ -48,17 +48,22 @@ class Reminders(private val app: App) {
             val v = vehicles[p.ownerId]; val d = drivers[p.ownerId]
             Entry(paperItem(p), p.title(app.countries[v?.country ?: d?.country], lang), v?.nickname ?: d?.name.orEmpty(), "paper/${p.id}")
         }
-        val today = LocalDate.now()
+        val today = LocalDate.now(); val log = dao.logNow().associate { it.key to it.slot }; val first = mutableListOf<ReminderLog>(); val over = mutableListOf<String>()
         val jobs = dao.servicesNow().flatMap { s ->
             val v = vehicles[s.vehicleId] ?: return@flatMap emptyList(); val due = s.dueState(v, today)
             val far = due.metresLeft != null && due.metresLeft <= 0 && (due.date == null || due.date > today)
+            // Not late after all, as after a corrected reading: when it really is late, it counts from that day.
+            if (!far) "distance:${s.id}:${s.lastOdometer}".let { if (SINCE + it in log) over += listOf(it, SINCE + it) }
             listOfNotNull( // one line per service, also when both limits count
                 due.date?.takeIf { !far }?.let { Remindable("service:${s.id}:${it.toEpochDay()}", it) },
-                // Distance has no calendar date, so the day the distance was noted is used.
-                if (far)
-                    Remindable("distance:${s.id}:${s.lastOdometer}", v.odometerDate?.let { minOf(it, today) } ?: today) else null,
+                // Distance has no calendar date, so the day it was first noted is used. It is kept, or every new reading would ring again.
+                if (far) "distance:${s.id}:${s.lastOdometer}".let { key ->
+                    Remindable(key, log[SINCE + key]?.takeIf { it <= today } ?: (v.odometerDate?.let { minOf(it, today) } ?: today).also { first += ReminderLog(SINCE + key, it, System.currentTimeMillis()) })
+                } else null,
             ).map { Entry(it, s.name, v.nickname, "service/${s.vehicleId}/${s.id}", due.overdue) }
         }
+        if (first.isNotEmpty()) try { dao.saveLog(first) } catch (e: android.database.sqlite.SQLiteException) { } // a full phone: next time
+        if (over.isNotEmpty()) try { dao.forgetLog(over) } catch (e: android.database.sqlite.SQLiteException) { }
         return papers + jobs
     }
 
@@ -211,6 +216,7 @@ class Reminders(private val app: App) {
         private const val ID_TEST = 2
         private const val ID_DAMAGED = 3
         private const val DAMAGED = "damaged"
+        private const val SINCE = "since:"
         /** Always the one app that is already open, also when the camera or the file picker is on top of it. */
         const val OPEN = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
 
